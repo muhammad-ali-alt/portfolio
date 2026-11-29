@@ -100,6 +100,10 @@ const projects = defineCollection({
       revisions: z
         .array(z.object({ rev: z.string(), date: z.coerce.date(), note: z.string() }))
         .default([]),
+      // 'design': each entry is a real revision of one design (A, B...). 'build': a log of
+      // build steps (part 1 modeled, part 2 modeled...), shown as "Build log" with no Rev.
+      revisionKind: z.enum(['design', 'build']).default('design'),
+      progress: z.object({ label: z.string(), value: z.string() }).optional(), // e.g. Parts, 8/8
       downloads: fileList,
 
       // ── case study (all optional; each block only shows when filled) ──

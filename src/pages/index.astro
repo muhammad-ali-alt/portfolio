@@ -41,12 +41,10 @@ const contact = [
     {home.heroArt && home.heroImage && (
       <>
         <AsciiPond src={home.heroImage} srcMobile={home.heroImageMobile} alt={home.heroImageAlt} fill notes={[
-          { u: 0.47, v: 0.36, dx: 40, dy: 86, label: 'Afterburner', sub: 'fuel lit in the exhaust, shock diamonds in the plume' },
-          { u: 0.82, v: 0.33, dx: -40, dy: 62, label: 'Radome', sub: 'the nose hides the radar' },
-        ]} flares={[
-          { u: 0.489, v: 0.357, len: 0.3, angle: 182, width: 0.012 },
-          { u: 0.492, v: 0.398, len: 0.42, angle: 184.4, width: 0.013 },
-        ]} focus={{ u: 0.84, v: 0.33, x: 0.9, y: 0.47, zoom: 1.15 }} />
+          { u: 0.738, v: 0.137, dx: -60, dy: -46, label: 'Gripper jaw', sub: 'serrated teeth dig in so the grip holds' },
+          { u: 0.818, v: 0.406, dx: -150, dy: 86, label: 'Lower arm link', sub: 'the biggest part, 198.6 cm³' },
+          { u: 0.738, v: 0.622, dx: -70, dy: 30, label: 'Base', sub: 'four feet spread the load so the arm does not tip' },
+        ]} />
         {home.heroVideoMobile && (
           <video class="cover-video" data-src={home.heroVideoMobile} poster={home.heroVideoMobile.replace(/\.mp4$/, '.jpg')} muted loop playsinline preload="none" aria-hidden="true"></video>
         )}
@@ -57,25 +55,12 @@ const contact = [
     )}
     <div class="wrap cover-inner">
     <div class="frame">
-      <div class="zones zones-top mono detail-minor" aria-hidden="true">{[1, 2, 3, 4, 5, 6].map((n) => <span>{n}</span>)}</div>
-      <div class="zones zones-side mono detail-minor" aria-hidden="true">{['A', 'B', 'C', 'D'].map((n) => <span>{n}</span>)}</div>
-
-      <div class="cover-meta label">
-        <span>{site.school}</span>
-        <span class="detail">38.99° N, 76.94° W</span>
-        <span class="cursor-zone detail-minor" aria-hidden="true">Zone —</span>
-      </div>
+      <p class="cover-meta label">{site.school}</p>
 
       <h1 id="name" class="name display">
         <span>Muhammad</span>
         <span>Ali<span class="accent">.</span></span>
       </h1>
-
-      <div class="dim detail" aria-hidden="true">
-        <span class="dim-line"></span>
-        <span class="dim-val mono">— mm</span>
-        <span class="dim-line"></span>
-      </div>
 
       <div class="cover-foot">
         <div class="lede-wrap">
@@ -106,7 +91,6 @@ const contact = [
       {id === 'glance' && (
   <section class="wrap glance" aria-labelledby="glance-h">
     <div class="section-head">
-      <span class="label">{homeSection('glance').label}</span>
       <h2 id="glance-h">{homeSection('glance').title}</h2>
       <span class="label">{projects.length} projects · {cad.length} CAD models</span>
     </div>
@@ -149,7 +133,6 @@ const contact = [
       {id === 'contents' && (
   <section class="wrap toc" aria-labelledby="toc-h">
     <div class="section-head">
-      <span class="label">{homeSection('contents').label}</span>
       <h2 id="toc-h">{homeSection('contents').title}</h2>
       <span class="label">{projects.length + cad.length + notes.length} entries</span>
     </div>
@@ -170,7 +153,6 @@ const contact = [
       {id === 'featured' && (
   <section class="wrap featured" aria-labelledby="feat-h">
     <div class="section-head">
-      <span class="label">{homeSection('featured').label}</span>
       <h2 id="feat-h">{homeSection('featured').title}</h2>
       <a class="label" href="/work/">Full index →</a>
     </div>
@@ -210,7 +192,6 @@ const contact = [
       {id === 'fields' && (
   <section class="wrap fields" aria-labelledby="fields-h">
     <div class="section-head">
-      <span class="label">{homeSection('fields').label}</span>
       <h2 id="fields-h">{homeSection('fields').title}</h2>
       <a class="label" href="/toolbox/">Toolbox →</a>
     </div>
@@ -230,7 +211,6 @@ const contact = [
       {id === 'about' && (
   <section class="wrap about-t" aria-labelledby="about-h">
     <div class="section-head">
-      <span class="label">{homeSection('about').label}</span>
       <h2 id="about-h">{homeSection('about').title}</h2>
       <a class="label" href="/about/">Read more →</a>
     </div>
@@ -259,34 +239,6 @@ const contact = [
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
     if (calm) video.addEventListener('loadeddata', () => { video.pause(); video.currentTime = 1.6; }, { once: true });
     else video.play().catch(() => {});
-  }
-  // Live dimension under the name: measures the real width of the
-  // heading and converts CSS pixels to millimetres (96 px = 25.4 mm).
-  const name = document.querySelector<HTMLElement>('.name');
-  const val = document.querySelector<HTMLElement>('.dim-val');
-  const dim = document.querySelector<HTMLElement>('.dim');
-  if (name && val && dim) {
-    const measure = () => {
-      const spans = [...name.children] as HTMLElement[];
-      const w = Math.max(...spans.map((s) => s.getBoundingClientRect().width));
-      dim.style.width = `${w}px`;
-      val.textContent = `${((w * 25.4) / 96).toFixed(1)} mm`;
-    };
-    new ResizeObserver(measure).observe(name);
-    document.fonts.ready.then(measure);
-  }
-
-  // Cursor zone readout, like the zone grid on a drawing border.
-  const frame = document.querySelector<HTMLElement>('.frame');
-  const zone = document.querySelector<HTMLElement>('.cursor-zone');
-  if (frame && zone && matchMedia('(pointer: fine)').matches) {
-    frame.addEventListener('pointermove', (e) => {
-      const r = frame.getBoundingClientRect();
-      const col = Math.min(6, Math.floor(((e.clientX - r.left) / r.width) * 6) + 1);
-      const row = 'ABCD'[Math.min(3, Math.floor(((e.clientY - r.top) / r.height) * 4))];
-      zone.textContent = `Zone ${row}${col}`;
-    });
-    frame.addEventListener('pointerleave', () => (zone.textContent = 'Zone —'));
   }
 </script>
 
@@ -336,16 +288,16 @@ const contact = [
     position: absolute; right: var(--gutter); bottom: 14px; z-index: 2; margin: 0;
     font-size: 0.66rem; color: rgb(244 239 231 / 0.7);
   }
-  /* the header wraps onto more lines on narrow screens, so the cover starts lower */
+  /* the header wraps onto two lines between phone and desktop widths, so the cover starts lower */
   @media (max-width: 900px) { .cover-bleed { padding-top: 144px; } }
-  @media (max-width: 560px) { .cover-bleed { padding-top: 168px; } }
+  @media (max-width: 760px) { .cover-bleed { padding-top: 92px; } }
   @media (max-width: 760px) {
     .cover-shade { background: linear-gradient(180deg, rgb(12 13 13 / 0.3), rgb(12 13 13 / 0.45) 35%, rgb(12 13 13 / 0.6) 70%, rgb(12 13 13 / 0.45)); }
   }
   .frame {
     position: relative;
     border: var(--bw) solid var(--ink);
-    padding: clamp(20px, 4vw, 56px) clamp(20px, 4vw, 56px) clamp(24px, 4vw, 48px) clamp(34px, 5vw, 72px);
+    padding: clamp(20px, 4vw, 56px) clamp(20px, 4vw, 56px) clamp(24px, 4vw, 48px);
     min-height: min(82vh, 860px);
     background-image: var(--g-hero);
     display: grid;
@@ -353,39 +305,19 @@ const contact = [
     grid-template-columns: minmax(0, 1fr);
     gap: clamp(16px, 3vw, 32px);
   }
-  /* cover content sits above the animated mosaic (the zone markers keep their own positioning) */
-  .frame > :not(.pond):not(.zones) { position: relative; z-index: 1; }
-  .frame > .zones { z-index: 1; }
-  .zones { position: absolute; display: flex; color: var(--graphite); font-size: 0.62rem; }
-  .zones-top { top: -1.5em; left: 0; right: 0; justify-content: space-around; }
-  .zones-side { top: 0; bottom: 0; left: 8px; flex-direction: column; justify-content: space-around; }
-  .zones-side::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(100% + 8px); border-left: var(--bw) solid var(--rule); }
-  .cover-meta { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-  .cursor-zone { min-width: 7ch; text-align: right; color: var(--accent-ink); }
-  @media (max-width: 640px) { .cursor-zone, .zones-top { display: none; } }
+  /* cover content sits above the animated mosaic */
+  .frame > :not(.pond) { position: relative; z-index: 1; }
+  .cover-meta { margin: 0; }
 
   .name {
     align-self: end;
     font-size: min(calc(clamp(2.4rem, 12.6vw, 13rem) * var(--h-scale)), 13.5vw);
     line-height: 0.86;
-    will-change: transform;
     display: grid;
   }
   .name > span { width: fit-content; }
   .name > span:nth-child(2) { padding-left: 0.5em; }
 
-  .dim { display: flex; align-items: center; gap: 10px; color: var(--accent-ink); max-width: 100%; }
-  .dim-line { flex: 1; height: 9px; position: relative; }
-  .dim-line::before { content: ''; position: absolute; left: 0; right: 0; top: 4px; border-top: 1px solid currentColor; }
-  .dim-line:first-child { border-left: 1px solid currentColor; }
-  .dim-line:last-child { border-right: 1px solid currentColor; }
-  .dim-line:first-child::after, .dim-line:last-child::after {
-    content: ''; position: absolute; top: 1px; width: 0; height: 0;
-    border-block: 3.5px solid transparent;
-  }
-  .dim-line:first-child::after { left: 0; border-right: 8px solid currentColor; }
-  .dim-line:last-child::after { right: 0; border-left: 8px solid currentColor; }
-  .dim-val { font-size: 0.72rem; white-space: nowrap; }
 
   .cover-foot {
     display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -443,8 +375,7 @@ const contact = [
   .rest { display: grid; gap: var(--gap); align-content: start; }
   .small { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .small .card-meta { margin-bottom: 8px; }
-  .small .ctx { display: none; }
-  .sum { display: none; color: var(--graphite); margin: 10px 0 0; max-width: 52ch; }
+  .sum { color: var(--graphite); margin: 10px 0 0; max-width: 52ch; font-size: 0.98rem; line-height: 1.5; }
 
   /* Stacked cards (Studio: Layout → Stack the featured projects) */
   :global(html[data-stack='on']) .feat-grid { grid-template-columns: 1fr; gap: 0; }
@@ -473,6 +404,13 @@ const contact = [
     :global(html[data-stack='on']) .card { position: static; grid-template-columns: 1fr; scale: 1; margin-bottom: var(--gap); }
     :global(html[data-stack='on']) .feat-grid::after { display: none; }
     :global(html[data-stack='on']) .card > :global(.plate) { grid-row: auto; }
+  }
+  /* Without the stack: the two smaller cards share the lead card's height, pictures filling it */
+  @media (min-width: 901px) {
+    :global(html:not([data-stack='on'])) .rest { grid-template-rows: repeat(2, minmax(0, 1fr)); align-content: stretch; }
+    :global(html:not([data-stack='on'])) .small { position: relative; min-height: 180px; }
+    :global(html:not([data-stack='on'])) .small > :global(.plate) { position: absolute; inset: 0 calc(50% + 6px) 0 0; aspect-ratio: auto !important; }
+    :global(html:not([data-stack='on'])) .small > div { grid-column: 2; }
   }
   @media (max-width: 900px) { .feat-grid { grid-template-columns: 1fr; } }
   @media (max-width: 480px) { .small { grid-template-columns: 1fr; } }

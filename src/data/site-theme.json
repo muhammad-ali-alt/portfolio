@@ -55,7 +55,7 @@
     "border": 1,
     "shadow": "subtle",
     "details": "full",
-    "stackCards": true
+    "stackCards": false
   },
   "background": {
     "style": "gradient",

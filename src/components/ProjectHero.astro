@@ -28,7 +28,7 @@ const d = project.data;
 
   {v.carousel && (
     <section class="parts" aria-label="Parts">
-      <div class="section-head"><span class="label">{v.hero === 'assembly' ? 'Renders' : 'Parts'}</span><h2>Individual parts</h2><span class="label">{d.models.length}</span></div>
+      <div class="section-head"><h2>Individual parts</h2><span class="label">{d.models.length}</span></div>
       <PartsCarousel parts={d.models} number={d.number} title={d.title} />
     </section>
   )}

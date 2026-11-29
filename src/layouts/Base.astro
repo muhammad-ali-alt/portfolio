@@ -30,11 +30,11 @@ const person = path === '/' ? JSON.stringify({
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.role}, ${site.school}`;
 
 const nav = [
-  { n: '01', label: 'Work', href: '/work/' },
-  { n: '02', label: 'CAD', href: '/cad/' },
-  { n: '03', label: 'Notebook', href: '/notebook/' },
-  { n: '04', label: 'Toolbox', href: '/toolbox/' },
-  { n: '05', label: 'About', href: '/about/' },
+  { label: 'Work', href: '/work/' },
+  { label: 'CAD', href: '/cad/' },
+  { label: 'Notebook', href: '/notebook/' },
+  { label: 'Toolbox', href: '/toolbox/' },
+  { label: 'About', href: '/about/' },
 ];
 const built = fmtDay(new Date());
 const links = site.links.filter((l) => l.href);
@@ -104,19 +104,18 @@ const themeBg = (publishedSettings.scheme === 'dark' ? publishedSettings.darkCol
           <span class="label">{site.role}</span>
         </span>
       </a>
-      <nav aria-label="Main">
-        <ul>
+      <nav aria-label="Main" class="nav">
+        <ul class="nav-links" id="nav-links">
           {nav.map((item) => (
             <li>
-              <a href={item.href} aria-current={path.startsWith(item.href) ? 'page' : undefined}>
-                <span class="nav-n mono">{item.n}</span>{item.label}
-              </a>
+              <a href={item.href} aria-current={path.startsWith(item.href) ? 'page' : undefined}>{item.label}</a>
             </li>
           ))}
+        </ul>
+        <ul class="nav-actions">
           {site.resume && <li class="nav-resume"><a href={site.resume}>Resume</a></li>}
-          <li class="nav-cta">
-            <a href={`mailto:${site.email}`}>Contact</a>
-          </li>
+          <li class="nav-cta"><a href={`mailto:${site.email}`}>Contact</a></li>
+          <li class="nav-menu"><button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button></li>
         </ul>
       </nav>
     </header>
@@ -146,24 +145,12 @@ const themeBg = (publishedSettings.scheme === 'dark' ? publishedSettings.darkCol
             </span>
           </div>
           <div class="tb-cell">
-            <span class="label">Drawn by</span>
-            <span>{site.initials}</span>
+            <span class="label">Feedback</span>
+            <a href={`mailto:${site.email}?subject=Checked%20your%20work`}>Send me feedback</a>
           </div>
-          <div class="tb-cell">
-            <span class="label">Checked by</span>
-            <a href={`mailto:${site.email}?subject=Checked%20your%20work`}>You? Send feedback</a>
-          </div>
-          <div class="tb-cell">
-            <span class="label">Sheet</span>
-            <span>{sheet}</span>
-          </div>
-          <div class="tb-cell">
-            <span class="label">Last revised</span>
-            <span class="mono">{built}</span>
-          </div>
-          <div class="tb-cell tb-name">
-            <span class="label">Title</span>
+          <div class="tb-cell tb-foot">
             <span>{site.name}, {site.school}</span>
+            <span class="mono">Last revised {built}</span>
           </div>
         </div>
       </div>
@@ -184,6 +171,16 @@ const themeBg = (publishedSettings.scheme === 'dark' ? publishedSettings.darkCol
 
     <script>
       import '../scripts/site';
+      // Phone menu: the page links open from the Menu button
+      const toggle = document.querySelector<HTMLButtonElement>('.nav-toggle');
+      const links = document.getElementById('nav-links');
+      if (toggle && links) {
+        const set = (open: boolean) => { links.classList.toggle('open', open); toggle.setAttribute('aria-expanded', String(open)); toggle.textContent = open ? 'Close' : 'Menu'; };
+        toggle.addEventListener('click', (e) => { e.stopPropagation(); set(!links.classList.contains('open')); });
+        document.addEventListener('click', (e) => { if (links.classList.contains('open') && !links.contains(e.target as Node)) set(false); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && links.classList.contains('open')) { set(false); toggle.focus(); } });
+        matchMedia('(min-width: 761px)').addEventListener('change', (m) => m.matches && set(false));
+      }
     </script>
   </body>
 </html>
@@ -221,31 +218,61 @@ const themeBg = (publishedSettings.scheme === 'dark' ? publishedSettings.darkCol
   .wm-text strong { font-family: var(--f-heading); font-size: 1rem; font-weight: 650; }
   .wordmark:hover { color: inherit; }
 
-  nav ul { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--nav-gap); margin: 0; padding: 0; }
-  .nav-resume { padding-left: calc(var(--nav-gap) * 0.5); border-left: var(--bw) solid var(--rule); }
-  .nav-resume a { padding-left: var(--nav-gap); }
+  .nav { display: flex; align-items: center; gap: var(--nav-gap); }
+  .nav ul { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--nav-gap); margin: 0; padding: 0; }
+  .nav-actions { padding-left: var(--nav-gap); border-left: var(--bw) solid var(--rule); }
   /* the one call to action in the header */
-  .nav-cta { padding-left: calc(var(--nav-gap) * 0.5); }
   .nav-cta a { padding: 8px 16px; border-radius: var(--radius-btn, 999px); background: var(--accent); color: var(--on-accent); border: 0; align-items: center; }
   .nav-cta a:hover { background: var(--ink); color: var(--paper); }
   .nav-cta a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  nav a {
+  .nav a {
     font-family: var(--f-heading);
     font-size: 0.95rem;
     font-weight: 550;
     text-decoration: none;
-    display: inline-flex; align-items: baseline; gap: 6px;
+    display: inline-flex; align-items: center;
     padding-block: 6px;
     border-bottom: 1.5px solid transparent;
   }
-  nav a[aria-current='page'] { border-bottom-color: var(--accent); }
-  .nav-n { color: var(--graphite); font-size: 0.68rem; }
-  @media (max-width: 560px) {
+  .nav a[aria-current='page'] { border-bottom-color: var(--accent); }
+  .nav-menu { display: none; }
+  .nav-toggle {
+    font: 550 0.95rem/1 var(--f-heading); color: inherit; background: none; cursor: pointer;
+    min-height: 44px; padding: 0 14px; border: var(--bw) solid var(--rule); border-radius: var(--radius-btn, 999px);
+  }
+  .nav-toggle[aria-expanded='true'] { border-color: currentColor; }
+
+  /* Phones: one row (name, Resume, Contact, Menu); the page links drop down from Menu */
+  @media (max-width: 760px) {
+    .masthead { flex-wrap: nowrap; position: relative; padding-block: 12px; }
     .wm-text .label { display: none; }
-    nav ul { gap: 2px 14px; }
-    .nav-cta, .nav-resume { display: none; } /* phones: the cover and every page footer already have these */
-    nav a { font-size: 0.88rem; }
-    .nav-n { display: none; }
+    .nav .nav-actions { gap: 6px; padding-left: 0; border-left: 0; flex-wrap: nowrap; }
+    .nav-menu { display: block; }
+    .nav-resume a, .nav-cta a { min-height: 44px; padding-inline: 12px; }
+    .nav-resume a { padding-block: 0; }
+    :global(html.js) .nav-links {
+      display: none; position: absolute; z-index: 30; top: 100%; left: var(--gutter); right: var(--gutter);
+      flex-direction: column; align-items: stretch; gap: 0; padding: 6px 16px;
+      background: var(--paper); color: var(--ink); border: var(--bw) solid var(--rule); border-radius: var(--radius); box-shadow: 0 16px 40px rgb(0 0 0 / 0.25);
+    }
+    :global(html.js) .nav-links.open { display: flex; }
+    :global(html.js) .nav-links li + li { border-top: var(--bw) solid var(--rule); }
+    :global(html.js) .nav-links a { display: flex; min-height: 48px; font-size: 1.05rem; border-bottom: 0; }
+    :global(html.js) .nav-links a[aria-current='page'] { color: var(--accent-ink); }
+    /* without JavaScript the links simply sit on their own row */
+    :global(html:not(.js)) .masthead { flex-wrap: wrap; }
+    :global(html:not(.js)) .nav-menu { display: none; }
+  }
+  @media (max-width: 400px) {
+    .wm-text { display: none; }
+  }
+  /* over the dark cover, a fade keeps the header readable on any image */
+  @media (max-width: 760px) {
+    :global(body.has-hero) .masthead::before {
+      content: ''; position: absolute; z-index: -1; inset: 0 0 -24px;
+      background: linear-gradient(180deg, rgb(12 13 13 / 0.85), rgb(12 13 13 / 0));
+      pointer-events: none;
+    }
   }
 
   .back-cover {
@@ -284,10 +311,10 @@ const themeBg = (publishedSettings.scheme === 'dark' ? publishedSettings.darkCol
     min-width: 0; overflow-wrap: anywhere;
   }
   .tb-wide { grid-column: span 2; }
+  .tb-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 1rem; color: var(--graphite); font-size: 0.85rem; }
   .tb-email { font-size: clamp(1rem, 0.8rem + 1vw, 1.4rem); font-weight: 600; }
   @media (max-width: 760px) {
     .tb { grid-template-columns: 1fr 1fr; }
-    .tb-name { grid-column: span 2; }
   }
   .hint { margin-top: 28px; margin-bottom: 0; }
   kbd { font-family: var(--f-mono); border: var(--bw) solid var(--rule); padding: 0 5px; }

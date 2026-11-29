@@ -273,6 +273,15 @@ collections:
           - { label: Revision, name: rev, widget: string, hint: 'A, B, C...' }
           - { label: Date, name: date, widget: datetime, format: 'YYYY-MM-DD', date_format: 'YYYY-MM-DD', time_format: false }
           - { label: What changed, name: note, widget: string }
+      - { label: Revision history is, name: revisionKind, widget: select, options: [{ label: 'Design revisions (A, B, C)', value: design }, { label: 'A build log (steps)', value: build }], default: design, required: false, hint: 'Pick build log when each entry is a build step, not a new version of the design.' }
+      - label: Progress
+        name: progress
+        widget: object
+        required: false
+        hint: 'Shown in the facts table instead of Rev for a build log, e.g. Parts, 8/8.'
+        fields:
+          - { label: Label, name: label, widget: string }
+          - { label: Value, name: value, widget: string }
       - { label: Credit, name: credit, widget: text, required: false, hint: 'Tutorials, teammates, courses.' }
       - { label: Write up, name: body, widget: markdown, required: false, hint: 'Optional free form write up. Use ## headings to make sections here too.' }
 

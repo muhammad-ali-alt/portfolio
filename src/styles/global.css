@@ -218,7 +218,7 @@ html[data-bg='atmosphere'] body::before {
 /* A section heading row: number + title + hairline */
 .section-head {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 1rem;
   padding-block: 0.75rem;

@@ -2,16 +2,18 @@
 // Revision history drawn as a track. Each revision from the
 // project's front matter becomes one stop.
 import { fmtDay } from '../lib/content';
-interface Props { revisions: { rev: string; date: Date; note: string }[] }
-const { revisions } = Astro.props;
+// kind 'build': the entries are build steps, so they read as a numbered build log.
+interface Props { revisions: { rev: string; date: Date; note: string }[]; kind?: 'design' | 'build' }
+const { revisions, kind = 'design' } = Astro.props;
+const build = kind === 'build';
 ---
 {revisions.length > 0 && (
   <section class="revs" aria-labelledby="rev-h">
-    <h2 id="rev-h" class="label">Revision history</h2>
+    <h2 id="rev-h" class="label">{build ? 'Build log' : 'Revision history'}</h2>
     <ol style={`--n: ${revisions.length}`}>
       {revisions.map((r, i) => (
         <li class:list={{ current: i === revisions.length - 1 }}>
-          <span class="rev">{r.rev}</span>
+          <span class="rev">{build ? i + 1 : r.rev}</span>
           <span class="mono date">{fmtDay(r.date)}</span>
           <span class="note">{r.note}</span>
         </li>
