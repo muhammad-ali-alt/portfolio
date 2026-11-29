@@ -9,6 +9,7 @@ import ProjectExplore from '../../components/ProjectExplore.astro';
 import CaseStudy from '../../components/CaseStudy.astro';
 import { prepare, pageHeadings, plan, VIEWER_LABEL } from '../../lib/viewers';
 import Revisions from '../../components/Revisions.astro';
+import IsoFigure from '../../components/IsoFigure.astro';
 import { getAllProjects, getProjects, getCad, getNotebook, fmtMonth, fmtDay, latestRev, isUpload } from '../../lib/content';
 import { md, mdInline } from '../../lib/markdown';
 
@@ -67,8 +68,14 @@ const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
     <ProjectHero project={project} v={v} poster={poster} />
     <CaseStudy project={project} />
     <ProjectExplore project={project} v={v} />
+    {d.figures.length > 0 && (
+      <section class="figs" aria-labelledby="figs-h">
+        <div class="section-head"><h2 id="figs-h">How it works</h2></div>
+        {d.figures.map((n) => <IsoFigure name={n} />)}
+      </section>
+    )}
 
-    <Revisions revisions={d.revisions} kind={d.revisionKind} />
+    <Revisions revisions={d.revisions} kind={d.revisionKind} drives={v.hero === 'assembly' && d.revisionKind === 'build'} />
 
     <div class="body">
       <aside class="side">
@@ -202,6 +209,7 @@ const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
 
   .hero > :global(.mv) + .parts { margin-top: clamp(32px, 5vw, 64px); }
   .parts .section-head { margin-bottom: 16px; }
+  .figs { margin-block: 3rem; }
   .models { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); }
   .model-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 10px; font-family: var(--f-heading); font-size: 1.1rem; }
   .model-label .mono { font-size: 0.75rem; color: var(--graphite); }

@@ -19,6 +19,7 @@
 import { getImage } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { md } from './markdown';
+import { fmtDay } from './content';
 
 type Project = CollectionEntry<'projects'>;
 type Data = Project['data'];
@@ -35,6 +36,10 @@ export const VIEWER_LABEL: Record<ViewerKind, string> = {
 // Part positions for clickable assemblies: src/data/model-parts/<assembly file name>.json
 type Layout = { bounds: { min: number[]; max: number[] }; parts: Record<string, { node: string; center: [number, number, number] }[]> };
 const layouts = import.meta.glob<Layout>('../data/model-parts/*.json', { eager: true, import: 'default' });
+// Joints for posing an assembly: src/data/model-joints/<assembly file name>.json (made by tools/arm-joints)
+type JointFile = { joints: any[]; jaws: any[] };
+const jointFiles = import.meta.glob<JointFile>('../data/model-joints/*.json', { eager: true, import: 'default' });
+const jointsFor = (model?: string) => model ? jointFiles[`../data/model-joints/${model.split('/').pop()!.replace(/\.(glb|gltf)$/i, '')}.json`] : undefined;
 const layoutFor = (model?: string) => model ? layouts[`../data/model-parts/${model.split('/').pop()!.replace(/\.(glb|gltf)$/i, '')}.json`] : undefined;
 
 function available(d: Data): Record<ViewerKind, boolean> {
@@ -77,6 +82,13 @@ export async function prepare(project: Project) {
       role: m.role, design: m.design, note: m.note, volume: m.volume, material: m.material, orbit: m.orbit, orientation: m.orientation,
       image: await src(m.image, 480),
     }))),
+    joints: jointsFor(d.model)?.joints ?? [],
+    jaws: jointsFor(d.model)?.jaws ?? [],
+    // a build log drives the viewer: each step lists the parts that existed by then
+    build: d.revisionKind === 'build' ? d.revisions.map((r, i) => ({
+      n: i + 1, date: fmtDay(r.date), note: r.note,
+      keys: d.models.filter((m) => m.node && r.note.toLowerCase().startsWith(m.label.toLowerCase())).map((m) => m.node!),
+    })) : [],
   } : null;
   return {
     ...p,

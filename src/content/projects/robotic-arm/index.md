@@ -34,6 +34,7 @@ contributions:
   - Measured each part's envelope and material volume from the STL exports
 credit: Based on the [CADelics 6 axis robotic arm series](https://www.youtube.com/playlist?list=PLZ_tR6vSrEUxeC8R52mZiqgnymwje6BQU) on YouTube.
 revisionKind: build
+figures: [teeth-press]
 progress: { label: Parts, value: 8/8 }
 revisions:
   - rev: A

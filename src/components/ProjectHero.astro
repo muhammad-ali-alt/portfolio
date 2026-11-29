@@ -16,7 +16,7 @@ const { project, v, poster } = Astro.props;
 const d = project.data;
 ---
 <div class="hero">
-  {v.hero === 'assembly' && v.assembly && <AssemblyViewer src={d.model!} poster={poster} number={d.number} title={d.title} orbit={d.modelOrbit} tools={d.tools} parts={v.assembly.parts} center={v.assembly.center} explode={d.explode} />}
+  {v.hero === 'assembly' && v.assembly && <AssemblyViewer src={d.model!} poster={poster} number={d.number} title={d.title} orbit={d.modelOrbit} tools={d.tools} parts={v.assembly.parts} center={v.assembly.center} explode={d.explode} joints={v.assembly.joints} jaws={v.assembly.jaws} build={v.assembly.build} />}
   {v.hero === 'model' && <ModelViewer src={d.model!} alt={`3D model of ${d.title}`} number={d.number} orientation={d.modelOrientation} orbit={d.modelOrbit} poster={poster} />}
   {v.hero === 'compare' && <PartsCarousel parts={d.models} number={d.number} title={d.title} />}
   {v.hero === 'annotated' && <AnnotatedViewer src={v.calloutImage!} alt={d.hotspotsImage ? `${d.title}, photo of the build` : d.coverAlt ?? d.title} number={d.number} title={d.title} spots={v.hotspots} />}

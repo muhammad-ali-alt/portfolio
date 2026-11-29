@@ -105,6 +105,8 @@ const projects = defineCollection({
       revisionKind: z.enum(['design', 'build']).default('design'),
       progress: z.object({ label: z.string(), value: z.string() }).optional(), // e.g. Parts, 8/8
       downloads: fileList,
+      // interactive Anatomy figures (src/figures/<name>.html, built by tools/anatomy/figures)
+      figures: z.array(z.string()).default([]),
 
       // ── case study (all optional; each block only shows when filled) ──
       category: z.enum(CATEGORIES).optional(),
@@ -177,6 +179,7 @@ const notebook = defineCollection({
     sample: z.boolean().default(false),
     summary: z.string().optional(),
     attachments: fileList,
+    figures: z.array(z.string()).default([]),
   }),
 });
 

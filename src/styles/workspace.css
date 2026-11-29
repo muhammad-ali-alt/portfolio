@@ -128,11 +128,11 @@
   background: transparent; color: var(--ws-muted); border: 1px solid transparent; font-size: 1.05rem; line-height: 1;
 }
 .ws-close:hover, .ws-close:focus-visible { color: var(--ws-text); border-color: var(--ws-line2); outline: none; }
-.ws-kicker { margin: 0 0 4px; font: 500 0.66rem/1.2 var(--ws-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ws-hi); }
+.ws-kicker { margin: 0 0 4px; font: 500 0.75rem/1.2 var(--ws-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ws-hi); }
 .ws-title { margin: 0 0 6px; font-family: var(--f-heading); font-size: 1.2rem; font-weight: 650; line-height: 1.15; letter-spacing: -0.01em; color: var(--ws-text); }
 .ws-text { margin: 0 0 12px; font-size: 0.92rem; line-height: 1.5; color: rgb(232 235 239 / 0.82); }
 .ws-text :where(p) { margin: 0 0 0.6em; }
-.ws-specs { margin: 0 0 14px; font: 0.72rem/1.35 var(--ws-mono); border-top: 1px solid var(--ws-line); }
+.ws-specs { margin: 0 0 14px; font: 0.75rem/1.35 var(--ws-mono); border-top: 1px solid var(--ws-line); }
 .ws-specs > div { display: grid; grid-template-columns: 5.5rem 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--ws-line); }
 .ws-specs dt { color: var(--ws-muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .ws-specs dd { margin: 0; color: var(--ws-text); }

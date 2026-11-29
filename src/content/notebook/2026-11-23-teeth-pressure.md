@@ -4,6 +4,7 @@ date: 2026-11-23
 type: Learning
 project: robotic-arm
 summary: Teeth do not add friction. They raise pressure.
+figures: [teeth-press]
 ---
 
 I assumed the serrated teeth on the gripper jaw add friction. Not quite. Friction force is

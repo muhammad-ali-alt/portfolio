@@ -1,0 +1,178 @@
+{
+ "source": "tools/arm-joints: pivots fitted to the contact faces in the assembly; ranges stop where parts first touch, rest of the arm at rest",
+ "joints": [
+  {
+   "id": "base",
+   "label": "Base turn",
+   "axis": [
+    -0.0,
+    1.0,
+    -0.0
+   ],
+   "point": [
+    -0.0001,
+    0.0341,
+    0.00025
+   ],
+   "min": -180,
+   "max": 180,
+   "moves": [
+    "Lower Arm Link-1",
+    "Upper Arm Link-1",
+    "Shoulder Drive Unit-1",
+    "Rotary Yoke Joint-1",
+    "Wrist Modul-1",
+    "Gripper Actuator-1",
+    "grip-1",
+    "grip-2"
+   ]
+  },
+  {
+   "id": "elbow",
+   "label": "Elbow",
+   "axis": [
+    0.978,
+    0.0302,
+    0.2065
+   ],
+   "point": [
+    0.02978,
+    0.15062,
+    -0.09299
+   ],
+   "min": -180,
+   "max": 40,
+   "moves": [
+    "Upper Arm Link-1",
+    "Shoulder Drive Unit-1",
+    "Rotary Yoke Joint-1",
+    "Wrist Modul-1",
+    "Gripper Actuator-1",
+    "grip-1",
+    "grip-2"
+   ]
+  },
+  {
+   "id": "shoulder",
+   "label": "Shoulder",
+   "axis": [
+    0.9898,
+    0.0015,
+    0.1423
+   ],
+   "point": [
+    0.00342,
+    0.14151,
+    0.02068
+   ],
+   "min": -26,
+   "max": 156,
+   "moves": [
+    "Shoulder Drive Unit-1",
+    "Rotary Yoke Joint-1",
+    "Wrist Modul-1",
+    "Gripper Actuator-1",
+    "grip-1",
+    "grip-2"
+   ]
+  },
+  {
+   "id": "yoke",
+   "label": "Yoke roll",
+   "axis": [
+    0.1143,
+    0.7953,
+    -0.5953
+   ],
+   "point": [
+    -0.00266,
+    0.18311,
+    -0.01263
+   ],
+   "min": -176,
+   "max": 140,
+   "moves": [
+    "Rotary Yoke Joint-1",
+    "Wrist Modul-1",
+    "Gripper Actuator-1",
+    "grip-1",
+    "grip-2"
+   ]
+  },
+  {
+   "id": "wrist",
+   "label": "Wrist tilt",
+   "axis": [
+    0.9923,
+    -0.1197,
+    0.031
+   ],
+   "point": [
+    0.00311,
+    0.22315,
+    -0.04259
+   ],
+   "min": -176,
+   "max": 30,
+   "moves": [
+    "Wrist Modul-1",
+    "Gripper Actuator-1",
+    "grip-1",
+    "grip-2"
+   ]
+  },
+  {
+   "id": "roll",
+   "label": "Gripper roll",
+   "axis": [
+    0.0257,
+    0.4214,
+    0.9065
+   ],
+   "point": [
+    0.00339,
+    0.233,
+    -0.0196
+   ],
+   "min": -180,
+   "max": 180,
+   "moves": [
+    "Gripper Actuator-1",
+    "grip-1",
+    "grip-2"
+   ]
+  }
+ ],
+ "jaws": [
+  {
+   "node": "grip-1",
+   "axis": [
+    0.8263,
+    -0.5165,
+    0.2245
+   ],
+   "point": [
+    0.01053,
+    0.25531,
+    0.00514
+   ],
+   "closed": 22.5,
+   "open": -35.0
+  },
+  {
+   "node": "grip-2",
+   "axis": [
+    0.8285,
+    -0.5158,
+    0.218
+   ],
+   "point": [
+    -0.00176,
+    0.23888,
+    0.01304
+   ],
+   "closed": -22.5,
+   "open": 35.0
+  }
+ ]
+}

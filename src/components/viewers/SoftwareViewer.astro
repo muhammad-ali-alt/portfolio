@@ -81,7 +81,7 @@ const id = (i: number) => `sw-${number}-${i}`;
   .sw-panel { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); align-items: start; animation: ws-in calc(0.35s * var(--speed)) var(--ease); }
   .sw-panel:has(.sw-code), .sw-panel:not(:has(.sw-window)) { grid-template-columns: 1fr; }
   .sw-window { border: 1px solid var(--ws-line2); border-radius: 6px; overflow: hidden; background: #000; box-shadow: 0 20px 50px rgb(0 0 0 / 0.4); }
-  .sw-chrome { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--ws-bg2); border-bottom: 1px solid var(--ws-line); font: 0.66rem var(--ws-mono); color: var(--ws-muted); }
+  .sw-chrome { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--ws-bg2); border-bottom: 1px solid var(--ws-line); font: 0.75rem var(--ws-mono); color: var(--ws-muted); }
   .sw-chrome i { width: 8px; height: 8px; border-radius: 50%; background: var(--ws-line2); }
   .sw-chrome span { margin-left: 8px; }
   .sw-window img { display: block; width: 100%; }

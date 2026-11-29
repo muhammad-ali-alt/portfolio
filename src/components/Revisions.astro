@@ -3,8 +3,9 @@
 // project's front matter becomes one stop.
 import { fmtDay } from '../lib/content';
 // kind 'build': the entries are build steps, so they read as a numbered build log.
-interface Props { revisions: { rev: string; date: Date; note: string }[]; kind?: 'design' | 'build' }
-const { revisions, kind = 'design' } = Astro.props;
+// drives: the page's 3D assembly can replay this build log, so each step is a button for it.
+interface Props { revisions: { rev: string; date: Date; note: string }[]; kind?: 'design' | 'build'; drives?: boolean }
+const { revisions, kind = 'design', drives = false } = Astro.props;
 const build = kind === 'build';
 ---
 {revisions.length > 0 && (
@@ -13,14 +14,29 @@ const build = kind === 'build';
     <ol style={`--n: ${revisions.length}`}>
       {revisions.map((r, i) => (
         <li class:list={{ current: i === revisions.length - 1 }}>
-          <span class="rev">{build ? i + 1 : r.rev}</span>
+          {drives
+            ? <button type="button" class="rev rev-btn" data-step={i} aria-label={`Show step ${i + 1} in the 3D assembly`}>{i + 1}</button>
+            : <span class="rev">{build ? i + 1 : r.rev}</span>}
           <span class="mono date">{fmtDay(r.date)}</span>
           <span class="note">{r.note}</span>
         </li>
       ))}
     </ol>
+    {drives && <p class="hint label">Pick a step to see it in the 3D assembly</p>}
   </section>
 )}
+
+<script>
+  // Each build step replays in the 3D assembly above (AssemblyViewer listens for "ax:build").
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.rev-btn')) {
+    b.addEventListener('click', () => {
+      const fig = document.querySelector<HTMLElement>('.ax');
+      if (!fig) return;
+      fig.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      fig.dispatchEvent(new CustomEvent('ax:build', { detail: Number(b.dataset.step) }));
+    });
+  }
+</script>
 
 <style>
   .revs { margin-block: 3rem; }
@@ -39,6 +55,9 @@ const build = kind === 'build';
     border-radius: var(--radius-btn);
     transition: background calc(0.2s * var(--speed)), color calc(0.2s * var(--speed));
   }
+  .rev-btn { cursor: pointer; color: inherit; padding: 0; }
+  .rev-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .hint { margin: 1rem 0 0; }
   li.current .rev, li:hover .rev { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   .date { color: var(--graphite); }
   .note { font-size: 0.95rem; line-height: 1.4; }
