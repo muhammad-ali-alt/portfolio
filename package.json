@@ -35,5 +35,11 @@
     "remark-rehype": "^11.1.2",
     "unified": "^11.0.5",
     "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "pngjs": "^7.0.0"
   }
 }

@@ -1,0 +1,92 @@
+# Muhammad Ali's engineering portfolio
+
+Personal portfolio of a UMD mechanical engineering student (class of 2029). Its job is to land a
+summer 2027 mechanical engineering internship, ideally motorsport or F1. Judge every change by
+whether it makes him easier for a recruiter to evaluate.
+
+- Live: https://aliworks-umd.pages.dev (Cloudflare Pages; rebuilds about a minute after a push to `main`)
+- Stack: Astro 7, content collections, Decap CMS at `/admin/` (GitHub login), admin to do list at `/admin/dashboard/`
+- Work directly on `main` unless told otherwise. Commit and push when a change is done and verified.
+
+## Start of every session
+
+1. `npm install` (the container is fresh)
+2. `npm run build` must finish with "Complete!"
+3. Ask what is due in the next 48 hours (his standing preference), then get to work.
+
+## Rules (all settled with him; do not relitigate)
+
+1. **Never invent** facts, numbers, results, skills or dates. If text needs a guess, mark it `[check]`
+   and ask him before publishing. He corrects drafts line by line ("correct", or a fix).
+2. **Site text** is plain, simple wording in his voice: no em dashes, no hyphenated words, and avoid
+   colons and semicolons in sentences. (Resumes are exempt.)
+3. **Privacy**: no street address or phone number anywhere in the repo or on the site. Strip EXIF/GPS
+   from photos and crop out other people before publishing. The repo may be public.
+4. **Credit**: the robotic arm follows the CADelics 6 axis robotic arm tutorial; Sierra Stamper made the
+   OTV CAD (she approved being named). Keep both.
+5. **Placeholders**: write `PLACEHOLDER: ...` for anything waiting on him. `src/lib/hide-placeholders.mjs`
+   cuts these from every page at build time; the admin dashboard lists them.
+6. **Verify before pushing**: build, then check changed pages with Playwright at 1440 and 390 px wide
+   (no console errors, no horizontal scroll, look at screenshots). Chromium is preinstalled.
+   `astro preview` tends to exit; serving `dist/` with `python3 -m http.server 4321` is reliable.
+   For WebGL (model-viewer) launch Chromium with `--use-gl=swiftshader --enable-unsafe-swiftshader`.
+7. **Look**: published theme is Warm Workshop (cream, brown, orange; `src/data/site-theme.json`).
+   Every 3D and interactive viewer uses the dark workspace style (`src/styles/workspace.css`).
+   He rejected the Raven theme; it exists only as a Studio option.
+
+## Where things live
+
+| What | Where |
+|---|---|
+| Projects (case study fields: overview, role, contributions, challenges, learned, links, hotspots, hotspotsImage, stages, screens, snippets, charts, gallery) | `src/content/projects/<id>/index.md`, schema in `src/content.config.ts` |
+| CAD library, notebook | `src/content/cad/*.md`, `src/content/notebook/*.md` |
+| Site data (name, links, resumes, about, education, experience, skills, home sections) | `src/data/*.json`, validated in `src/lib/data.ts` |
+| Which viewer a project gets, and its data | `src/lib/viewers.ts` |
+| Viewers (assembly, annotated photo, stages, software, data) | `src/components/viewers/` |
+| Page pieces | `ProjectHero.astro`, `ProjectExplore.astro`, `CaseStudy.astro`, `ModelViewer.astro`, `AsciiPond.astro` (home cover mosaic) |
+| Home page | `src/pages/index.astro` (cover, At a glance, Selected work) |
+| CMS fields | `public/admin/config.yml` (add a field here and in the schema) |
+| 3D models | `public/models/*.glb`; arm part positions `src/data/model-parts/robotic-arm-assembly.json` |
+| Photos, resumes | `public/uploads/`, `public/files/` |
+
+## Model tools (`tools/`)
+
+Uncolored sources are in `tools/source/` (the original SolidWorks export, the assembly, each part,
+both egg holders). Always paint from these, never from `public/models/`.
+
+- `node tools/build-assembly.cjs` rebuilds the assembly and the part positions file from the export.
+- `node tools/paint-arm.mjs <in> <out> [PartName]` paints the arm face by face (`tools/arm-faces.mjs`
+  splits each mesh into its CAD faces so colors follow real edges). Colors are `FIN`, rules are `RECIPE`.
+  Part files need the part name: `grip`, `Gripper Actuator`, `Wrist Modul`, `Rotary Yoke Joint`,
+  `Shoulder Drive Unit`, `Upper Arm Link`, `Lower Arm Link`, `Base`.
+  Materials are named `<part>|<finish>`; the assembly viewer selects by the part before the `|`.
+  Do not let dedup merge materials (it breaks part selection).
+- `node tools/paint-eggs.mjs <in> <out> quail|robin`, then `node tools/jpeg-textures.mjs <files>`.
+- After repainting, rerender the part pictures with `tools/render-parts.cjs` (steps at its top), crop to
+  the alpha bounding box with a 4% margin, and save to both `src/content/projects/robotic-arm/` and
+  `src/assets/cad/` (names: assembly/arm-assembly, cover+grip, grip-iso, actuator, wrist, yoke, shoulder,
+  upper-arm, lower-arm, base). Regenerate `public/og.jpg` if the assembly picture changed.
+- `tools/stl2glb.py` converts a SolidWorks STL to GLB.
+- Resume: `tools/resume/make_resume.py [web]` + `pdf.cjs`. The web copy (no phone) goes to
+  `public/files/muhammad-ali-resume-mechanical.pdf`. Pass the phone only via the `PHONE` env var.
+
+## Current state (update this when things change)
+
+- MA-001 Autonomous Over Terrain Vehicle: complete. 3D model, real photos with 6 callouts, gallery.
+- MA-002 CVT Case Redesign: research stage, no images yet.
+- MA-003 Egg Payload Holder: two iterations colored as quail and robin eggs, material chart.
+- MA-004 Desktop Robotic Arm: clickable 3D assembly (parts list, explode, isolate), industrial orange colorway,
+  every part described.
+- Home has an At a glance section for recruiters; SEO, link previews, sitemap and robots.txt are done.
+- Both resumes are on the site (mechanical is primary).
+
+## Waiting on him
+
+- OTV: videos coming (compress, mute or crop faces if needed). Unanswered: what the red front arms are and
+  whether he printed them, whether the yellow piece is a rear wheel mount, confirm the 12 V battery.
+- Egg holder: print weights and drop test results.
+- CVT: first CAD and the latch decision.
+- Arm: what drives the shoulder joint.
+- ENME202 MATLAB and Python work on GitHub, then show it with the software viewer.
+- Artist credits for the cover images (the car versus jet photo and the McLaren phone cover).
+- Maybe: a Data Analysis project from his UNIV305 Tableau work; a more detailed OTV assembly he remodels himself.
