@@ -24,3 +24,10 @@ export function fixedScript() {
 export function glSharedScript() {
   return strip("gl-shared.mjs");
 }
+
+// round parts (kit/lathe.mjs) for figures that rebuild them in the page; its import of the
+// core is dropped because the core is inlined in the same script
+export function latheScript(names = ["frameAlong", "lathe", "solidOf", "ribsOf", "circleOf", "dotsOf", "pointOf"]) {
+  // its own scope (it shares some helper names with the core), exposed as G
+  return `const G = (() => {\n${strip("lathe.mjs").replace(/^import .*$/gm, "")}\nreturn { ${names.join(", ")} };\n})();\n`;
+}

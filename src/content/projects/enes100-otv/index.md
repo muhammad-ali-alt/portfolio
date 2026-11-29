@@ -10,6 +10,7 @@ disciplines: [Robotics, Autonomy, Mechanical Design, 3D Printing, Manufacturing]
 tools: [FDM 3D printing, Laser cutting]
 skills: [Design for 3D printing, Fabrication, Mechanical troubleshooting, Teamwork]
 featured: true
+figures: [otv-drive]
 cover: ./cover.png
 coverAlt: The Over Terrain Vehicle assembly, with mecanum wheels, electronics deck, crane mast and arms
 model: /models/otv.glb

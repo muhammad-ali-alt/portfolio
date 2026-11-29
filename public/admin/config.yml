@@ -254,7 +254,7 @@ collections:
           - { label: File, name: src, widget: file, hint: 'Images (JPG, PNG, WebP) or video (MP4, WebM).' }
           - { label: Type, name: kind, widget: select, default: Image, options: [Image, Render, Photo, Diagram, Video] }
           - { label: Caption, name: caption, widget: string, required: false }
-      - { label: Interactive figures, name: figures, widget: select, multiple: true, required: false, default: [], options: [teeth-press], hint: 'Moving diagrams built with tools/anatomy (src/figures). Shown after the write up.' }
+      - { label: Interactive figures, name: figures, widget: select, multiple: true, required: false, default: [], options: [teeth-press, otv-drive], hint: 'Moving diagrams built with tools/anatomy (src/figures). Shown after the write up.' }
       - label: Downloads and attachments
         name: downloads
         widget: list
@@ -311,7 +311,7 @@ collections:
       - { label: Summary, name: summary, widget: text, required: false }
       - { label: Pin to top, name: pinned, widget: boolean, default: false }
       - { label: Hide from the site (draft), name: draft, widget: boolean, default: false }
-      - { label: Interactive figures, name: figures, widget: select, multiple: true, required: false, default: [], options: [teeth-press], hint: 'Moving diagrams built with tools/anatomy (src/figures). Shown after the write up.' }
+      - { label: Interactive figures, name: figures, widget: select, multiple: true, required: false, default: [], options: [teeth-press, otv-drive], hint: 'Moving diagrams built with tools/anatomy (src/figures). Shown after the write up.' }
       - label: Attachments
         name: attachments
         widget: list

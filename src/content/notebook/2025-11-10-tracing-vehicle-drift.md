@@ -4,6 +4,7 @@ date: 2025-11-10  # approximate
 type: Experiment
 project: enes100-otv
 summary: One mechanical cause and one electrical cause, found one at a time.
+figures: [otv-drive]
 ---
 
 The vehicle would not drive straight.
