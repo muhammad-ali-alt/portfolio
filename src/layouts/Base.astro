@@ -140,8 +140,8 @@ const themeBg = (publishedSettings.scheme === 'dark' ? publishedSettings.darkCol
             <span class="label">Elsewhere</span>
             <span>
               {links.map((l, i) => (<>{i > 0 && ', '}<a href={l.href} rel="me">{l.label}</a></>))}
-              {site.resume && (<>, <a href={site.resume}>{site.resumeData ? 'Resume, mechanical' : 'Resume'} (PDF)</a></>)}
-              {site.resumeData && (<>, <a href={site.resumeData}>Resume, data (PDF)</a></>)}
+              {site.resume && (<>, <a href={site.resume}>{site.resumeData ? 'Mechanical resume' : 'Resume'} (PDF)</a></>)}
+              {site.resumeData && (<>, <a href={site.resumeData}>Data resume (PDF)</a></>)}
             </span>
           </div>
           <div class="tb-cell">
@@ -224,7 +224,7 @@ const themeBg = (publishedSettings.scheme === 'dark' ? publishedSettings.darkCol
   /* the one call to action in the header */
   .nav-cta a { padding: 8px 16px; border-radius: var(--radius-btn, 999px); background: var(--accent); color: var(--on-accent); border: 0; align-items: center; }
   .nav-cta a:hover { background: var(--ink); color: var(--paper); }
-  .nav-cta a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .nav-cta a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .nav a {
     font-family: var(--f-heading);
     font-size: 0.95rem;
@@ -295,7 +295,7 @@ const themeBg = (publishedSettings.scheme === 'dark' ? publishedSettings.darkCol
     max-width: 22ch;
     margin-bottom: clamp(40px, 6vw, 80px);
   }
-  .closing .accent { display: block; margin-top: 0.5em; font-size: 0.5em; line-height: 1.3; max-width: 34ch; font-weight: 500; letter-spacing: -0.01em; }
+  .closing .accent { text-transform: none; display: block; margin-top: 0.5em; font-size: max(0.5em, 1rem); line-height: 1.3; max-width: 34ch; font-weight: 500; letter-spacing: -0.01em; }
   .tb {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -311,6 +311,7 @@ const themeBg = (publishedSettings.scheme === 'dark' ? publishedSettings.darkCol
     min-width: 0; overflow-wrap: anywhere;
   }
   .tb-wide { grid-column: span 2; }
+  .tb-cell a { display: inline-block; padding-block: 3px; }
   .tb-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 1rem; color: var(--graphite); font-size: 0.85rem; }
   .tb-email { font-size: clamp(1rem, 0.8rem + 1vw, 1.4rem); font-weight: 600; }
   @media (max-width: 760px) {

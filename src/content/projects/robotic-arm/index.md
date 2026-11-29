@@ -32,7 +32,7 @@ contributions:
   - Modeled each part on its own, using part modeling, linear patterns and mirror features
   - Assembled the nine components (the gripper jaw is used twice) into an arm about 287 mm tall
   - Measured each part's envelope and material volume from the STL exports
-credit: Based on the 6-Axis Robotic Arm Series tutorial by CADelics on YouTube (youtube.com/playlist?list=PLZ_tR6vSrEUxeC8R52mZiqgnymwje6BQU).
+credit: Based on the [CADelics 6 axis robotic arm series](https://www.youtube.com/playlist?list=PLZ_tR6vSrEUxeC8R52mZiqgnymwje6BQU) on YouTube.
 revisionKind: build
 progress: { label: Parts, value: 8/8 }
 revisions:

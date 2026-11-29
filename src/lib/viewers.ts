@@ -28,7 +28,7 @@ const ORDER: ViewerKind[] = ['assembly', 'model', 'compare', 'annotated', 'stage
 const EXTRAS: ViewerKind[] = ['annotated', 'stages', 'software', 'data'];
 
 export const VIEWER_LABEL: Record<ViewerKind, string> = {
-  assembly: 'Interactive 3D', model: '3D model', compare: '3D comparison', annotated: 'Annotated',
+  assembly: '3D assembly', model: '3D model', compare: '3D comparison', annotated: 'Photo callouts',
   stages: 'Walkthrough', software: 'Software', data: 'Data', image: 'Image',
 };
 

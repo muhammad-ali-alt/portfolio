@@ -10,7 +10,7 @@ import CaseStudy from '../../components/CaseStudy.astro';
 import { prepare, pageHeadings, plan, VIEWER_LABEL } from '../../lib/viewers';
 import Revisions from '../../components/Revisions.astro';
 import { getAllProjects, getProjects, getCad, getNotebook, fmtMonth, fmtDay, latestRev, isUpload } from '../../lib/content';
-import { md } from '../../lib/markdown';
+import { md, mdInline } from '../../lib/markdown';
 
 export async function getStaticPaths() {
   // Archived projects keep their page; "Next entry" only cycles through listed ones.
@@ -34,7 +34,7 @@ const ogImage = d.cover ? (typeof d.cover === 'string' ? d.cover : (await getIma
 const slugify = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const sections = d.sections.map((s) => ({ ...s, slug: `s-${slugify(s.title)}`, html: md(s.body) }));
 const toc = [...pageHeadings(d), ...sections.map((s) => ({ slug: s.slug, text: s.title })), ...headings.filter((h) => h.depth === 2)];
-const relatedCad = (await getCad()).filter((c) => c.data.project === project.id);
+const relatedCad = (await getCad()).filter((c) => c.data.project === project.id).sort((a, b) => a.data.number.localeCompare(b.data.number));
 const relatedNotes = (await getNotebook()).filter((n) => n.data.project === project.id);
 const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
 ---
@@ -92,7 +92,7 @@ const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
               <ul class="dl">{d.downloads.map((f) => <li><a href={f.file} download>{f.label} ↓</a></li>)}</ul>
             </div>
           )}
-          {d.credit && (<div><p class="label">Credit</p><p class="small">{d.credit}</p></div>)}
+          {d.credit && (<div><p class="label">Credit</p><p class="small" set:html={mdInline(d.credit)} /></div>)}
         </div>
       </aside>
 
@@ -167,14 +167,14 @@ const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
   .back { text-decoration: none; width: fit-content; }
   .p-num { display: flex; gap: 12px; align-items: center; color: var(--accent-ink); font-size: 0.85rem; }
   .p-head h1 { max-width: 16ch; }
-  .p-cat { padding: 3px 8px; border: var(--bw) solid var(--rule); border-radius: 999px; font-size: 0.7rem; color: var(--graphite); letter-spacing: 0.04em; }
+  .p-cat { padding: 3px 8px; border: var(--bw) solid var(--rule); border-radius: 999px; font-size: 0.75rem; color: var(--graphite); letter-spacing: 0.04em; }
 
   .switch { display: flex; align-items: stretch; gap: 0; margin-top: clamp(56px, 8vw, 100px); border-top: var(--bw) solid var(--rule); border-bottom: var(--bw) solid var(--rule); }
   .switch ol { list-style: none; margin: 0; padding: 0; display: flex; flex: 1; overflow-x: auto; scrollbar-width: thin; }
   .switch li { flex: 1 1 0; min-width: 150px; }
   .switch li a, .switch-end { display: flex; align-items: center; gap: 8px; height: 100%; padding: 12px 14px; text-decoration: none; border-right: var(--bw) solid var(--rule); font-family: var(--f-heading); font-size: 0.9rem; }
   .switch li a .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .switch li a .mono { font-size: 0.72rem; color: var(--graphite); flex: none; }
+  .switch li a .mono { font-size: 0.75rem; color: var(--graphite); flex: none; }
   .switch li a[aria-current='page'] { background: var(--surface); box-shadow: inset 0 -2px 0 var(--accent); }
   .switch li a:hover { background: var(--surface); }
   .switch .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }

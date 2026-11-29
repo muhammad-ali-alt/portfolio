@@ -6,6 +6,8 @@ import { getNotebook, fmtDay, linkedProject } from '../../lib/content';
 
 const entries = await getNotebook();
 const rows = await Promise.all(entries.map(async (e) => ({ e, project: await linkedProject(e.data.project) })));
+// Search and filters only appear once there are enough entries to need them.
+const showFilters = entries.length >= 8;
 const types = [...new Set(entries.map((e) => e.data.type))].sort();
 const tags = [...new Set(entries.flatMap((e) => e.data.tags))].sort();
 const projects = [...new Map(rows.filter((r) => r.project).map((r) => [r.project!.id, r.project!])).values()];
@@ -17,7 +19,7 @@ const projects = [...new Map(rows.filter((r) => r.project).map((r) => [r.project
       <p>The process behind the work. Experiments, failed attempts, quick calculations and things I learned the hard way.</p>
     </header>
 
-    <form class="tools" role="search" onsubmit="return false">
+    <form class="tools" role="search" onsubmit="return false" hidden={!showFilters}>
       <label class="search">
         <span class="visually-hidden">Search the notebook</span>
         <input type="search" id="nb-q" placeholder="Search entries" autocomplete="off" />
@@ -39,7 +41,7 @@ const projects = [...new Map(rows.filter((r) => r.project).map((r) => [r.project
         <select id="nb-sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
       </label>
     </form>
-    <p class="count label" aria-live="polite"><span id="nb-count">{entries.length}</span> of {entries.length} entries</p>
+    <p class="count label" aria-live="polite" hidden={!showFilters}><span id="nb-count">{entries.length}</span> of {entries.length} entries</p>
 
     <ol class="log" id="nb-log">
       {rows.map(({ e, project }) => (
@@ -106,6 +108,7 @@ const projects = [...new Map(rows.filter((r) => r.project).map((r) => [r.project
 <style>
   .page-head { padding-block: clamp(32px, 6vw, 88px) clamp(24px, 4vw, 48px); display: grid; gap: 14px; }
   .page-head p { color: var(--graphite); max-width: 52ch; margin: 0; }
+  .tools[hidden], .count[hidden] { display: none; }
   .tools { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; border-top: var(--bw) solid var(--ink); padding-top: 16px; }
   .tools label { display: grid; gap: 4px; }
   .tools select, .tools input {
@@ -134,7 +137,7 @@ const projects = [...new Map(rows.filter((r) => r.project).map((r) => [r.project
   .t strong { font-family: var(--f-heading); font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
   .pin { color: var(--accent-ink); font-size: 0.8em; }
   .s { color: var(--graphite); font-size: 0.95rem; }
-  .meta { display: flex; gap: 10px; flex-wrap: wrap; color: var(--graphite); font-size: 0.72rem; }
+  .meta { display: flex; gap: 10px; flex-wrap: wrap; color: var(--graphite); font-size: 0.75rem; }
   .arrow { color: var(--graphite); }
   .empty { padding: 32px 0; color: var(--graphite); }
   @media (max-width: 760px) {

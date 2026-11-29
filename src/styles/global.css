@@ -139,7 +139,7 @@ img, svg, video { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 a:hover { color: var(--accent-ink); }
 ::selection { background: var(--highlight); color: var(--on-highlight); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 h1, h2, h3, h4 {
   font-family: var(--f-heading);
@@ -230,7 +230,7 @@ html[data-bg='atmosphere'] body::before {
 .sample-tag {
   display: inline-block;
   font-family: var(--f-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   padding: 2px 6px;
@@ -263,6 +263,9 @@ html[data-bg='atmosphere'] body::before {
 
 /* Long form writing (project pages, notebook) */
 .prose { max-width: var(--measure); }
+/* the measure counts the width of '0'; the serif's average letter is narrower, so running text
+   is capped near 70 characters a line while tables and pictures keep the full width */
+.prose > p, .prose > ul, .prose > ol, .prose > blockquote { max-width: calc(var(--measure) * 0.76); }
 .prose h2 {
   font-size: var(--t-h3);
   font-stretch: 100%;
@@ -366,7 +369,7 @@ html[data-case='upper'] h1, html[data-case='upper'] .display { text-transform: u
 /* Edit mode (only visible to you when signed in to the CMS; see scripts/editmode.ts) */
 .em-bar {
   position: fixed; left: 12px; bottom: 12px; z-index: 250; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-  font-family: var(--f-mono); font-size: 0.72rem;
+  font-family: var(--f-mono); font-size: 0.75rem;
 }
 .em-bar a, .em-toggle {
   font: inherit; text-decoration: none; cursor: pointer; padding: 8px 11px; border-radius: 999px;
@@ -400,3 +403,7 @@ html[data-motion='off'] *, html[data-motion='off'] *::before, html[data-motion='
   html[data-textrise='on'] .tr .wi { transform: none !important; }
   .pt-sweep { display: none !important; }
 }
+
+/* small text links (back links, "Full index", section links): a real target to tap */
+a.label { display: inline-flex; align-items: center; min-height: 24px; }
+@media (pointer: coarse) { a.label { min-height: 44px; } }

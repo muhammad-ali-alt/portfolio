@@ -7,6 +7,8 @@ import { DISCIPLINES, CONTEXTS } from '../../content.config';
 
 const projects = await getProjects();
 // Only offer filters that at least one project uses.
+// Filters only appear once there are enough projects to need them.
+const showFilters = projects.length >= 8;
 const usedD = DISCIPLINES.filter((d) => projects.some((p) => p.data.disciplines.includes(d)));
 const usedC = CONTEXTS.filter((c) => projects.some((p) => p.data.context === c));
 ---
@@ -17,7 +19,7 @@ const usedC = CONTEXTS.filter((c) => projects.some((p) => p.data.context === c))
       <p>Every project gets a number and stays here, finished or not. Filter by discipline or by where the work came from.</p>
     </header>
 
-    <div class="filters" role="group" aria-label="Filter projects">
+    <div class="filters" role="group" aria-label="Filter projects" hidden={!showFilters}>
       <div class="fgroup" data-group="d">
         <span class="label">Discipline</span>
         <button type="button" class="btn" data-value="" aria-pressed="true">All</button>
@@ -30,7 +32,7 @@ const usedC = CONTEXTS.filter((c) => projects.some((p) => p.data.context === c))
       </div>
     </div>
 
-    <p class="count label" aria-live="polite"><span>{projects.length}</span> of {projects.length} entries</p>
+    <p class="count label" aria-live="polite" hidden={!showFilters}><span>{projects.length}</span> of {projects.length} entries</p>
 
     <ol class="index">
       <li class="row head label" aria-hidden="true">
@@ -133,10 +135,11 @@ const usedC = CONTEXTS.filter((c) => projects.some((p) => p.data.context === c))
   .page-head { padding-block: clamp(32px, 6vw, 88px) clamp(24px, 4vw, 48px); display: grid; gap: 14px; max-width: 900px; }
   .page-head p { color: var(--graphite); max-width: 52ch; margin: 0; }
 
+  .filters[hidden], .count[hidden] { display: none; }
   .filters { display: grid; gap: 10px; border-top: var(--bw) solid var(--ink); padding-top: 16px; }
   .fgroup { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .fgroup .label { width: 7.5rem; flex-shrink: 0; }
-  .fgroup button { font-family: var(--f-mono); font-size: 0.72rem; padding: 5px 10px; }
+  .fgroup button { font-family: var(--f-mono); font-size: 0.75rem; padding: 5px 10px; }
   @media (max-width: 640px) { .fgroup .label { width: 100%; } }
   .count { margin: 28px 0 8px; }
 
@@ -154,7 +157,7 @@ const usedC = CONTEXTS.filter((c) => projects.some((p) => p.data.context === c))
   .row a:hover .no { color: var(--accent-ink); }
   .title { display: grid; gap: 4px; justify-items: start; }
   .title strong { font-family: var(--f-heading); font-size: 1.3rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
-  .vtag { font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border: var(--bw) solid var(--rule); border-radius: 999px; color: var(--graphite); }
+  .vtag { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border: var(--bw) solid var(--rule); border-radius: 999px; color: var(--graphite); }
   .vtag.live { border-color: var(--accent); color: var(--accent-ink); }
   .vtag.live::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
   .summary { color: var(--graphite); font-size: 0.95rem; line-height: 1.4; max-width: 60ch; }
@@ -185,5 +188,5 @@ const usedC = CONTEXTS.filter((c) => projects.some((p) => p.data.context === c))
       linear-gradient(var(--rule), var(--rule)) center / 1px 100% no-repeat,
       var(--paper-2);
   }
-  .peek-no { position: absolute; left: 0; bottom: -22px; background: var(--ink); color: var(--paper); padding: 2px 6px; font-size: 0.68rem; }
+  .peek-no { position: absolute; left: 0; bottom: -22px; background: var(--ink); color: var(--paper); padding: 2px 6px; font-size: 0.75rem; }
 </style>

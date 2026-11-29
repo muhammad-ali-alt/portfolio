@@ -123,7 +123,7 @@ const subtitle = `${site.role} track · ${site.school}`;
     border: var(--bw) solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow);
     background: var(--surface);
   }
-  .pc-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .pc-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .pc-media { position: absolute; inset: 0; display: block; overflow: hidden; background: var(--surface); }
   .pc-media :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform calc(0.6s * var(--speed)) var(--ease); }
   .pc-card:hover .pc-media :global(img) { transform: scale(calc(1 + 0.05 * var(--hover-k))); }
@@ -135,7 +135,7 @@ const subtitle = `${site.role} track · ${site.school}`;
       linear-gradient(90deg, var(--rule) 1px, transparent 1px) 0 0 / 24px 24px,
       var(--surface);
   }
-  .pc-empty small { font-size: 0.68rem; font-weight: 400; letter-spacing: 0.04em; }
+  .pc-empty small { font-size: 0.75rem; font-weight: 400; letter-spacing: 0.04em; }
   .pc-shade {
     position: absolute; inset: 0; opacity: 0.85;
     background: linear-gradient(to top, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.15) 55%, transparent);
@@ -147,9 +147,9 @@ const subtitle = `${site.role} track · ${site.school}`;
     transform: translateY(calc(10px * var(--hover-k))); transition: transform calc(0.3s * var(--speed)) var(--ease);
   }
   .pc-card:hover .pc-text { transform: none; }
-  .pc-sub { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: rgb(255 255 255 / 0.82); margin: 0; }
+  .pc-sub { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: rgb(255 255 255 / 0.82); margin: 0; }
   .pc-title { font-family: var(--f-heading); font-weight: var(--w-heading); font-size: 1.45rem; letter-spacing: var(--track); line-height: 1.1; }
-  .pc-open { font-size: 0.68rem; opacity: 0; transition: opacity calc(0.3s * var(--speed)); }
+  .pc-open { font-size: 0.75rem; opacity: 0; transition: opacity calc(0.3s * var(--speed)); }
   .pc-card:hover .pc-open, .pc-card:focus-visible .pc-open { opacity: 0.85; }
   @media (hover: none) { .pc-open { opacity: 0.85; } .pc-text { transform: none; } }
 
