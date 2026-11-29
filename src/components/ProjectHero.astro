@@ -5,6 +5,7 @@ import ModelViewer from './ModelViewer.astro';
 import PartsCarousel from './PartsCarousel.astro';
 import Plate from './Plate.astro';
 import AssemblyViewer from './viewers/AssemblyViewer.astro';
+import CompareWipe from './viewers/CompareWipe.astro';
 import AnnotatedViewer from './viewers/AnnotatedViewer.astro';
 import StagesViewer from './viewers/StagesViewer.astro';
 import SoftwareViewer from './viewers/SoftwareViewer.astro';
@@ -14,11 +15,16 @@ import type { prepare } from '../lib/viewers';
 interface Props { project: CollectionEntry<'projects'>; v: Awaited<ReturnType<typeof prepare>>; poster?: string }
 const { project, v, poster } = Astro.props;
 const d = project.data;
+// two models with a material volume in their notes: say how much less the first one uses
+const vol = (n?: string) => Number(n?.match(/([\d.]+)\s*cm³/)?.[1] ?? NaN);
+const [va, vb] = [vol(d.models[0]?.note), vol(d.models[1]?.note)];
+const wipeSummary = va > 0 && vb > 0 ? `${d.models[0].label} uses ${Math.round((1 - va / vb) * 100)}% less material than ${d.models[1].label} (${va.toFixed(1)} vs ${vb.toFixed(1)} cm³)` : undefined;
 ---
 <div class="hero">
   {v.hero === 'assembly' && v.assembly && <AssemblyViewer src={d.model!} poster={poster} number={d.number} title={d.title} orbit={d.modelOrbit} tools={d.tools} parts={v.assembly.parts} center={v.assembly.center} explode={d.explode} joints={v.assembly.joints} jaws={v.assembly.jaws} build={v.assembly.build} />}
   {v.hero === 'model' && <ModelViewer src={d.model!} alt={`3D model of ${d.title}`} number={d.number} orientation={d.modelOrientation} orbit={d.modelOrbit} poster={poster} />}
-  {v.hero === 'compare' && <PartsCarousel parts={d.models} number={d.number} title={d.title} />}
+  {v.hero === 'compare' && d.models.length === 2 && <CompareWipe a={d.models[0]} b={d.models[1]} number={d.number} title={d.title} summary={wipeSummary} />}
+  {v.hero === 'compare' && <PartsCarousel parts={d.models} number={d.number} title={d.title} viewer={d.models.length !== 2} />}
   {v.hero === 'annotated' && <AnnotatedViewer src={v.calloutImage!} alt={d.hotspotsImage ? `${d.title}, photo of the build` : d.coverAlt ?? d.title} number={d.number} title={d.title} spots={v.hotspots} />}
   {v.hero === 'stages' && <StagesViewer number={d.number} title={d.title} stages={v.stages} />}
   {v.hero === 'software' && <SoftwareViewer number={d.number} title={d.title} screens={v.screens} snippets={v.snippets} demo={d.demo} />}

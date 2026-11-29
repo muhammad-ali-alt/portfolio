@@ -1,0 +1,111 @@
+---
+// COMPARE WIPE: two versions of one part in the same place, one over the other.
+// Drag the divider (or use the slider) to cut between them; both cameras move
+// together, so the same view shows what changed. Used when a project compares
+// exactly two models that share an envelope (the egg holder's Rev A and Rev B).
+import '../../styles/workspace.css';
+
+interface Side { src: string; label: string; note?: string; orbit?: string; orientation?: string }
+interface Props { a: Side; b: Side; number: string; title: string; summary?: string }
+const { a, b, number, title, summary } = Astro.props;
+const orbit = a.orbit ?? '35deg 62deg 100%';
+const mv = (s: Side, cls: string) => ({ class: `cw-mv ${cls}`, src: s.src, alt: `3D model: ${title}, ${s.label}`, orientation: s.orientation, 'camera-orbit': orbit });
+---
+<figure class="ws cw" data-number={number}>
+  <div class="ws-bar">
+    <span class="ws-id">{number}</span>
+    <span class="ws-mode" aria-live="polite">Compare · {b.label} | {a.label}</span>
+  </div>
+  <div class="cw-stage ws-grid">
+    <model-viewer {...mv(b, 'cw-b')} camera-controls touch-action="pan-y" interaction-prompt="none" field-of-view="30deg"
+      shadow-intensity="0.7" shadow-softness="1" exposure="0.95" tone-mapping="commerce" environment-image="neutral" loading="lazy"></model-viewer>
+    <model-viewer {...mv(a, 'cw-a')} camera-controls touch-action="pan-y" interaction-prompt="none" field-of-view="30deg"
+      shadow-intensity="0.7" shadow-softness="1" exposure="0.95" tone-mapping="commerce" environment-image="neutral" loading="lazy"></model-viewer>
+    <div class="cw-line" aria-hidden="true"><span class="cw-grip"></span></div>
+    <p class="cw-tag cw-tag-b"><strong>{b.label}</strong>{b.note && <span>{b.note}</span>}</p>
+    <p class="cw-tag cw-tag-a"><strong>{a.label}</strong>{a.note && <span>{a.note}</span>}</p>
+  </div>
+  <div class="cw-bar">
+    <label class="cw-range">
+      <span>Cut</span>
+      <input type="range" min="0" max="100" step="1" value="50" aria-label={`Wipe between ${b.label} on the left and ${a.label} on the right`} />
+    </label>
+    {summary && <p class="cw-sum">{summary}</p>}
+  </div>
+  <figcaption class="ws-foot">
+    <span>Drag the line to compare · Drag the model to rotate both</span>
+    <span>Right of the line, {a.label} sits over {b.label}, so what shows through its openings is the material it removed</span>
+  </figcaption>
+</figure>
+
+<script>
+  (self as any).ModelViewerElement = { ...(self as any).ModelViewerElement, meshoptDecoderLocation: '/decoders/meshopt_decoder.js' };
+  import('@google/model-viewer');
+  for (const fig of document.querySelectorAll<HTMLElement>('.cw')) {
+    const stage = fig.querySelector<HTMLElement>('.cw-stage')!;
+    const va = fig.querySelector('.cw-a') as any, vb = fig.querySelector('.cw-b') as any;
+    const range = fig.querySelector<HTMLInputElement>('.cw-range input')!;
+    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
+    // the cut: left of it shows B, right of it shows A
+    const set = (pct: number) => { stage.style.setProperty('--cut', `${pct}%`); if (document.activeElement !== range) range.value = String(Math.round(pct)); };
+    set(50);
+    range.addEventListener('input', () => set(Number(range.value)));
+    // drag the line itself
+    const line = fig.querySelector<HTMLElement>('.cw-line')!;
+    line.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); line.setPointerCapture(e.pointerId); stage.classList.add('is-dragging');
+      const move = (ev: PointerEvent) => { const r = stage.getBoundingClientRect(); set(Math.max(0, Math.min(100, ((ev.clientX - r.left) / r.width) * 100))); };
+      const up = () => { line.removeEventListener('pointermove', move); stage.classList.remove('is-dragging'); };
+      line.addEventListener('pointermove', move); line.addEventListener('pointerup', up, { once: true }); line.addEventListener('pointercancel', up, { once: true });
+    });
+    // one camera for both: whichever one the visitor turns, the other follows
+    let syncing = false;
+    // only a person turning the model counts, so the two never echo each other
+    const follow = (from: any, to: any) => (e: any) => {
+      if (syncing || !from.getCameraOrbit || e?.detail?.source !== 'user-interaction') return;
+      syncing = true;
+      const o = from.getCameraOrbit(), t = from.getCameraTarget();
+      to.cameraOrbit = `${o.theta}rad ${o.phi}rad ${o.radius}m`; to.cameraTarget = `${t.x}m ${t.y}m ${t.z}m`; to.fieldOfView = `${from.getFieldOfView()}deg`;
+      to.jumpCameraToGoal?.();
+      syncing = false;
+    };
+    va.addEventListener('camera-change', follow(va, vb));
+    vb.addEventListener('camera-change', follow(vb, va));
+    // once, when it first comes into view: the line sweeps across so it reads as movable
+    let shown = false;
+    new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting || shown || reduced()) return;
+      shown = true;
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / 1600), ease = 1 - Math.pow(1 - k, 3);
+        set(50 + Math.sin(ease * Math.PI) * 30);
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, { threshold: 0.6 }).observe(stage);
+  }
+</script>
+
+<style>
+  .cw-stage { position: relative; height: clamp(320px, 52vw, 520px); --cut: 50%; }
+  .cw-mv { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; --poster-color: transparent; }
+  /* A (front) shows only right of the cut */
+  .cw-a { clip-path: inset(0 0 0 var(--cut)); }
+  .cw-line { position: absolute; top: 0; bottom: 0; left: var(--cut); width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; z-index: 2; }
+  .cw-line::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px solid var(--ws-hi); }
+  .cw-grip { position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--ws-bg); border: 1px solid var(--ws-hi); }
+  .cw-grip::before, .cw-grip::after { content: ''; position: absolute; top: 50%; width: 0; height: 0; margin-top: -4px; border-block: 4px solid transparent; }
+  .cw-grip::before { left: 5px; border-right: 5px solid var(--ws-hi); }
+  .cw-grip::after { right: 5px; border-left: 5px solid var(--ws-hi); }
+  .cw-tag { position: absolute; top: 12px; z-index: 1; margin: 0; display: grid; gap: 2px; font: 500 0.75rem/1.3 var(--ws-mono); letter-spacing: 0.04em; color: var(--ws-muted); pointer-events: none; }
+  .cw-tag strong { color: var(--ws-text); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; }
+  .cw-tag-b { left: 14px; }
+  .cw-tag-a { right: 14px; text-align: right; }
+  .cw-bar { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--ws-line); }
+  .cw-range { display: flex; align-items: center; gap: 10px; flex: 1 1 240px; font: 500 0.75rem/1 var(--ws-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ws-muted); }
+  .cw-range input { flex: 1; accent-color: var(--ws-hi); height: 28px; }
+  .cw-range input:focus-visible { outline: 2px solid var(--ws-hi); outline-offset: 2px; }
+  .cw-sum { margin: 0; font: 500 0.75rem/1.4 var(--ws-mono); color: var(--ws-text); flex: 1 1 260px; }
+  @media (pointer: coarse) { .cw-range input { height: 44px; } }
+</style>
