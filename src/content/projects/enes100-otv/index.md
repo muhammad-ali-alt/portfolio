@@ -16,6 +16,8 @@ tools: [FDM 3D printing, Laser cutting]
 skills: [Design for 3D printing, Fabrication, Mechanical troubleshooting, Teamwork]
 featured: true
 figures: [otv-drive]
+clips:
+  - { src: /uploads/otv/otv-run.mp4, poster: /uploads/otv/otv-run.jpg, caption: "The OTV turning in the start box to find its heading, then driving to the data pylon." }
 cover: ./cover.png
 coverAlt: The Over Terrain Vehicle assembly, with mecanum wheels, electronics deck, crane mast and arms
 model: /models/otv.glb

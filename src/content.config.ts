@@ -110,6 +110,8 @@ const projects = defineCollection({
       downloads: fileList,
       // interactive Anatomy figures (src/figures/<name>.html, built by tools/anatomy/figures)
       figures: z.array(z.string()).default([]),
+      // short real clips (muted MP4), the first one plays beside the brief at the top of the page
+      clips: z.array(z.object({ src: z.string(), poster: z.string().optional(), caption: z.string().optional() })).default([]),
 
       // ── case study (all optional; each block only shows when filled) ──
       category: z.enum(CATEGORIES).optional(),

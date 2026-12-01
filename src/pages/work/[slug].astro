@@ -49,7 +49,15 @@ const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
       {d.archived && <span class="sample-tag">Archived</span>}
       <div class="p-num mono">{d.number}{d.category && <span class="p-cat">{d.category}</span>}{v.hero && v.hero !== 'image' && <span class="p-cat">{VIEWER_LABEL[v.hero]}</span>}{d.sample && <span class="sample-tag">Sample, not real work</span>}</div>
       <h1>{d.title}</h1>
-      {d.brief ? <Brief brief={d.brief} /> : <p class="p-sum">{d.summary}</p>}
+      <div class:list={['p-intro', { 'has-clip': d.clips.length > 0 }]}>
+        {d.brief ? <Brief brief={d.brief} /> : <p class="p-sum">{d.summary}</p>}
+        {d.clips[0] && (
+          <figure class="p-clip">
+            <video src={d.clips[0].src} poster={d.clips[0].poster} muted loop playsinline preload="metadata" data-autoplay aria-label={d.clips[0].caption ?? `Clip of the ${d.title}`}></video>
+            {d.clips[0].caption && <figcaption class="mono">{d.clips[0].caption}</figcaption>}
+          </figure>
+        )}
+      </div>
     </header>
 
     <!-- Title block: the facts, laid out like the corner of a drawing -->
@@ -172,11 +180,27 @@ const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
   </article>
 </Base>
 
+<script>
+  // The clip at the top plays muted while it is on screen. With reduced motion it waits,
+  // with its controls showing, for the visitor to press play.
+  for (const v of document.querySelectorAll<HTMLVideoElement>('video[data-autoplay]')) {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
+    if (calm) { v.controls = true; continue; }
+    new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => (v.controls = true)); else v.pause(); }, { threshold: 0.4 }).observe(v);
+  }
+</script>
+
 <style>
   .p-head { padding-block: clamp(28px, 5vw, 72px) clamp(24px, 3vw, 40px); display: grid; gap: 14px; }
   .back { text-decoration: none; width: fit-content; }
   .p-num { display: flex; gap: 12px; align-items: center; color: var(--accent-ink); font-size: 0.85rem; }
   .p-head h1 { max-width: 16ch; }
+  /* the real thing first: a short clip beside the brief */
+  .p-intro.has-clip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(20px, 4vw, 56px); align-items: start; }
+  .p-clip { margin: 0; width: clamp(200px, 22vw, 290px); }
+  .p-clip video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: var(--radius); background: #0f1113; box-shadow: var(--shadow); }
+  .p-clip figcaption { margin-top: 8px; color: var(--graphite); font-size: 0.75rem; line-height: 1.4; }
+  @media (max-width: 760px) { .p-intro.has-clip { grid-template-columns: 1fr; } .p-clip { width: min(100%, 300px); } }
   .p-cat { padding: 3px 8px; border: var(--bw) solid var(--rule); border-radius: 999px; font-size: 0.75rem; color: var(--graphite); letter-spacing: 0.04em; }
 
   .switch { display: flex; align-items: stretch; gap: 0; margin-top: clamp(56px, 8vw, 100px); border-top: var(--bw) solid var(--rule); border-bottom: var(--bw) solid var(--rule); }

@@ -264,6 +264,17 @@ collections:
           - { label: File, name: src, widget: file, hint: 'Images (JPG, PNG, WebP) or video (MP4, WebM).' }
           - { label: Type, name: kind, widget: select, default: Image, options: [Image, Render, Photo, Diagram, Video] }
           - { label: Caption, name: caption, widget: string, required: false }
+      - label: Clips (short video of the real thing)
+        name: clips
+        widget: list
+        default: []
+        required: false
+        summary: '{{fields.caption}}'
+        hint: 'Short, muted MP4 (compress first, under about 3 MB). The first one plays at the top of the page. No faces or other people.'
+        fields:
+          - { label: Video, name: src, widget: file, media_folder: /public/uploads, public_folder: /uploads }
+          - { label: Poster image, name: poster, widget: image, required: false }
+          - { label: Caption, name: caption, widget: string, required: false }
       - { label: Interactive figures, name: figures, widget: select, multiple: true, required: false, default: [], options: [teeth-press, otv-drive, cvt-principle], hint: 'Moving diagrams built with tools/anatomy (src/figures). Shown after the write up.' }
       - label: Downloads and attachments
         name: downloads
