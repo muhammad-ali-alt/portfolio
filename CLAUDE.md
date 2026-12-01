@@ -63,7 +63,7 @@ both egg holders). Always paint from these, never from `public/models/`.
   `Shoulder Drive Unit`, `Upper Arm Link`, `Lower Arm Link`, `Base`.
   Materials are named `<part>|<finish>`; the assembly viewer selects by the part before the `|`.
   Do not let dedup merge materials (it breaks part selection).
-- `node tools/paint-eggs.mjs <in> <out> quail|robin`, then `node tools/jpeg-textures.mjs <files>`.
+- `node tools/paint-eggs.mjs <in> <out> quail|robin|chicken`, then `node tools/jpeg-textures.mjs <files>`.
 - After repainting, rerender the part pictures with `tools/render-parts.cjs` (steps at its top), crop to
   the alpha bounding box with a 4% margin, and save to both `src/content/projects/robotic-arm/` and
   `src/assets/cad/` (names: assembly/arm-assembly, cover+grip, grip-iso, actuator, wrist, yoke, shoulder,
@@ -78,7 +78,9 @@ both egg holders). Always paint from these, never from `public/models/`.
   "Steering by speed" figure (front wheel drive, two driven ShareGoo wheels, two free mecanum wheels at the back; facts from the
   Team Builders MS9 report and mission code).
 - MA-002 CVT Case Redesign: research stage, no images yet, not featured on home. Has the "How a CVT changes ratio" principle figure.
-- MA-003 Egg Payload Holder: two iterations colored as quail and robin eggs, material chart, compare wipe between Rev A and Rev B.
+- MA-003 Egg Payload Holder: three iterations in muted egg colors (he wants relaxed, not vibrant): Rev A lightweight (quail),
+  Rev B full (robin), Rev C tall cage (chicken, 166.4 mm tall, 61.4 cm³). Material chart, compare wipe between Rev A and Rev B,
+  carousel with all three. Rev C has no revision entry or CAD library page yet (needs its date).
 - MA-004 Desktop Robotic Arm: clickable 3D assembly (parts list, explode, isolate, Pose with joint limits from the CAD,
   Build log replay), industrial orange colorway, every part described, teeth pressure figure. Home cover is the arm render.
 - Home has an At a glance section for recruiters; SEO, link previews, sitemap and robots.txt are done.
@@ -88,7 +90,7 @@ both egg holders). Always paint from these, never from `public/models/`.
 
 - OTV: videos coming (compress, mute or crop faces if needed). From the report: the red arms are the Index, which he designed and laser cut
   (Sierra made the rest of the OTV CAD); the yellow piece is the 3D printed Index Connection Piece, the battery is a 12 V Kastar NiMH pack.
-- Egg holder: print weights and drop test results.
+- Egg holder: print weights and drop test results. Rev C: date, why it is taller, who designed it, which version flies.
 - CVT: first CAD and the latch decision.
 - Arm: what drives the shoulder joint.
 - ENME202 MATLAB and Python work on GitHub, then show it with the software viewer.

@@ -3,7 +3,7 @@
 // Paints the egg holders like eggs: a matte shell color plus a tileable speckle
 // texture. Walls get the texture wrapped around the cylinder, flat faces get it
 // laid flat from above, so spots stay round everywhere.
-//   node egg.mjs <in.glb> <out.glb> <quail|robin>
+//   node tools/paint-eggs.mjs <in.glb> <out.glb> <quail|robin|chicken>
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { unweld, prune } from '@gltf-transform/functions';
@@ -14,21 +14,25 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const [, , IN, OUT, KIND] = process.argv;
 
 // seeded random so the spots are the same every run
-let seed = KIND === 'quail' ? 7 : 11;
+let seed = { quail: 7, robin: 11, chicken: 13 }[KIND] ?? 5;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
 const S = 1024; // one tile = TILE metres of surface
 const EGGS = {
-  // Quail: cream shell with big irregular dark brown blotches and small dots
-  quail: { tile: 0.06, base: '#e9dcbf', vary: 10, spots: [
-    { n: 70, r: [14, 46], lobes: 4, col: '#3a2a1e', a: [0.85, 1] },
-    { n: 110, r: [6, 16], lobes: 2, col: '#5a4130', a: [0.6, 0.9] },
-    { n: 420, r: [1.5, 4], lobes: 1, col: '#3a2a1e', a: [0.5, 0.9] } ] },
-  // Robin: pale blue green shell with fine sparse brown freckles
-  robin: { tile: 0.06, base: '#98d0d3', vary: 4, spots: [
-    { n: 260, r: [1.2, 3.2], lobes: 1, col: '#6b4a32', a: [0.35, 0.75] },
-    { n: 26, r: [5, 10], lobes: 2, col: '#7d5a40', a: [0.2, 0.4] } ] },
+  // Muted on purpose (he asked for relaxed colors, not vibrant): soft shells, sparse faint marks.
+  // Quail (Rev A, lightweight): soft oat shell with a few faint taupe blotches and dots
+  quail: { tile: 0.06, base: '#d9ccb4', vary: 5, spots: [
+    { n: 26, r: [10, 28], lobes: 3, col: '#7f6b59', a: [0.35, 0.55] },
+    { n: 45, r: [5, 12], lobes: 2, col: '#8f7c6a', a: [0.28, 0.45] },
+    { n: 180, r: [1.5, 3.5], lobes: 1, col: '#766352', a: [0.3, 0.5] } ] },
+  // Robin (Rev B, full): muted sage blue shell with fine, faint freckles
+  robin: { tile: 0.06, base: '#a7c1bc', vary: 3, spots: [
+    { n: 130, r: [1.2, 3], lobes: 1, col: '#8b7d70', a: [0.15, 0.35] },
+    { n: 10, r: [4, 8], lobes: 2, col: '#8f8174', a: [0.1, 0.2] } ] },
+  // Chicken (Rev C, tall cage): pale tan shell, barely there freckles
+  chicken: { tile: 0.06, base: '#cdb091', vary: 4, spots: [
+    { n: 90, r: [1.2, 2.8], lobes: 1, col: '#977a60', a: [0.2, 0.38] } ] },
 };
 const E = EGGS[KIND];
 
