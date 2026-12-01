@@ -4,7 +4,7 @@ number: MA-001
 summary: An eight person ENES100 team built an autonomous vehicle that crosses an obstacle course, reads a signal, detects a magnetic puck and lifts it with a crane. I did all of the 3D printing, cut and drilled the chassis, and worked on propulsion.
 brief:
   what: "An autonomous vehicle for ENES100 that crosses an obstacle course, reads a signal, finds a magnetic puck and lifts it with a crane."
-  how: "Eight person team. I printed every 3D printed part, laser cut and drilled the chassis, and worked on the front wheel drive."
+  how: "Eight person team. I designed and laser cut the red index, printed every 3D printed part, laser cut and drilled the chassis, and worked on the front wheel drive."
   results: "Read the puck's magnetism and duty cycle on the official run. Drove 46.5 cm/s. Fixed its drift by freeing a blocked motor and trimming the motor speeds in code."
   tested: true
 date: 2025-09-01  # approximate: Fall 2025 semester
@@ -36,10 +36,11 @@ gallery:
   - { src: /uploads/otv/otv-hallway.mp4, kind: Video, caption: "An early drive test down a hallway, before the index was added." }
 modelOrientation: 0deg -90deg 0deg
 modelOrbit: 135deg 68deg 95%
-credit: ENES100 Introduction to Engineering Design, University of Maryland, Fall 2025. Team Builders, eight members. The CAD models were made by teammate Sierra Stamper.
+credit: ENES100 Introduction to Engineering Design, University of Maryland, Fall 2025. Team Builders, eight members. The CAD models were made by teammate Sierra Stamper, except the index, which I designed.
 overview: The Over Terrain Vehicle had to drive itself through an obstacle course, read a duty cycle signal, detect whether a puck was magnetic, and lift the puck with a crane. The CAD came from teammate Sierra Stamper, and my job was turning those models into parts that actually fit and worked.
-role: Fabrication and propulsion on an eight person team.
+role: Fabrication, propulsion and the index on an eight person team.
 contributions:
+  - Designed and laser cut the index, the red arms that hold the data pylon steady while the crane lowers into it
   - Printed every 3D printed part on the vehicle
   - Laser cut and drilled the chassis
   - Worked on the propulsion system

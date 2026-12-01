@@ -197,10 +197,11 @@ const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
   .p-head h1 { max-width: 16ch; }
   /* the real thing first: a short clip beside the brief */
   .p-intro.has-clip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(20px, 4vw, 56px); align-items: start; }
-  .p-clip { margin: 0; width: clamp(200px, 22vw, 290px); }
-  .p-clip video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: var(--radius); background: #0f1113; box-shadow: var(--shadow); }
+  .p-clip { margin: 0; width: clamp(300px, 40vw, 560px); }
+  /* any shape of clip: it keeps its own proportions, a tall one is capped and letterboxed */
+  .p-clip video { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; border-radius: var(--radius); background: #0f1113; box-shadow: var(--shadow); }
   .p-clip figcaption { margin-top: 8px; color: var(--graphite); font-size: 0.75rem; line-height: 1.4; }
-  @media (max-width: 760px) { .p-intro.has-clip { grid-template-columns: 1fr; } .p-clip { width: min(100%, 300px); } }
+  @media (max-width: 1000px) { .p-intro.has-clip { grid-template-columns: 1fr; } .p-clip { width: 100%; max-width: 640px; } }
   .p-cat { padding: 3px 8px; border: var(--bw) solid var(--rule); border-radius: 999px; font-size: 0.75rem; color: var(--graphite); letter-spacing: 0.04em; }
 
   .switch { display: flex; align-items: stretch; gap: 0; margin-top: clamp(56px, 8vw, 100px); border-top: var(--bw) solid var(--rule); border-bottom: var(--bw) solid var(--rule); }

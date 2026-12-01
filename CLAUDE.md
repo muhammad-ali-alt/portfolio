@@ -23,7 +23,7 @@ whether it makes him easier for a recruiter to evaluate.
 3. **Privacy**: no street address or phone number anywhere in the repo or on the site. Strip EXIF/GPS
    from photos and crop out other people before publishing. The repo may be public.
 4. **Credit**: the robotic arm follows the CADelics 6 axis robotic arm tutorial; Sierra Stamper made the
-   OTV CAD (she approved being named). Keep both.
+   OTV CAD (she approved being named), except the index, which he designed. Keep both.
 5. **Placeholders**: write `PLACEHOLDER: ...` for anything waiting on him. `src/lib/hide-placeholders.mjs`
    cuts these from every page at build time; the admin dashboard lists them.
 6. **Verify before pushing**: build, then check changed pages with Playwright at 1440 and 390 px wide
@@ -86,8 +86,8 @@ both egg holders). Always paint from these, never from `public/models/`.
 
 ## Waiting on him
 
-- OTV: videos coming (compress, mute or crop faces if needed). From the report: the red arms are the laser cut Index, the
-  yellow piece is the 3D printed Index Connection Piece, the battery is a 12 V Kastar NiMH pack.
+- OTV: videos coming (compress, mute or crop faces if needed). From the report: the red arms are the Index, which he designed and laser cut
+  (Sierra made the rest of the OTV CAD); the yellow piece is the 3D printed Index Connection Piece, the battery is a 12 V Kastar NiMH pack.
 - Egg holder: print weights and drop test results.
 - CVT: first CAD and the latch decision.
 - Arm: what drives the shoulder joint.
