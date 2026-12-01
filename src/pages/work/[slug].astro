@@ -248,6 +248,8 @@ const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
   .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 14px; }
   .gallery .fig { margin: 0; }
   .gallery img { aspect-ratio: 4 / 3; object-fit: cover; cursor: zoom-in; }
+  /* phone clips are tall: same 4:3 frame as the photos, centred low where the action is */
+  .gallery video { aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 62%; background: #0f1113; }
   .hero { margin-bottom: clamp(24px, 4vw, 48px); }
 
   .body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: clamp(24px, 4vw, 64px); margin-top: 1rem; }
