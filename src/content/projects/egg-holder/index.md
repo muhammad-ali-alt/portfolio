@@ -51,6 +51,9 @@ revisions:
   - rev: B
     date: 2026-11-24
     note: Full version. Solid wall all the way around, to compare sturdiness.
+  - rev: C
+    date: 2026-11-19
+    note: Tall cage. Same egg plate and bottom ring as Rev A, with five struts up to a top ring 166.4 mm high.
 credit: Terps Rockets, liquids subteam, University of Maryland.
 ---
 
