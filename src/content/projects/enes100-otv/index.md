@@ -2,6 +2,11 @@
 title: Autonomous Over Terrain Vehicle
 number: MA-001
 summary: An eight person ENES100 team built an autonomous vehicle that crosses an obstacle course, reads a signal, detects a magnetic puck and lifts it with a crane. I did all of the 3D printing, cut and drilled the chassis, and worked on propulsion.
+brief:
+  what: "An autonomous vehicle for ENES100 that crosses an obstacle course, reads a signal, finds a magnetic puck and lifts it with a crane."
+  how: "Eight person team. I printed every 3D printed part, laser cut and drilled the chassis, and worked on the front wheel drive."
+  results: "Read the puck's magnetism and duty cycle on the official run. Drove 46.5 cm/s. Fixed its drift by freeing a blocked motor and trimming the motor speeds in code."
+  tested: true
 date: 2025-09-01  # approximate: Fall 2025 semester
 status: Complete
 context: Academic

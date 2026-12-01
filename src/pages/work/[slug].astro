@@ -9,6 +9,7 @@ import ProjectExplore from '../../components/ProjectExplore.astro';
 import CaseStudy from '../../components/CaseStudy.astro';
 import { prepare, pageHeadings, plan, VIEWER_LABEL } from '../../lib/viewers';
 import Revisions from '../../components/Revisions.astro';
+import Brief from '../../components/Brief.astro';
 import IsoFigure from '../../components/IsoFigure.astro';
 import { getAllProjects, getProjects, getCad, getNotebook, fmtMonth, fmtDay, latestRev, isUpload } from '../../lib/content';
 import { md, mdInline } from '../../lib/markdown';
@@ -48,7 +49,7 @@ const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
       {d.archived && <span class="sample-tag">Archived</span>}
       <div class="p-num mono">{d.number}{d.category && <span class="p-cat">{d.category}</span>}{v.hero && v.hero !== 'image' && <span class="p-cat">{VIEWER_LABEL[v.hero]}</span>}{d.sample && <span class="sample-tag">Sample, not real work</span>}</div>
       <h1>{d.title}</h1>
-      <p class="p-sum">{d.summary}</p>
+      {d.brief ? <Brief brief={d.brief} /> : <p class="p-sum">{d.summary}</p>}
     </header>
 
     <!-- Title block: the facts, laid out like the corner of a drawing -->

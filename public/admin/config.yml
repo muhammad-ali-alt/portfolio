@@ -62,7 +62,17 @@ collections:
     fields:
       - { label: Title, name: title, widget: string }
       - { label: Drawing number, name: number, widget: string, hint: 'Next in sequence, for example MA-006. Check the Work index for the latest.' }
-      - { label: Short summary, name: summary, widget: text, hint: 'One or two sentences. Shown on cards and in the index.' }
+      - { label: Short summary, name: summary, widget: text, hint: 'One or two sentences. Shown in the index and link previews.' }
+      - label: What, how, results
+        name: brief
+        widget: object
+        required: false
+        hint: 'One sentence each. Shown on the home cards and at the top of the project page.'
+        fields:
+          - { label: What is it, name: what, widget: text }
+          - { label: How (what I did), name: how, widget: text }
+          - { label: Results (numbers), name: results, widget: text, required: false }
+          - { label: Tested or measured, name: tested, widget: boolean, default: false, hint: 'Off shows a Not yet tested tag next to the results.' }
       - { label: Status, name: status, widget: select, default: 'In progress', options: [ { label: Idea, value: Idea }, { label: Planning, value: Planned }, { label: In progress, value: 'In progress' }, { label: Completed, value: Complete }, { label: On hold, value: Paused } ] }
       - { label: Start date, name: date, widget: datetime, default: '{{now}}', format: 'YYYY-MM-DD', date_format: 'YYYY-MM-DD', time_format: false }
       - { label: Completion date, name: endDate, widget: datetime, format: 'YYYY-MM-DD', date_format: 'YYYY-MM-DD', time_format: false, required: false }

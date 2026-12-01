@@ -2,6 +2,11 @@
 title: Desktop Robotic Arm
 number: MA-004
 summary: A six axis desktop robotic arm modeled in SolidWorks, about 287 mm tall, built from eight parts I modeled one at a time and then assembled.
+brief:
+  what: "A six axis desktop robotic arm, about 287 mm tall, modeled in SolidWorks from the CADelics tutorial series."
+  how: "I modeled all eight parts one at a time, assembled them, and found each joint's pivot and range from the CAD."
+  results: "Fully modeled. Not built or motorized yet."
+  tested: false
 date: 2026-11-01
 status: In progress
 context: Personal

@@ -26,7 +26,7 @@ type Data = Project['data'];
 export type ViewerKind = 'assembly' | 'model' | 'compare' | 'annotated' | 'stages' | 'software' | 'data' | 'image';
 const ORDER: ViewerKind[] = ['assembly', 'model', 'compare', 'annotated', 'stages', 'software', 'data', 'image'];
 // these can also appear lower on the page when they are not the main view
-const EXTRAS: ViewerKind[] = ['annotated', 'stages', 'software', 'data'];
+const EXTRAS: ViewerKind[] = ['annotated', 'model', 'stages', 'software', 'data'];
 
 export const VIEWER_LABEL: Record<ViewerKind, string> = {
   assembly: '3D assembly', model: '3D model', compare: '3D comparison', annotated: 'Photo callouts',
@@ -59,8 +59,12 @@ function available(d: Data): Record<ViewerKind, boolean> {
 /** The main view and the extra explorers, without loading anything (cheap, for lists). */
 export function plan(d: Data) {
   const has = available(d);
-  const hero = d.viewer !== 'auto' && has[d.viewer] ? d.viewer : ORDER.find((k) => has[k]) ?? null;
-  const extras = EXTRAS.filter((k) => has[k] && k !== hero);
+  // photos first: a build photo with callouts beats a render, so it leads when there is one
+  // (a clickable assembly still leads; it is the real CAD to explore)
+  const photoFirst = d.viewer === 'auto' && !!d.hotspotsImage && has.annotated && !has.assembly;
+  const hero = d.viewer !== 'auto' && has[d.viewer] ? d.viewer : photoFirst ? 'annotated' : ORDER.find((k) => has[k]) ?? null;
+  // the 3D model only moves down here when a build photo took the lead
+  const extras = EXTRAS.filter((k) => has[k] && k !== hero && (k !== 'model' || (photoFirst && hero === 'annotated')));
   // the parts carousel stays under a single 3D model; a clickable assembly already
   // shows every part (list, panel, isolated 3D view), so it gets no carousel
   const carousel = has.compare && hero !== 'compare' && hero !== 'assembly';
@@ -103,7 +107,7 @@ export async function prepare(project: Project) {
   };
 }
 
-export const EXPLORE_TITLES = { annotated: 'Callouts', stages: 'Walkthrough', software: 'Software', data: 'Data' } as const;
+export const EXPLORE_TITLES = { annotated: 'Callouts', model: '3D model', stages: 'Walkthrough', software: 'Software', data: 'Data' } as const;
 
 /** Headings the case study and explorers add to the page's Sections list. */
 export function pageHeadings(d: Data) {

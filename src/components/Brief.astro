@@ -1,0 +1,34 @@
+---
+// What / How / Results: the ten second version of a project, on its card and at the top
+// of its page. Results without a test or measurement carry a "Not yet tested" tag.
+interface Props { brief: { what: string; how: string; results?: string; tested: boolean }; compact?: boolean }
+const { brief, compact = false } = Astro.props;
+---
+<dl class:list={['brief', { compact }]}>
+  <div><dt class="label">What</dt><dd>{brief.what}</dd></div>
+  <div><dt class="label">How</dt><dd>{brief.how}</dd></div>
+  <div class="res">
+    <dt class="label">Results</dt>
+    <dd>{!brief.tested && <span class="untested">Not yet tested</span>}{brief.results}</dd>
+  </div>
+</dl>
+
+<style>
+  .brief { margin: 0; display: grid; gap: 0; border-top: var(--bw) solid var(--rule); max-width: 62ch; }
+  .brief > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; padding: 10px 0; border-bottom: var(--bw) solid var(--rule); align-items: baseline; }
+  .brief dt { margin: 0; }
+  .brief dd { margin: 0; font-size: 1.02rem; line-height: 1.5; color: var(--ink); }
+  .res dd { font-family: var(--f-heading); font-weight: 550; font-size: 0.98rem; }
+  .untested {
+    display: inline-block; margin-right: 0.6em; padding: 1px 8px; vertical-align: 0.1em;
+    font: 500 0.75rem/1.5 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--graphite); border: var(--bw) dashed var(--tertiary); border-radius: var(--radius-btn, 999px);
+  }
+  /* on cards: tighter, and each line kept short so the card scans in seconds */
+  .compact { border-top: 0; margin-top: 8px; }
+  .compact > div { grid-template-columns: 4.6rem minmax(0, 1fr); padding: 6px 0; gap: 0.5rem; }
+  .compact > div:last-child { border-bottom: 0; }
+  .compact dd { font-size: 0.92rem; line-height: 1.45; color: var(--graphite); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .compact .res dd { color: var(--ink); font-size: 0.9rem; display: block; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+  @media (max-width: 520px) { .brief > div { grid-template-columns: 1fr; gap: 2px; } }
+</style>

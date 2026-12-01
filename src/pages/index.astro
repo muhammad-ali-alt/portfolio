@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Plate from '../components/Plate.astro';
+import Brief from '../components/Brief.astro';
 import ProfileCard from '../components/ProfileCard.astro';
 import AsciiPond from '../components/AsciiPond.astro';
 import { site, about, home, homeSection, education, experience, skills } from '../lib/data';
@@ -167,7 +168,7 @@ const contact = [
             <span class="status mono" data-status={lead.data.status}>{lead.data.status}</span>
           </div>
           <h3>{lead.data.title}</h3>
-          <p>{lead.data.summary}</p>
+          {lead.data.brief ? <Brief brief={lead.data.brief} compact /> : <p>{lead.data.summary}</p>}
         </a>
       )}
       <div class="rest">
@@ -181,7 +182,7 @@ const contact = [
                 <span class="status mono" data-status={p.data.status}>{p.data.status}</span>
               </div>
               <h3>{p.data.title}</h3>
-              <p class="sum">{p.data.summary}</p>
+              {p.data.brief ? <Brief brief={p.data.brief} compact /> : <p class="sum">{p.data.summary}</p>}
             </div>
           </a>
         ))}

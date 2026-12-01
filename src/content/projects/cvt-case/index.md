@@ -2,6 +2,11 @@
 title: CVT Case Redesign
 number: MA-002
 summary: Redesigning the case around the continuously variable transmission on the Terps Racing Baja car, for tighter mounting and faster maintenance access. Currently in the research stage.
+brief:
+  what: "A new case for the CVT on the Terps Racing Baja car, for tighter mounting and faster maintenance."
+  how: "Research stage on the powertrain subteam. No CAD yet."
+  results: "Nothing to test yet."
+  tested: false
 date: 2026-10-20
 status: In progress
 context: Terps Racing

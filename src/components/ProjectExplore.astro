@@ -5,6 +5,7 @@ import AnnotatedViewer from './viewers/AnnotatedViewer.astro';
 import StagesViewer from './viewers/StagesViewer.astro';
 import SoftwareViewer from './viewers/SoftwareViewer.astro';
 import DataViewer from './viewers/DataViewer.astro';
+import ModelViewer from './ModelViewer.astro';
 import type { CollectionEntry } from 'astro:content';
 import { EXPLORE_TITLES, type prepare } from '../lib/viewers';
 interface Props { project: CollectionEntry<'projects'>; v: Awaited<ReturnType<typeof prepare>> }
@@ -15,6 +16,7 @@ const d = project.data;
   <section class="explore">
     <div class="section-head"><h2 id={`x-${k}`}>{EXPLORE_TITLES[k as keyof typeof EXPLORE_TITLES]}</h2><span></span></div>
     {k === 'annotated' && <AnnotatedViewer src={v.calloutImage!} alt={d.hotspotsImage ? `${d.title}, photo of the build` : d.coverAlt ?? d.title} number={d.number} title={d.title} spots={v.hotspots} />}
+    {k === 'model' && <ModelViewer src={d.model!} alt={`3D model of ${d.title}`} number={d.number} orientation={d.modelOrientation} orbit={d.modelOrbit} />}
     {k === 'stages' && <StagesViewer number={d.number} title={d.title} stages={v.stages} />}
     {k === 'software' && <SoftwareViewer number={d.number} title={d.title} screens={v.screens} snippets={v.snippets} demo={d.demo} />}
     {k === 'data' && <DataViewer number={d.number} title={d.title} charts={v.charts} />}

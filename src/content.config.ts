@@ -75,6 +75,9 @@ const projects = defineCollection({
       title: z.string(),
       number: z.string(), // drawing number, e.g. "MA-001"
       summary: z.string(), // one or two sentences for cards and lists
+      // the ten second version: what it is, how it was done, what came of it. Results is
+      // honest: without a test, `tested: false` shows "Not yet tested" beside it.
+      brief: z.object({ what: z.string(), how: z.string(), results: z.string().optional(), tested: z.boolean().default(false) }).optional(),
       date: z.coerce.date(), // when the project started
       updated: z.coerce.date().optional(),
       status: z.enum(STATUSES),

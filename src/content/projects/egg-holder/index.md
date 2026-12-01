@@ -2,6 +2,11 @@
 title: Egg Payload Holder
 number: MA-003
 summary: A four egg holder for the Terps Rockets FAR-OUT 2026-27 payload, in two iterations that trade material for mass. Same envelope, 55% less material in the lightweight version.
+brief:
+  what: "A four egg holder for the Terps Rockets FAR-OUT 2026-27 payload, in two versions that trade stiffness for mass."
+  how: "I turned the existing CAD into a solid wall version and a rings and struts version in the same envelope, then printed a PLA prototype."
+  results: "The lightweight version uses 55% less material (38.5 vs 85.0 cm³). Weights and drop tests come next."
+  tested: false
 date: 2026-10-24
 status: In progress
 context: Terps Rockets
