@@ -26,11 +26,11 @@ models:
 coverAlt: The full six axis robotic arm assembly in SolidWorks, side view
 overview: A six axis desktop robotic arm, modeled part by part in SolidWorks by following the CADelics tutorial series, then assembled and documented. Eight parts, nine components (the gripper jaw is used twice), about 287 mm tall and about 578 cm³ of material.
 learned:
-  - "Serrated teeth don't add friction: friction force is F = μN, and contact area isn't in it. They raise pressure, the same force on a smaller area, so the teeth dig in and lock the object in place. Full worked example in the [notebook](/notebook/2026-11-23-teeth-pressure/)."
+  - "Serrated teeth don't add friction. Friction force is F = μN, and contact area isn't in it. They raise pressure, the same force on a smaller area, so the teeth dig in and lock the object in place. Full worked example in the [notebook](/notebook/2026-11-23-teeth-pressure/)."
 role: Modeled all eight parts and put them together into the full assembly in SolidWorks, following the CADelics 6 axis robotic arm series.
 contributions:
   - Modeled each part on its own, using part modeling, linear patterns and mirror features
-  - Assembled the nine components (the gripper jaw is used twice) into an arm about 287 mm tall
+  - Assembled the nine components (the gripper jaw is used twice) into an arm
   - Measured each part's envelope and material volume from the STL exports
 credit: Based on the [CADelics 6 axis robotic arm series](https://www.youtube.com/playlist?list=PLZ_tR6vSrEUxeC8R52mZiqgnymwje6BQU) on YouTube.
 revisionKind: build
@@ -77,6 +77,10 @@ I followed the CADelics 6 axis robotic arm series for the geometry of all eight 
 ## Assembly
 
 The base holds the arm and the lower arm link turns on top of it, then the upper arm link pivots at the elbow, and the wrist and gripper sit at the end. If I built it again, I would cut material out of the lower arm link. At 198.6 cm³ it is about a third of the whole arm.
+
+## Joints
+
+I found each joint's pivot from where the parts touch in the CAD. The wrist turns on a 5 mm pin and each jaw on a 4 mm pin. With the rest of the arm still, the wrist tilts through 206 degrees before parts touch.
 
 ## Parts
 

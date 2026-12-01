@@ -47,7 +47,9 @@ whether it makes him easier for a recruiter to evaluate.
 | Home page | `src/pages/index.astro` (cover, At a glance, Selected work) |
 | CMS fields | `public/admin/config.yml` (add a field here and in the schema) |
 | 3D models | `public/models/*.glb`; arm part positions `src/data/model-parts/robotic-arm-assembly.json` |
-| Photos, resumes | `public/uploads/`, `public/files/` |
+| Photos, resumes | `public/uploads/`, `public/files/` (after adding a JPG, run `python3 tools/images/make-webp.py`; `src/lib/responsive.ts` serves the WebP copies) |
+| Moving figures (Anatomy kit, MIT) | builds in `tools/anatomy/figures/*.mjs` write `src/figures/<name>.html`; placed by `figures: [name]` on a project or notebook entry; `IsoFigure.astro` embeds them |
+| Arm joints for Pose and Build log | `src/data/model-joints/robotic-arm-assembly.json`, made by `tools/arm-joints/` (see its README) |
 
 ## Model tools (`tools/`)
 
@@ -72,18 +74,20 @@ both egg holders). Always paint from these, never from `public/models/`.
 
 ## Current state (update this when things change)
 
-- MA-001 Autonomous Over Terrain Vehicle: complete. 3D model, real photos with 6 callouts, gallery.
-- MA-002 CVT Case Redesign: research stage, no images yet.
-- MA-003 Egg Payload Holder: two iterations colored as quail and robin eggs, material chart.
-- MA-004 Desktop Robotic Arm: clickable 3D assembly (parts list, explode, isolate), industrial orange colorway,
-  every part described.
+- MA-001 Autonomous Over Terrain Vehicle: complete. 3D model, real photos with 6 callouts, gallery, motor check, and the
+  "Steering by speed" figure (front wheel drive, two driven ShareGoo wheels, two free mecanum wheels at the back; facts from the
+  Team Builders MS9 report and mission code).
+- MA-002 CVT Case Redesign: research stage, no images yet, not featured on home. Has the "How a CVT changes ratio" principle figure.
+- MA-003 Egg Payload Holder: two iterations colored as quail and robin eggs, material chart, compare wipe between Rev A and Rev B.
+- MA-004 Desktop Robotic Arm: clickable 3D assembly (parts list, explode, isolate, Pose with joint limits from the CAD,
+  Build log replay), industrial orange colorway, every part described, teeth pressure figure. Home cover is the arm render.
 - Home has an At a glance section for recruiters; SEO, link previews, sitemap and robots.txt are done.
 - Both resumes are on the site (mechanical is primary).
 
 ## Waiting on him
 
-- OTV: videos coming (compress, mute or crop faces if needed). Unanswered: what the red front arms are and
-  whether he printed them, whether the yellow piece is a rear wheel mount, confirm the 12 V battery.
+- OTV: videos coming (compress, mute or crop faces if needed). From the report: the red arms are the laser cut Index, the
+  yellow piece is the 3D printed Index Connection Piece, the battery is a 12 V Kastar NiMH pack.
 - Egg holder: print weights and drop test results.
 - CVT: first CAD and the latch decision.
 - Arm: what drives the shoulder joint.

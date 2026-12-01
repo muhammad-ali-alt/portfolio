@@ -160,7 +160,7 @@ const contact = [
     <div class="feat-grid" data-edit="/admin/#/collections/projects" data-edit-label="Manage projects">
       {lead && (
         <a class="lead card" href={`/work/${lead.id}/`} style="--i: 0">
-          <Plate src={lead.data.cover} alt={lead.data.coverAlt} number={lead.data.number} ratio="3 / 2" eager sizes="(max-width: 900px) 100vw, 60vw" />
+          <Plate src={lead.data.cover} alt={lead.data.coverAlt} number={lead.data.number} ratio="3 / 2" sizes="(max-width: 900px) 100vw, 60vw" />
           <div class="card-meta">
             <span class="mono">{lead.data.number}</span>
             <span class="mono ctx">{lead.data.context}</span>
@@ -390,7 +390,6 @@ const contact = [
     /* scrolling shrinks earlier cards behind later ones (scripts/motion.ts sets --stack-scale) */
     transform-origin: top center;
     scale: var(--stack-scale, 1);
-    will-change: scale;
   }
   :global(html[data-stack='on']) .card:last-child { margin-bottom: 0; }
   /* Room after the last card so it can rise to its spot and the stack holds before scrolling

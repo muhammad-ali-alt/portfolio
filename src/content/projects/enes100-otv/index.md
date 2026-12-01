@@ -17,7 +17,7 @@ model: /models/otv.glb
 modelPoster: ./cover.png
 hotspotsImage: /uploads/otv/otv-closeup.jpg
 hotspots:
-  - { x: 0.71, y: 0.27, label: Mecanum wheels, body: "Rollers set at 45 degrees let the vehicle slide sideways and drive in any direction without turning first." }
+  - { x: 0.71, y: 0.27, label: Mecanum wheels, body: "Free rolling mecanum wheels at the back. They let the back slide sideways while the front wheels steer by changing speed." }
   - { x: 0.28, y: 0.56, label: Ultrasonic sensor, body: "Measures the distance to obstacles so the vehicle can find its way through the course on its own." }
   - { x: 0.47, y: 0.42, label: Motor drivers, body: "Boards that take signals from the microcontroller and power the drive motors." }
   - { x: 0.52, y: 0.15, label: Battery pack, body: "The 12 V pack that powers the motors." }
@@ -39,7 +39,7 @@ challenges:
   - challenge: The rear wheel mounts didn't fit.
     solution: Sanding the first print did not fix it, so I adjusted the design and printed it again. It took **five prints** to get a mount that fit properly.
   - challenge: The vehicle would not drive straight.
-    solution: I worked through it one cause at a time. A blocked drive motor was dragging one wheel, so I redesigned the motor mount and the wheel to shaft connection. The drift that was left came from the two motors running at different speeds.
+    solution: I worked through it one cause at a time. The steps are in Debugging the drift below.
 learned:
   - Fixing the obvious problem first made the smaller one visible.
 
@@ -52,6 +52,10 @@ learned:
 3. **Traced the remaining drift to unequal motor speeds.** With the mechanical problem gone, the leftover drift came from the two motors not spinning at the same speed.
 
 The full notes are in the notebook: [five prints for one wheel mount](/notebook/2025-10-15-wheel-mount-five-prints/) and [tracing why the vehicle drifted](/notebook/2025-11-10-tracing-vehicle-drift/).
+
+## Motor check
+
+Our target was 20 cm/s. The Pololu 100:1 motors are rated 59.82 N·cm stall torque and 140 RPM with no load, and each wheel needed about 1.96 N·cm, so the motors ran near no load speed. We measured 46.5 cm/s on video.
 
 ## What I took from it
 

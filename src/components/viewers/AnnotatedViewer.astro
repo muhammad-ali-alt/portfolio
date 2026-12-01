@@ -4,9 +4,11 @@
 // test rigs, or anything better shown than modeled.
 // Data: `hotspots` on the project (x, y from 0 to 1 across the image).
 import '../../styles/workspace.css';
+import { photo } from '../../lib/responsive';
 interface Spot { x: number; y: number; label: string; html: string; image?: string }
 interface Props { src: string; alt: string; number: string; title: string; spots: Spot[]; label?: string }
 const { src, alt, number, title, spots, label = 'Annotated' } = Astro.props;
+const main = await photo(src, '(max-width: 900px) 100vw, 1100px');
 const nn = (i: number) => String(i + 1).padStart(2, '0');
 ---
 <figure class="ws an" data-spots={JSON.stringify(spots)}>
@@ -17,7 +19,7 @@ const nn = (i: number) => String(i + 1).padStart(2, '0');
   </div>
   <div class="an-stage ws-grid">
     <div class="an-frame">
-      <img src={src} alt={alt} />
+      <img {...main} alt={alt} decoding="async" />
       {spots.map((s, i) => (
         <button type="button" class="ws-hot" style={`left:${s.x * 100}%;top:${s.y * 100}%;--i:${i}`} data-i={i} aria-label={`${nn(i)}: ${s.label}`}>
           <span class="dot" aria-hidden="true"></span><span class="tip" aria-hidden="true">{s.label}</span>
@@ -28,7 +30,7 @@ const nn = (i: number) => String(i + 1).padStart(2, '0');
       <button type="button" class="ws-close" aria-label="Close">×</button>
       <img class="an-img" alt="" hidden />
       <p class="ws-kicker an-idx"></p>
-      <h3 class="ws-title an-name"></h3>
+      <h2 class="ws-title an-name"></h2>
       <div class="ws-text an-body"></div>
       <div class="ws-row"><span></span><span class="an-step"><button type="button" class="ws-icon an-prev" aria-label="Previous callout">←</button><button type="button" class="ws-icon an-next" aria-label="Next callout">→</button></span></div>
     </aside>

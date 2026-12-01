@@ -12,6 +12,7 @@ import Revisions from '../../components/Revisions.astro';
 import IsoFigure from '../../components/IsoFigure.astro';
 import { getAllProjects, getProjects, getCad, getNotebook, fmtMonth, fmtDay, latestRev, isUpload } from '../../lib/content';
 import { md, mdInline } from '../../lib/markdown';
+import { photo } from '../../lib/responsive';
 
 export async function getStaticPaths() {
   // Archived projects keep their page; "Next entry" only cycles through listed ones.
@@ -35,6 +36,7 @@ const ogImage = d.cover ? (typeof d.cover === 'string' ? d.cover : (await getIma
 const slugify = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const sections = d.sections.map((s) => ({ ...s, slug: `s-${slugify(s.title)}`, html: md(s.body) }));
 const toc = [...pageHeadings(d), ...sections.map((s) => ({ slug: s.slug, text: s.title })), ...headings.filter((h) => h.depth === 2)];
+const galleryPhotos = await Promise.all(d.gallery.map((g) => photo(g.src, '(max-width: 640px) 100vw, 33vw')));
 const relatedCad = (await getCad()).filter((c) => c.data.project === project.id).sort((a, b) => a.data.number.localeCompare(b.data.number));
 const relatedNotes = (await getNotebook()).filter((n) => n.data.project === project.id);
 const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
@@ -121,11 +123,11 @@ const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
           <>
             <h2 id="gallery">Gallery</h2>
             <div class="gallery">
-              {d.gallery.map((g) => (
+              {d.gallery.map((g, gi) => (
                 <figure class="fig">
                   {g.kind === 'Video'
                     ? <video src={g.src} controls preload="metadata" playsinline></video>
-                    : <img src={g.src} alt={g.caption || `${d.title}, ${g.kind.toLowerCase()}`} loading="lazy" />}
+                    : <img {...galleryPhotos[gi]} alt={g.caption || `${d.title}, ${g.kind.toLowerCase()}`} loading="lazy" decoding="async" />}
                   {g.caption && <figcaption class="mono"><span class="label">{g.kind}</span> {g.caption}</figcaption>}
                 </figure>
               ))}

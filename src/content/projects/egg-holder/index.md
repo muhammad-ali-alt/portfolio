@@ -29,7 +29,7 @@ overview: FAR-OUT 2026-27 awards payload points for eggs that are launched and r
 role: Modified the existing egg holder CAD into two iterations, then tuned the print settings and 3D printed a PLA prototype.
 challenges:
   - challenge: Trade stiffness against mass inside a fixed envelope.
-    solution: Two versions in the same 120.6 × 63.5 × 120.7 mm envelope. One has a solid wall. The other has two rings joined by struts and uses **55% less material** (38.5 vs 85.0 cm³).
+    solution: Two versions in the same envelope. One has a solid wall. The other has two rings joined by struts and uses **55% less material** (38.5 vs 85.0 cm³).
   - challenge: Print a prototype that is strong and fits.
     solution: Tuned the print settings for strength and fit, 3 perimeters and 20% cubic infill.
 learned:
@@ -62,7 +62,7 @@ Modified the existing egg holder CAD and 3D printed a PLA prototype. Print setti
 
 ## Two iterations
 
-Both versions hold four eggs in the same plate with four circular cutouts, and both fit the same 120.6 × 63.5 × 120.7 mm envelope. The difference is the outer wall.
+Both versions hold four eggs in the same plate with four circular cutouts, and both fit the same envelope. The difference is the outer wall.
 
 ![Lightweight version: two rings joined by vertical struts](./lightweight.png)
 
@@ -76,7 +76,7 @@ Both versions hold four eggs in the same plate with four circular cutouts, and b
 
 Volumes are measured from the STL exports. Solid PLA mass uses a density of 1.24 g/cm³ and is an upper bound, since the parts print with partial infill.
 
-The lightweight version uses **55% less material**. The question the two versions answer: is the extra stiffness of a solid wall worth more than doubling the mass?
+The question the two versions answer: is the extra stiffness of a solid wall worth more than doubling the mass?
 
 Both are rotatable in 3D at the top of this page, and in the CAD library: [lightweight](/cad/egg-holder-light/), [full](/cad/egg-holder-full/).
 

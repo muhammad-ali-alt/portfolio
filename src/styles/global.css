@@ -7,28 +7,18 @@
    (src/data/site-theme.json) and from the Studio.
    ───────────────────────────────────────────────────────────── */
 
-/* Fonts are self hosted. A browser downloads only the ones in use. */
-@import 'katex/dist/katex.min.css';
-@import '@fontsource-variable/archivo/wdth.css';
-@import '@fontsource-variable/source-serif-4/opsz.css';
-@import '@fontsource-variable/source-serif-4/opsz-italic.css';
+/* Fonts are self hosted. Only the published theme's fonts load on every page (Poppins,
+   Newsreader, JetBrains Mono). The other Studio choices are in studio-fonts.css, loaded on
+   the Studio page only: if you publish a theme with another font, move its @import here.
+   KaTeX math styles load only on notebook entries (notebook/[slug].astro); import them on
+   the project page too if a project write up ever uses math. */
 @import '@fontsource-variable/jetbrains-mono';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/manrope';
-@import '@fontsource-variable/space-grotesk';
-@import '@fontsource-variable/ibm-plex-sans';
-@import '@fontsource-variable/sora';
 @import '@fontsource-variable/newsreader';
 @import '@fontsource-variable/newsreader/standard-italic.css';
-@import '@fontsource-variable/fraunces';
-@import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/poppins/400.css';
 @import '@fontsource/poppins/600.css';
 @import '@fontsource/poppins/700.css';
 @import '@fontsource/poppins/800.css';
-@import '@fontsource/instrument-serif/400.css';
-@import '@fontsource/instrument-serif/400-italic.css';
-@import '@fontsource/ibm-plex-mono/500.css';
 
 :root {
   /* color roles */
@@ -398,7 +388,10 @@ html[data-motion='off'] *, html[data-motion='off'] *::before, html[data-motion='
 /* The device's reduced motion setting always wins */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  /* no keyframe motion (pulses, sweeps) and no hover lift or scale; colour and opacity
+     fades stay, so a state change still reads. Each viewer and figure also checks this itself. */
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+  :root { --hover-k: 0 !important; }
   html[data-reveal='on'] .rv { opacity: 1 !important; transform: none !important; clip-path: none !important; }
   html[data-textrise='on'] .tr .wi { transform: none !important; }
   .pt-sweep { display: none !important; }

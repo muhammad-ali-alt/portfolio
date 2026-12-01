@@ -1,6 +1,7 @@
 ---
 // One page per published notebook entry.
 import { render } from 'astro:content';
+import 'katex/dist/katex.min.css';
 import Base from '../../layouts/Base.astro';
 import IsoFigure from '../../components/IsoFigure.astro';
 import { getNotebook, fmtDay, linkedProject } from '../../lib/content';
