@@ -16,6 +16,8 @@ tools: [FDM 3D printing, Laser cutting]
 skills: [Design for 3D printing, Fabrication, Mechanical troubleshooting, Teamwork]
 featured: true
 figures: [otv-drive]
+# the 3D model leads; the photo callouts sit below the How it works figure
+viewer: model
 clips:
   - { src: /uploads/otv/otv-run.mp4, poster: /uploads/otv/otv-run.jpg, caption: "The OTV turning in the start box to find its heading, then driving to the data pylon." }
 cover: ./cover.png

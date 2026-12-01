@@ -78,13 +78,13 @@ const edit = `/admin/#/collections/projects/entries/${project.id}/index`;
     <!-- Main view, picked per project (viewer: auto, or set in the CMS) -->
     <ProjectHero project={project} v={v} poster={poster} />
     <CaseStudy project={project} />
-    <ProjectExplore project={project} v={v} />
     {d.figures.length > 0 && (
       <section class="figs" aria-labelledby="figs-h">
         <div class="section-head"><h2 id="figs-h">How it works</h2></div>
         {d.figures.map((n) => <IsoFigure name={n} />)}
       </section>
     )}
+    <ProjectExplore project={project} v={v} />
 
     <Revisions revisions={d.revisions} kind={d.revisionKind} drives={v.hero === 'assembly' && d.revisionKind === 'build'} />
 
