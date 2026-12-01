@@ -35,6 +35,7 @@ hotspots:
 gallery:
   - { src: /uploads/otv/otv-side.jpg, kind: Photo, caption: "The finished vehicle in the lab." }
   - { src: /uploads/otv/otv-front.jpg, kind: Photo, caption: "Head on view, with the electronics deck and the mecanum wheels behind the crane mast." }
+  - { src: /uploads/otv/otv-index.mp4, kind: Video, caption: "The red index I designed holding the data pylon steady under the crane." }
   - { src: /uploads/otv/otv-hallway.mp4, kind: Video, caption: "An early drive test down a hallway, before the index was added." }
 modelOrientation: 0deg -90deg 0deg
 modelOrbit: 135deg 68deg 95%
