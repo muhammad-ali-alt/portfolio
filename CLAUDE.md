@@ -33,6 +33,9 @@ whether it makes him easier for a recruiter to evaluate.
 7. **Look**: published theme is Warm Workshop (cream, brown, orange; `src/data/site-theme.json`).
    Every 3D and interactive viewer uses the dark workspace style (`src/styles/workspace.css`).
    He rejected the Raven theme; it exists only as a Studio option.
+8. **LinkedIn**: his LinkedIn is connected through the Composio CLI (read: name, headline, photo only). Never post,
+   comment or share anything on it. If a post ever seems useful, ask him first and show the exact text; he
+   has said he does not want announcements going out.
 
 ## Where things live
 
