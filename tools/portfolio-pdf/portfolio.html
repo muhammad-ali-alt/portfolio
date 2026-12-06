@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Muhammad Ali, Engineering Portfolio</title>
+<style>
+  /* Fonts: the site's own (Poppins display, Newsreader text, JetBrains Mono labels) */
+  @font-face { font-family: Poppins; font-weight: 600; src: url(../../node_modules/@fontsource/poppins/files/poppins-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: Poppins; font-weight: 700; src: url(../../node_modules/@fontsource/poppins/files/poppins-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: Poppins; font-weight: 800; src: url(../../node_modules/@fontsource/poppins/files/poppins-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family: Newsreader; font-weight: 200 800; src: url(../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2) format('woff2'); }
+  @font-face { font-family: Newsreader; font-style: italic; font-weight: 200 800; src: url(../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-italic.woff2) format('woff2'); }
+  @font-face { font-family: Mono; font-weight: 100 800; src: url(../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2) format('woff2'); }
+
+  @page { size: Letter; margin: 0; }
+  :root {
+    --paper: #faf7f5; --panel: #f1ebe7; --ink: #47220e; --graphite: #6f5243; --faint: #a08b7f; --rule: #dccfc7;
+    --accent: #ffa125; --accent-ink: #b5650a; --dark: #141615;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body { font: 10.4pt/1.5 Newsreader, Georgia, serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 8.5in; height: 11in; padding: 0.58in 0.62in 0.5in; position: relative; overflow: hidden; break-after: page; display: flex; flex-direction: column; }
+  .page:last-child { break-after: auto; }
+  h1, h2, h3 { font-family: Poppins, sans-serif; margin: 0; letter-spacing: -0.025em; line-height: 1.05; color: var(--ink); }
+  h2 { font-size: 26pt; font-weight: 800; text-transform: uppercase; }
+  h3 { font-size: 11.5pt; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 4pt; }
+  p { margin: 0 0 6pt; }
+  .mono { font-family: Mono, monospace; font-size: 7.6pt; letter-spacing: 0.04em; }
+  .k { font-family: Mono, monospace; font-size: 7.4pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--graphite); }
+  ul { margin: 0; padding-left: 12pt; } li { margin-bottom: 3pt; }
+  b, strong { font-weight: 650; }
+  img { display: block; max-width: 100%; }
+
+  /* running footer on every page */
+  .foot { margin-top: auto; padding-top: 8pt; border-top: 0.6pt solid var(--rule); display: flex; justify-content: space-between; color: var(--faint); }
+
+  /* project header */
+  .phead { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12pt; padding-bottom: 8pt; border-bottom: 1.2pt solid var(--ink); margin-bottom: 12pt; }
+  .phead .meta { text-align: right; color: var(--graphite); line-height: 1.6; }
+  .num { color: var(--accent-ink); }
+  .tag { display: inline-block; padding: 0 6pt; border: 0.6pt solid var(--rule); border-radius: 99pt; margin-left: 4pt; }
+  .untested { display: inline-block; padding: 0 6pt; border: 0.7pt dashed var(--faint); border-radius: 99pt; font-family: Mono, monospace; font-size: 6.8pt; letter-spacing: 0.06em; text-transform: uppercase; color: var(--graphite); margin-right: 5pt; vertical-align: 1pt; }
+
+  /* what / how / results */
+  .brief { display: grid; grid-template-columns: 0.75in 1fr; border-top: 0.6pt solid var(--rule); margin-bottom: 12pt; }
+  .brief > div { display: contents; }
+  .brief dt, .brief dd { margin: 0; padding: 5pt 0; border-bottom: 0.6pt solid var(--rule); }
+  .brief dt { padding-top: 7pt; }
+  .brief dd.res { font-family: Poppins, sans-serif; font-weight: 600; font-size: 9.6pt; line-height: 1.4; }
+
+  .cols { display: grid; gap: 16pt; }
+  .c2 { grid-template-columns: 1fr 1fr; }
+  .c32 { grid-template-columns: 1.45fr 1fr; }
+  .c23 { grid-template-columns: 1fr 1.35fr; }
+  .box { background: var(--panel); border-radius: 6pt; padding: 10pt 12pt; }
+  .cap { color: var(--graphite); margin-top: 4pt; font-size: 8.6pt; line-height: 1.35; }
+  .photo { border-radius: 6pt; overflow: hidden; }
+  .sec { margin-top: 12pt; }
+  .sec > .k { display: block; margin-bottom: 5pt; padding-bottom: 3pt; border-bottom: 0.6pt solid var(--rule); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  th { text-align: left; font-family: Mono, monospace; font-weight: 500; font-size: 7pt; letter-spacing: 0.06em; text-transform: uppercase; color: var(--graphite); padding: 4pt 6pt 4pt 0; border-bottom: 0.8pt solid var(--ink); }
+  td { padding: 4pt 6pt 4pt 0; border-bottom: 0.6pt solid var(--rule); vertical-align: top; }
+  td.n { font-family: Mono, monospace; font-size: 8pt; white-space: nowrap; }
+
+  /* ---------- cover ---------- */
+  .cover { padding: 0; }
+  .cover .hero { position: relative; height: 5.2in; background: var(--dark); }
+  .cover .hero img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; opacity: 0.9; }
+  .cover .hero .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,13,13,0.15) 0%, rgba(12,13,13,0) 40%, rgba(12,13,13,0.82) 100%); }
+  .cover .hero .name { position: absolute; left: 0.62in; right: 0.62in; bottom: 0.42in; color: #f4efe7; }
+  .cover .hero h1 { color: #f4efe7; font-size: 50pt; font-weight: 800; text-transform: uppercase; letter-spacing: -0.035em; line-height: 0.9; }
+  .cover .hero h1 .dot { color: var(--accent); }
+  .cover .hero .role { font-family: Poppins, sans-serif; font-weight: 600; font-size: 12pt; margin-top: 8pt; letter-spacing: -0.005em; }
+  .cover .hero .photo-cap { position: absolute; top: 0.3in; right: 0.62in; color: rgba(244,239,231,0.78); }
+  .cover .body { padding: 0.36in 0.62in 0.5in; flex: 1; display: flex; flex-direction: column; }
+  .contact { display: flex; flex-wrap: wrap; gap: 4pt 18pt; padding-bottom: 10pt; border-bottom: 1.2pt solid var(--ink); margin-bottom: 14pt; }
+  .contact span b { font-family: Poppins, sans-serif; font-weight: 600; font-size: 9.6pt; }
+  .lede { font-size: 13pt; line-height: 1.42; max-width: 5.6in; margin-bottom: 14pt; }
+  .toc { width: 100%; }
+  .toc td { padding: 6pt 8pt 6pt 0; font-size: 9.6pt; }
+  .toc td.t { font-family: Poppins, sans-serif; font-weight: 700; font-size: 11pt; letter-spacing: -0.01em; }
+  .toc td.p { text-align: right; font-family: Mono, monospace; font-size: 8pt; color: var(--graphite); }
+  .glance { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 14pt; margin-top: 14pt; }
+  .glance div { border-top: 0.6pt solid var(--rule); padding-top: 6pt; font-size: 9.2pt; line-height: 1.4; }
+  .glance .k { display: block; margin-bottom: 3pt; }
+
+  /* callout photo */
+  .callouts { position: relative; }
+  .pin { position: absolute; width: 16pt; height: 16pt; margin: -8pt 0 0 -8pt; border-radius: 50%; background: var(--accent); color: #141615; font: 700 8pt/16pt Poppins, sans-serif; text-align: center; box-shadow: 0 0 0 2pt rgba(20,22,21,0.55); }
+  .legend { counter-reset: c; list-style: none; padding: 0; font-size: 8.8pt; line-height: 1.38; }
+  .legend li { position: relative; padding-left: 18pt; margin-bottom: 5pt; }
+  .legend li::before { counter-increment: c; content: counter(c); position: absolute; left: 0; top: 0.5pt; width: 12pt; height: 12pt; border-radius: 50%; background: var(--accent); color: #141615; font: 700 7pt/12pt Poppins, sans-serif; text-align: center; }
+  .legend b { font-family: Poppins, sans-serif; font-weight: 600; font-size: 8.8pt; }
+
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5pt; }
+  .strip img { border-radius: 4pt; aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { position: relative; padding-left: 20pt; margin-bottom: 6pt; }
+  .steps li::before { counter-increment: s; content: counter(s); position: absolute; left: 0; top: 0; font: 700 12pt/1 Poppins, sans-serif; color: var(--accent-ink); }
+  .figs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8pt; }
+  .figs img { border-radius: 5pt; aspect-ratio: 4 / 3; object-fit: cover; width: 100%; }
+  .stat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; }
+  .stat div { border-top: 1.2pt solid var(--ink); padding-top: 4pt; }
+  .stat b { display: block; font: 700 15pt/1.1 Poppins, sans-serif; letter-spacing: -0.02em; }
+  .stat span { font-size: 8.2pt; color: var(--graphite); line-height: 1.3; display: block; }
+
+  /* arm */
+  .parts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6pt; }
+  .parts figure { margin: 0; background: #fff; border: 0.6pt solid var(--rule); border-radius: 5pt; padding: 6pt 6pt 5pt; }
+  .parts img { height: 0.6in; width: 100%; object-fit: contain; margin-bottom: 4pt; mix-blend-mode: multiply; }
+  .parts figcaption { font-family: Poppins, sans-serif; font-weight: 600; font-size: 7.8pt; line-height: 1.2; }
+  .parts figcaption span { display: block; font-family: Mono, monospace; font-weight: 400; font-size: 6.8pt; color: var(--graphite); margin-top: 1pt; }
+  .arm-img { mix-blend-mode: multiply; max-height: 3.3in; margin: 0 auto; }
+
+  /* egg */
+  .bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14pt; align-items: end; height: 1.45in; border-bottom: 0.8pt solid var(--ink); padding: 0 6pt; }
+  .bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .bar i { display: block; width: 62%; background: var(--ink); border-radius: 3pt 3pt 0 0; }
+  .bar.light i { background: var(--accent); }
+  .bar b { font: 700 9.5pt/1.2 Poppins, sans-serif; margin-bottom: 3pt; }
+  .barlab { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14pt; padding: 4pt 6pt 0; text-align: center; }
+
+  .closing { margin-top: 5pt; background: var(--dark); color: #f4efe7; border-radius: 8pt; padding: 11pt 16pt; }
+  .closing h3 { color: #f4efe7; font-size: 15pt; text-transform: uppercase; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6pt; }
+  .closing p { color: rgba(244,239,231,0.85); }
+  .closing .k { color: rgba(244,239,231,0.6); }
+  .closing a, .closing b { color: #ffb44d; }
+  a { color: inherit; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1 COVER ============ -->
+<section class="page cover">
+  <div class="hero">
+    <img src="assets/otv-closeup.jpg" alt="">
+    <div class="shade"></div>
+    <span class="photo-cap mono">MA-001 · The ENES100 vehicle, built in the lab</span>
+    <div class="name">
+      <h1>Muhammad<br>Ali<span class="dot">.</span></h1>
+      <div class="role">Mechanical engineering student, University of Maryland, class of 2029</div>
+    </div>
+  </div>
+  <div class="body">
+    <div class="contact">
+      <span class="k">Email&nbsp; <b><a href="mailto:ali.mcrofton@gmail.com">ali.mcrofton@gmail.com</a></b></span>
+      <span class="k">Portfolio&nbsp; <b><a href="https://aliworks-umd.pages.dev">aliworks-umd.pages.dev</a></b></span>
+      <span class="k">LinkedIn&nbsp; <b><a href="https://www.linkedin.com/in/m-ali-umd">linkedin.com/in/m-ali-umd</a></b></span>
+    </div>
+    <p class="lede">I print, cut, build, and write down what went wrong. These are the four projects I am working on or have finished, starting with the ones that move. Each one says what I did, how I did it, and what came of it, including what is not tested yet.</p>
+    <table class="toc">
+      <tr><td class="n num">MA-001</td><td class="t">Autonomous Over Terrain Vehicle</td><td>ENES100 team build, complete</td><td class="p">2</td></tr>
+      <tr><td class="n num">MA-004</td><td class="t">Six Axis Desktop Robotic Arm</td><td>Personal, fully modeled in SolidWorks</td><td class="p">4</td></tr>
+      <tr><td class="n num">MA-003</td><td class="t">Egg Payload Holder</td><td>Terps Rockets, three versions</td><td class="p">5</td></tr>
+      <tr><td class="n num">MA-002</td><td class="t">CVT Case Redesign</td><td>Terps Racing Baja, research stage</td><td class="p">6</td></tr>
+    </table>
+    <div class="glance">
+      <div><span class="k">Teams</span>Terps Racing Baja SAE, powertrain subteam. Terps Rockets.</div>
+      <div><span class="k">Tools</span>SolidWorks, FDM 3D printing, laser cutting, MATLAB, Python.</div>
+      <div><span class="k">Shop time</span>Four years as an assistant mechanic, about 20 vehicles a week.</div>
+    </div>
+    <div class="foot mono"><span>Muhammad Ali · Engineering portfolio</span><span>Interactive 3D of every model at aliworks-umd.pages.dev</span></div>
+  </div>
+</section>
+
+<!-- ============ 2 OTV ============ -->
+<section class="page">
+  <div class="phead">
+    <div><div class="mono num">MA-001 <span class="tag">Physical build</span><span class="tag">Complete</span></div><h2 style="margin-top:6pt">Autonomous Over<br>Terrain Vehicle</h2></div>
+    <div class="meta mono">ENES100, University of Maryland<br>Fall 2025 · eight person team</div>
+  </div>
+  <dl class="brief">
+    <div><dt class="k">What</dt><dd>An autonomous vehicle that crosses an obstacle course, reads a signal, finds a magnetic puck and lifts it with a crane.</dd></div>
+    <div><dt class="k">How</dt><dd>I designed and laser cut the red index, printed every 3D printed part, laser cut and drilled the chassis, and worked on the front wheel drive.</dd></div>
+    <div><dt class="k">Results</dt><dd class="res">Read the puck's magnetism and duty cycle on the official run. Drove 46.5 cm/s. Fixed its drift by freeing a blocked motor and trimming the motor speeds in code.</dd></div>
+  </dl>
+  <div class="cols c32">
+    <div>
+      <div class="callouts photo">
+        <img src="assets/otv-closeup.jpg" alt="The finished vehicle">
+        <span class="pin" style="left:71%;top:27%">1</span>
+        <span class="pin" style="left:28%;top:56%">2</span>
+        <span class="pin" style="left:47%;top:42%">3</span>
+        <span class="pin" style="left:52%;top:15%">4</span>
+        <span class="pin" style="left:31%;top:25%">5</span>
+        <span class="pin" style="left:58%;top:52%">6</span>
+      </div>
+      <p class="cap">The finished vehicle. The red arms are the index I designed and laser cut.</p>
+    </div>
+    <div>
+      <ol class="legend">
+        <li><b>Mecanum wheels.</b> Free rolling at the back. They let the back slide sideways while the front wheels steer by changing speed.</li>
+        <li><b>Ultrasonic sensor.</b> Measures the distance to obstacles so the vehicle finds its way on its own.</li>
+        <li><b>Motor drivers.</b> Take signals from the microcontroller and power the drive motors.</li>
+        <li><b>Battery pack.</b> The 12 V pack that powers the motors.</li>
+        <li><b>Crane mast.</b> Carries the crane that lifts the puck.</li>
+        <li><b>Drive motor.</b> A blocked motor dragged a wheel into right angle turns, so I redesigned the motor mount and the wheel to shaft connection.</li>
+      </ol>
+      <div class="sec"><span class="k">My part of the build</span>
+        <ul>
+          <li>Designed and laser cut the index, the red arms that hold the data pylon steady while the crane lowers into it</li>
+          <li>Printed every 3D printed part on the vehicle</li>
+          <li>Laser cut and drilled the chassis</li>
+          <li>Worked on the propulsion system</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot mono"><span>MA-001 · Autonomous Over Terrain Vehicle</span><span>Vehicle CAD by teammate Sierra Stamper, except the index, which I designed · 2</span></div>
+</section>
+
+<!-- ============ 3 OTV continued ============ -->
+<section class="page">
+  <div class="sec" style="margin-top:0"><span class="k">From the run video · finding its heading, then driving to the data pylon</span>
+    <div class="strip">
+      <img src="assets/run-0.5.jpg" alt=""><img src="assets/run-3.5.jpg" alt=""><img src="assets/run-6.5.jpg" alt=""><img src="assets/run-9.8.jpg" alt="">
+    </div>
+    <p class="cap">Frames at 0.5, 3.5, 6.5 and 9.8 seconds. The full clip plays on the project page.</p>
+  </div>
+
+  <div class="cols c2 sec">
+    <div>
+      <span class="k" style="display:block;margin-bottom:6pt;padding-bottom:3pt;border-bottom:0.6pt solid var(--rule)">Debugging the drift, one cause at a time</span>
+      <ol class="steps">
+        <li><b>Found a blocked drive motor.</b> It was dragging one wheel and pulling the vehicle into right angle turns.</li>
+        <li><b>Redesigned the motor mount and the wheel to shaft connection</b> so the motor turned freely.</li>
+        <li><b>Traced the remaining drift to unequal motor speeds.</b> With the blockage gone, the leftover drift came from the two motors not spinning at the same speed. The code now runs them at different settings to drive straight.</li>
+      </ol>
+      <p><b>Lesson.</b> Fixing the obvious problem first made the smaller one visible.</p>
+    </div>
+    <div>
+      <span class="k" style="display:block;margin-bottom:6pt;padding-bottom:3pt;border-bottom:0.6pt solid var(--rule)">Five prints for one wheel mount</span>
+      <p>The first printed rear wheel mount did not fit, and sanding it did not fix it. I changed the design and printed again. It took five prints to get a mount that fit.</p>
+      <p><b>Lesson.</b> Measure the parts a mount attaches to, and print a thin test piece before the full part.</p>
+    </div>
+  </div>
+
+  <div class="sec"><span class="k">Motor check</span>
+    <div class="stat">
+      <div><b>20 cm/s</b><span>Target speed</span></div>
+      <div><b>1.96 N·cm</b><span>Torque each wheel needed</span></div>
+      <div><b>59.82 N·cm</b><span>Pololu 100:1 motor stall torque, 140 RPM with no load</span></div>
+      <div><b>46.5 cm/s</b><span>Measured on video, so the motors ran near no load speed</span></div>
+    </div>
+  </div>
+
+  <div class="figs sec">
+    <figure style="margin:0"><img src="assets/index-frame.jpg" alt=""><figcaption class="cap">The index I designed, holding the data pylon steady under the crane.</figcaption></figure>
+    <figure style="margin:0"><img src="assets/otv-side.jpg" alt=""><figcaption class="cap">The finished vehicle in the lab.</figcaption></figure>
+    <figure style="margin:0"><img src="assets/otv-front.jpg" alt=""><figcaption class="cap">Head on, with the electronics deck behind the crane mast.</figcaption></figure>
+  </div>
+  <div class="foot mono"><span>MA-001 · Autonomous Over Terrain Vehicle</span><span>aliworks-umd.pages.dev/work/enes100-otv · 3</span></div>
+</section>
+
+<!-- ============ 4 ARM ============ -->
+<section class="page">
+  <div class="phead">
+    <div><div class="mono num">MA-004 <span class="tag">Engineering design</span><span class="tag">In progress</span></div><h2 style="margin-top:6pt">Six Axis Desktop<br>Robotic Arm</h2></div>
+    <div class="meta mono">Personal · SolidWorks<br>Nov 2026 · 8 parts, 9 components</div>
+  </div>
+  <dl class="brief">
+    <div><dt class="k">What</dt><dd>A six axis desktop robotic arm, about 287 mm tall, modeled in SolidWorks from the CADelics tutorial series.</dd></div>
+    <div><dt class="k">How</dt><dd>I modeled all eight parts one at a time, assembled them, and found each joint's pivot and range from the CAD.</dd></div>
+    <div><dt class="k">Results</dt><dd class="res"><span class="untested">Not yet tested</span>Fully modeled. Not built or motorized yet.</dd></div>
+  </dl>
+  <div class="cols c23" style="grid-template-columns: 0.72fr 1.6fr">
+    <div>
+      <img class="arm-img" src="assets/arm.jpg" alt="The full arm assembly">
+    </div>
+    <div>
+      <div class="sec" style="margin-top:0"><span class="k">Joints from the CAD</span>
+        <p>I found each joint's pivot from where the parts touch in the assembly. The wrist turns on a 5 mm pin and each jaw on a 4 mm pin. With the rest of the arm still, the wrist tilts through 206 degrees before parts touch.</p>
+        <p>The portfolio site turns this into a live 3D model you can pose joint by joint, and replays the build log part by part.</p>
+      </div>
+      <div class="sec"><span class="k">Why the gripper has teeth</span>
+        <p>Serrated teeth don't add friction. Friction is F = μN, and contact area is not in it. The teeth put the same force on a smaller area, so the pressure goes up and they dig in and lock the object in place.</p>
+      </div>
+      <div class="sec"><span class="k">If I built it again</span>
+        <p>I would cut material out of the lower arm link. At 198.6 cm³ it is about a third of the whole arm.</p>
+      </div>
+    </div>
+  </div>
+  <div class="sec"><span class="k">The eight parts, in the order I modeled them · envelope and material from the STL exports</span>
+    <div class="parts">
+      <figure><img src="assets/part-grip.jpg" alt=""><figcaption>Gripper Jaw<span>49 × 14 × 8.5 mm · 2.9 cm³</span></figcaption></figure>
+      <figure><img src="assets/part-actuator.jpg" alt=""><figcaption>Gripper Actuator<span>31 × 30.9 × 35 mm · 16.5 cm³</span></figcaption></figure>
+      <figure><img src="assets/part-wrist.jpg" alt=""><figcaption>Wrist Module<span>55 × 31 × 31 mm · 32.5 cm³</span></figcaption></figure>
+      <figure><img src="assets/part-yoke.jpg" alt=""><figcaption>Rotary Yoke Joint<span>68 × 40 × 44 mm · 15.7 cm³</span></figcaption></figure>
+      <figure><img src="assets/part-shoulder.jpg" alt=""><figcaption>Shoulder Drive Unit<span>32.5 × 30 × 75 mm · 38.6 cm³</span></figcaption></figure>
+      <figure><img src="assets/part-upper-arm.jpg" alt=""><figcaption>Upper Arm Link<span>115 × 125 × 35 mm · 82.0 cm³</span></figcaption></figure>
+      <figure><img src="assets/part-lower-arm.jpg" alt=""><figcaption>Lower Arm Link<span>157.5 × 142.5 × 70 mm · 198.6 cm³</span></figcaption></figure>
+      <figure><img src="assets/part-base.jpg" alt=""><figcaption>Base<span>140 × 41 × 140 mm · 190.7 cm³</span></figcaption></figure>
+    </div>
+  </div>
+  <div class="foot mono"><span>MA-004 · Geometry from the CADelics 6 axis robotic arm series. Modeling, assembly and docs are mine.</span><span>4</span></div>
+</section>
+
+<!-- ============ 5 EGG ============ -->
+<section class="page">
+  <div class="phead">
+    <div><div class="mono num">MA-003 <span class="tag">Engineering design</span><span class="tag">In progress</span></div><h2 style="margin-top:6pt">Egg Payload<br>Holder</h2></div>
+    <div class="meta mono">Terps Rockets, University of Maryland<br>FAR-OUT 2026-27 · Oct 2026 to now</div>
+  </div>
+  <dl class="brief">
+    <div><dt class="k">What</dt><dd>A four egg holder for the Terps Rockets FAR-OUT 2026-27 payload, in three versions.</dd></div>
+    <div><dt class="k">How</dt><dd>I turned the existing CAD into a solid wall version and a rings and struts version in the same envelope, printed a PLA prototype, then drew a taller cage as Rev C.</dd></div>
+    <div><dt class="k">Results</dt><dd class="res"><span class="untested">Not yet tested</span>The lightweight version uses 55% less material (38.5 vs 85.0 cm³). Rev C uses 61.4 cm³. Weights and drop tests come next.</dd></div>
+  </dl>
+  <img src="assets/egg-cover.jpg" alt="The three versions at true scale" style="width:56%;margin:0 auto 2pt">
+  <p class="cap" style="text-align:center">Rev A lightweight, Rev B full and Rev C tall cage, side by side at true scale.</p>
+  <div class="cols c32 sec">
+    <div>
+      <table>
+        <tr><th></th><th>Rev A, lightweight</th><th>Rev B, full</th><th>Rev C, tall cage</th></tr>
+        <tr><td class="k">Wall</td><td>Two rings joined by struts</td><td>Solid cylinder</td><td>Five struts up to a top ring</td></tr>
+        <tr><td class="k">Height</td><td class="n">63.5 mm</td><td class="n">63.5 mm</td><td class="n">166.4 mm</td></tr>
+        <tr><td class="k">Material</td><td class="n">38.5 cm³</td><td class="n">85.0 cm³</td><td class="n">61.4 cm³</td></tr>
+        <tr><td class="k">Solid PLA</td><td class="n">47.8 g</td><td class="n">105.4 g</td><td class="n">76.1 g</td></tr>
+      </table>
+      <p class="cap">Volumes from the STL exports. Solid PLA mass uses 1.24 g/cm³ and is an upper bound, since the parts print with partial infill (3 perimeters, 20% cubic).</p>
+    </div>
+    <div>
+      <span class="k">Material per version (cm³)</span>
+      <div class="bars" style="margin-top:6pt">
+        <div class="bar light"><b>38.5</b><i style="height:42%"></i></div>
+        <div class="bar"><b>85.0</b><i style="height:92%"></i></div>
+        <div class="bar"><b>61.4</b><i style="height:66%"></i></div>
+      </div>
+      <div class="barlab mono"><span>Rev A</span><span>Rev B</span><span>Rev C</span></div>
+    </div>
+  </div>
+  <div class="cols c2 sec">
+    <div><span class="k" style="display:block;margin-bottom:5pt;padding-bottom:3pt;border-bottom:0.6pt solid var(--rule)">Design thinking</span>
+      <p>An egg breaks when force concentrates on a small area of the shell. That is the opposite problem from a gripper's serrated teeth, so the holder has to spread the load and keep the pressure low. Each egg rests in its own circular cutout, so it can't slide into the others.</p>
+    </div>
+    <div><span class="k" style="display:block;margin-bottom:5pt;padding-bottom:3pt;border-bottom:0.6pt solid var(--rule)">Rules the design has to meet</span>
+      <p>Independent of any critical part of the rocket's structure, at least 1 kg, rigidly secured, and it hits the ground at 25 ft/s or less.</p>
+      <p><b>Next.</b> Print the versions, weigh them, and drop test them from the same height.</p>
+    </div>
+  </div>
+  <div class="foot mono"><span>MA-003 · Egg Payload Holder · Rev C is my design</span><span>aliworks-umd.pages.dev/work/egg-holder · 5</span></div>
+</section>
+
+<!-- ============ 6 CVT + close ============ -->
+<section class="page">
+  <div class="phead">
+    <div><div class="mono num">MA-002 <span class="tag">Research stage</span></div><h2 style="margin-top:6pt">CVT Case<br>Redesign</h2></div>
+    <div class="meta mono">Terps Racing Baja SAE<br>Powertrain subteam · Oct 2026 to now</div>
+  </div>
+  <dl class="brief">
+    <div><dt class="k">What</dt><dd>A new case for the CVT on the Terps Racing Baja car, for tighter mounting and faster maintenance.</dd></div>
+    <div><dt class="k">How</dt><dd>Research stage on the powertrain subteam. No CAD yet.</dd></div>
+    <div><dt class="k">Results</dt><dd class="res"><span class="untested">Not yet tested</span>Nothing to test yet.</dd></div>
+  </dl>
+  <div class="cols c2">
+    <div><span class="k" style="display:block;margin-bottom:5pt;padding-bottom:3pt;border-bottom:0.6pt solid var(--rule)">Goals</span>
+      <ul><li>Tighter mounting</li><li>Faster access to the CVT for maintenance</li><li>A detachable layout that splits into two halves</li></ul>
+    </div>
+    <div><span class="k" style="display:block;margin-bottom:5pt;padding-bottom:3pt;border-bottom:0.6pt solid var(--rule)">Research so far</span>
+      <ul><li>Reviewed the team's previous and current case designs</li><li>Learned how a CVT works and what the case has to protect</li><li>Compared materials, and bent versus welded sheet metal</li><li>Evaluating a push hook against an opposing tension latch</li></ul>
+    </div>
+  </div>
+  <p class="sec"><b>Next.</b> Choose the latch and the material, then make the first CAD of the two half case.</p>
+
+  <div class="sec"><span class="k">Skills, and where each one was used</span>
+    <table>
+      <tr><th>Skill</th><th>Where</th></tr>
+      <tr><td><b>SolidWorks and CAD</b></td><td>Robotic arm (8 parts and assembly), egg holder (3 versions)</td></tr>
+      <tr><td><b>Mechanical design</b></td><td>OTV index, egg holder Rev C</td></tr>
+      <tr><td><b>3D printing</b></td><td>Every printed part on the OTV, egg holder PLA prototype</td></tr>
+      <tr><td><b>Laser cutting</b></td><td>OTV chassis and index</td></tr>
+      <tr><td><b>Prototyping</b></td><td>Five prints for one wheel mount, three egg holder versions</td></tr>
+      <tr><td><b>Troubleshooting</b></td><td>OTV drift, four years of vehicle maintenance as an assistant mechanic</td></tr>
+      <tr><td><b>MATLAB and Python</b></td><td>ENME202 Computing Fundamentals for Engineers</td></tr>
+    </table>
+  </div>
+
+  <div class="closing">
+    <h3>See it move</h3>
+    <p>Every model in this document is interactive at <b>aliworks-umd.pages.dev</b>. Pose the robotic arm joint by joint, watch the OTV run, and wipe between egg holder versions.</p>
+    <p style="margin:0"><span class="k">Contact</span>&nbsp; <b>ali.mcrofton@gmail.com</b> &nbsp;·&nbsp; <b>linkedin.com/in/m-ali-umd</b></p>
+  </div>
+  <div class="foot mono"><span>Muhammad Ali · Engineering portfolio · December 2026</span><span>6</span></div>
+</section>
+
+</body>
+</html>
