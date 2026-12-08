@@ -97,5 +97,4 @@ both egg holders). Always paint from these, never from `public/models/`.
 - CVT: first CAD and the latch decision.
 - Arm: what drives the shoulder joint.
 - ENME202 MATLAB and Python work on GitHub, then show it with the software viewer.
-- Artist credits for the cover images (the car versus jet photo and the McLaren phone cover).
 - Maybe: a Data Analysis project from his UNIV305 Tableau work; a more detailed OTV assembly he remodels himself.
