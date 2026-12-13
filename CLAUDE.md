@@ -105,6 +105,10 @@ both egg holders). Always paint from these, never from `public/models/`.
   (needs his "done", whether the OTV drift fix is "I" or "we", and whether he is still Dunkin' shift manager), then
   5 Featured, 6 Experience (Terps Racing, Terps Rockets, Sunoco mechanic, Dunkin', Reddix), 7 Education (courses and clubs line),
   8 Projects (OTV, egg, arm), 9 Skills tied to real work, 10 Certifications (Excel and Tableau, Global Career Accelerator).
+- Facts still to confirm for LinkedIn and resume: Terps Rockets subteam (Payload, or Liquids and air brakes), University Senate
+  start date, OTV end month.
+- Graphify and Ponytail setup script on the "portfolio" environment is unproven until a fresh session; check both load. For his
+  other projects he must paste the same script into the Default environment himself (a session can only edit its own).
 - Physics 2: induction is on the final; he asked to skip quizzes while studying, offer drills only if he asks.
 
 ## Waiting on him
