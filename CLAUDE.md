@@ -95,6 +95,18 @@ both egg holders). Always paint from these, never from `public/models/`.
 - Home has an At a glance section for recruiters; SEO, link previews, sitemap and robots.txt are done.
 - Both resumes are on the site (mechanical is primary).
 
+## Open threads (carry into new sessions)
+
+- Portfolio PDF for applications (first used for Figure AI): `public/files/muhammad-ali-portfolio.pdf`, unlinked on the site.
+  Rebuild: `python3 tools/portfolio-pdf/prep.py`, then `node tools/portfolio-pdf/build.cjs` (warns if a page overflows).
+  He still has to confirm: contact email ali.mcrofton@gmail.com, "four years as an assistant mechanic, about 20 vehicles a week",
+  and the egg holder date order (Rev C Nov 19 vs Rev A/B Nov 24).
+- LinkedIn rebuild, 10 steps, middle ground (only what is needed): 1 to 3 done, 4 About and top skills in progress
+  (needs his "done", whether the OTV drift fix is "I" or "we", and whether he is still Dunkin' shift manager), then
+  5 Featured, 6 Experience (Terps Racing, Terps Rockets, Sunoco mechanic, Dunkin', Reddix), 7 Education (courses and clubs line),
+  8 Projects (OTV, egg, arm), 9 Skills tied to real work, 10 Certifications (Excel and Tableau, Global Career Accelerator).
+- Physics 2: induction is on the final; he asked to skip quizzes while studying, offer drills only if he asks.
+
 ## Waiting on him
 
 - OTV: videos coming (compress, mute or crop faces if needed). From the report: the red arms are the Index, which he designed and laser cut
