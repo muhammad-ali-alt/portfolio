@@ -15,6 +15,9 @@ whether it makes him easier for a recruiter to evaluate.
 3. Graphify (code graph, used per the graphify section below): `uv tool install graphifyy==0.9.129`, then
    `graphify update .` (about 10 seconds, no AI calls; `graphify-out/` is gitignored). Its hooks in
    `.claude/settings.json` skip quietly when it is not installed.
+   Ponytail (simplest working change, MIT, github.com/DietrichGebert/ponytail) is enabled as a project plugin in
+   `.claude/settings.json`; its webhook stays empty so nothing leaves the machine. `npm run build` also fails if any
+   `PLACEHOLDER` text reaches a public page.
 4. Ask what is due in the next 48 hours (his standing preference), then get to work.
 
 ## Rules (all settled with him; do not relitigate)
