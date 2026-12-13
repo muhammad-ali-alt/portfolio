@@ -1,0 +1,10 @@
+# Vendored, generated or binary files that would only add noise to the graph
+public/admin/vendor/
+public/decoders/
+public/models/
+public/uploads/
+public/files/
+tools/source/
+tools/portfolio-pdf/assets/
+src/figures/
+linkedin/
