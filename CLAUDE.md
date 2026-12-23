@@ -114,6 +114,9 @@ both egg holders). Always paint from these, never from `public/models/`.
   the credits, the content and the 3D viewers' function stay. Work on a `redesign` branch, not `main`, so the live site stays
   intact while he applies (Cloudflare Pages builds a preview URL for the branch). Start by agreeing one design system
   (type, color, spacing, components) with him before changing pages; merge to `main` only when he approves the preview.
+  Settled Dec 23 2026: service manual direction, titles in League Gothic with small capitals (free stand in for Franchise,
+  which has no license for a public repo), Work Sans for the rest, anime.js for motion. The rules are in `DESIGN.md`,
+  written but waiting on his approval. No page has been changed yet.
 - Physics 2: induction is on the final; he asked to skip quizzes while studying, offer drills only if he asks.
 
 ## Waiting on him
