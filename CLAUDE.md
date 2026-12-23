@@ -114,18 +114,6 @@ both egg holders). Always paint from these, never from `public/models/`.
   the credits, the content and the 3D viewers' function stay. Work on a `redesign` branch, not `main`, so the live site stays
   intact while he applies (Cloudflare Pages builds a preview URL for the branch). Start by agreeing one design system
   (type, color, spacing, components) with him before changing pages; merge to `main` only when he approves the preview.
-  He will paste a detailed brief (what he likes about each site, what he wants inside). The brief wins over everything below.
-  - First try, Dec 23 2026: he cancelled it after the new home page was built and did not say why, so ask. It is the old `redesign`
-    branch (a22f5c2), which he chose to delete. Start fresh from `main` and do not reuse it unless he says so.
-  - What he said about sites: animejs.com "the coolest website", its animations above all. teki.gg "the best one". ishirgupta.com
-    for real videos and timelapses. daoho.dev "love". jatin4224.info "pretty cool". Badge Factory
-    (hervestudio.github.io/badge-factory) for projects with several components.
-  - Fonts: Cooper Hewitt was too plain. He chose the Franchise look, but Franchise has no license for a public repo, so League
-    Gothic with small capitals stood in. Magilio needs a paid web license. Yatra One is free.
-  - Footage: only the three OTV clips exist, no timelapses yet.
-  - Tech: stay on three 0.183 while `@google/model-viewer` needs it. anime.js 5 works with it.
-  - Agree the look and the motion from one screenshot or prototype before building a page, and do not switch direction mid build
-    without asking him first.
 - Physics 2: induction is on the final; he asked to skip quizzes while studying, offer drills only if he asks.
 
 ## Waiting on him
