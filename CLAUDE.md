@@ -109,6 +109,11 @@ both egg holders). Always paint from these, never from `public/models/`.
   start date, OTV end month.
 - Graphify and Ponytail setup script on the "portfolio" environment is unproven until a fresh session; check both load. For his
   other projects he must paste the same script into the Default environment himself (a session can only edit its own).
+- Front end redesign (asked Dec 2026, to be done in its own session): he wants the whole front end redone, home page and
+  every design aspect, consistent and not "vibe coded". This overrides rule 7's look for that work only; rules 1 to 6 and 8,
+  the credits, the content and the 3D viewers' function stay. Work on a `redesign` branch, not `main`, so the live site stays
+  intact while he applies (Cloudflare Pages builds a preview URL for the branch). Start by agreeing one design system
+  (type, color, spacing, components) with him before changing pages; merge to `main` only when he approves the preview.
 - Physics 2: induction is on the final; he asked to skip quizzes while studying, offer drills only if he asks.
 
 ## Waiting on him
