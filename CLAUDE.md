@@ -52,8 +52,8 @@ whether it makes him easier for a recruiter to evaluate.
 | Site data (name, links, resumes, about, education, experience, skills, home sections) | `src/data/*.json`, validated in `src/lib/data.ts` |
 | Which viewer a project gets, and its data | `src/lib/viewers.ts` |
 | Viewers (assembly, annotated photo, stages, software, data) | `src/components/viewers/` |
-| Page pieces | `ProjectHero.astro`, `ProjectExplore.astro`, `CaseStudy.astro`, `ModelViewer.astro`, `AsciiPond.astro` (home cover mosaic) |
-| Home page | `src/pages/index.astro` (cover, At a glance, Selected work) |
+| Page pieces | `ProjectHero.astro`, `ProjectExplore.astro`, `CaseStudy.astro`, `ModelViewer.astro` |
+| Home page | `src/pages/index.astro`, its 3D stage and motion `src/scripts/home.ts` |
 | CMS fields | `public/admin/config.yml` (add a field here and in the schema) |
 | 3D models | `public/models/*.glb`; arm part positions `src/data/model-parts/robotic-arm-assembly.json` |
 | Photos, resumes | `public/uploads/`, `public/files/` (after adding a JPG, run `python3 tools/images/make-webp.py`; `src/lib/responsive.ts` serves the WebP copies) |
@@ -114,11 +114,12 @@ both egg holders). Always paint from these, never from `public/models/`.
   the credits, the content and the 3D viewers' function stay. Work on a `redesign` branch, not `main`, so the live site stays
   intact while he applies (Cloudflare Pages builds a preview URL for the branch). Start by agreeing one design system
   (type, color, spacing, components) with him before changing pages; merge to `main` only when he approves the preview.
-  Settled Dec 23 2026: service manual direction, titles in League Gothic with small capitals (free stand in for Franchise,
-  which has no license for a public repo), Work Sans for the rest, anime.js for motion. The rules are in `DESIGN.md`,
-  written but waiting on his approval. No page has been changed yet. From sites he loves (ishirgupta.com, daoho.dev, jatin4224.info,
-  teki.gg): home opens on a bench of his real 3D projects as links, and real video in project rows. He wants build timelapses,
-  but there is no timelapse footage yet, only the three OTV clips.
+  Settled Dec 23 2026: he asked for it to be as close as possible to animejs.com, above all the animations, which replaced the
+  steel blue look. Titles stay League Gothic with small capitals (free stand in for Franchise, which has no license for a public
+  repo), Work Sans for reading, anime.js for motion, three.js pinned at 0.183. The rules are in `DESIGN.md`. The home page is
+  built (`src/pages/index.astro`, `src/scripts/home.ts`, `src/layouts/Site.astro`, `src/styles/site.css`) and waits on his
+  approval. Every other page still uses `Base.astro` and `global.css`; the robotic arm page is next. He also loves ishirgupta.com
+  and teki.gg, and wants real video. He wants build timelapses, but there is no footage yet, only the three OTV clips.
 - Physics 2: induction is on the final; he asked to skip quizzes while studying, offer drills only if he asks.
 
 ## Waiting on him

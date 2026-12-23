@@ -1,5 +1,6 @@
 ---
 import { fmtDay } from '../lib/content';
+import Head from '../components/Head.astro';
 // The frame every page sits inside: <head>, navigation, and the
 // closing "back cover" at the bottom of every page.
 import '../styles/global.css';
@@ -17,17 +18,8 @@ interface Props {
   image?: string; // link preview image (LinkedIn, Slack, iMessage); defaults to /og.jpg
   type?: 'website' | 'article';
 }
-const { title, description = site.description, sheet, admin = false, hero = false, image = '/og.jpg', type = 'website' } = Astro.props;
+const { title, description, sheet, admin = false, hero = false, image, type } = Astro.props;
 const path = Astro.url.pathname;
-const ogImage = new URL(image, Astro.site).href;
-const pageUrl = new URL(path, Astro.site).href;
-// Who this site is about, for search engines
-const person = path === '/' ? JSON.stringify({
-  '@context': 'https://schema.org', '@type': 'Person', name: site.name, url: new URL('/', Astro.site).href, image: ogImage,
-  jobTitle: `${site.role} student`, email: `mailto:${site.email}`, sameAs: site.links.filter((l) => l.href).map((l) => l.href),
-  alumniOf: { '@type': 'CollegeOrUniversity', name: site.school }, knowsAbout: ['Mechanical design', 'SolidWorks', '3D printing', 'Fabrication', 'MATLAB', 'Python'],
-}) : null;
-const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.role}, ${site.school}`;
 
 const nav = [
   { label: 'Work', href: '/work/' },
@@ -48,27 +40,8 @@ const themeBg = (publishedSettings.scheme === 'dark' ? publishedSettings.darkCol
 <!doctype html>
 <html lang="en" {...theme.attrs} data-site-attrs={JSON.stringify(theme.attrs)}>
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{fullTitle}</title>
-    <meta name="description" content={description} />
-    {admin && <meta name="robots" content="noindex, nofollow" />}
-    <meta property="og:title" content={fullTitle} />
-    <meta property="og:description" content={description} />
-    <meta property="og:type" content={type} />
-    <meta property="og:url" content={pageUrl} />
-    <meta property="og:site_name" content={site.name} />
-    <meta property="og:image" content={ogImage} />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={fullTitle} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage} />
-    <meta name="author" content={site.name} />
-    <link rel="sitemap" href="/sitemap.xml" />
-    {person && <script type="application/ld+json" set:html={person} />}
+    <Head {title} {description} {admin} {image} {type} />
     <meta name="theme-color" content={themeBg} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="canonical" href={new URL(path, Astro.site)} />
     <style is:inline id="site-theme" set:html={theme.css}></style>
     <script is:inline>
       // Theme boot: runs before the page paints, so a Studio theme never flashes.

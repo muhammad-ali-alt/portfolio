@@ -6,6 +6,8 @@
 // saving always requires a GitHub account with write access to the
 // repository, which GitHub checks on its servers.
 // ─────────────────────────────────────────────────────────────
+import '../styles/editmode.css';
+
 const KEY = 'aw.editmode';
 let signedIn = false;
 try { signedIn = !!JSON.parse(localStorage.getItem('decap-cms-user') || 'null')?.token; } catch { /* storage blocked */ }

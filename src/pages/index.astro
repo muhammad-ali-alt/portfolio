@@ -1,483 +1,405 @@
 ---
-import Base from '../layouts/Base.astro';
-import Plate from '../components/Plate.astro';
-import Brief from '../components/Brief.astro';
-import ProfileCard from '../components/ProfileCard.astro';
-import AsciiPond from '../components/AsciiPond.astro';
-import { site, about, home, homeSection, education, experience, skills } from '../lib/data';
-import { mdInline } from '../lib/markdown';
-import { getProjects, getFeatured, getToolUsage, getCad, getNotebook, fmtMonth } from '../lib/content';
+// Home. With 3D on, src/scripts/home.ts pins one canvas behind this page and scrolling runs it:
+//   cover    the arm moves its real joints inside the dial
+//   build    the arm comes apart in a CAD window, then goes back together along its build log
+//   work     each featured project appears in the dial, first as lines, then as the finished part
+//   compare  the versions of one part side by side, with the material each one uses
+// Without 3D (no WebGL, reduced motion, no JavaScript) the same content sits in the page with pictures.
+import { Image } from 'astro:assets';
+import Site from '../layouts/Site.astro';
+import { site, about, home, education, experience, skills } from '../lib/data';
+import { md, mdInline } from '../lib/markdown';
+import { getProjects, getFeatured, isUpload } from '../lib/content';
+import { prepare } from '../lib/viewers';
+import { photo } from '../lib/responsive';
 
+const COLORS = ['#4d9cff', '#ffa828', '#26f2d5', '#ff7d36', '#8dff55', '#a98bff'];
+const WORDS = [, 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 const projects = await getProjects();
-const featured = (await getFeatured()).slice(0, 4);
-const current = projects.find((p) => p.data.status === 'In progress' && !p.data.sample);
-const cad = await getCad();
-const notes = await getNotebook();
-const tools = [...(await getToolUsage()).entries()].sort((a, b) => b[1].length - a[1].length);
+const work = await Promise.all((await getFeatured()).map(async (p, i) => ({ id: p.id, d: p.data, view: await prepare(p), color: COLORS[i % COLORS.length] })));
 
-// Table of contents with live counts
-const contents = [
-  { n: '01', title: 'Work', href: '/work/', desc: 'Projects, from idea to finished part', count: projects.length },
-  { n: '02', title: 'CAD', href: '/cad/', desc: 'Parts, assemblies and mechanisms in 3D', count: cad.length },
-  { n: '03', title: 'Notebook', href: '/notebook/', desc: 'Experiments, failures and things learned', count: notes.length },
-  { n: '04', title: 'Toolbox', href: '/toolbox/', desc: 'Software and methods, backed by projects', count: tools.length },
-  { n: '05', title: 'About', href: '/about/', desc: 'Who is behind the work', count: null },
-];
-const [lead, ...rest] = featured;
+// the arm: a featured project with a clickable assembly, joints and a build log
+const arm = work.find((w) => w.view.assembly?.joints.length && w.view.assembly.build.length);
+const asm = arm?.view.assembly;
+const steps = asm?.build ?? [];
+const days = steps.reduce<{ date: string; n: number }[]>((a, s) => { a.at(-1)?.date === s.date ? a.at(-1)!.n++ : a.push({ date: s.date, n: 1 }); return a; }, []);
+const stepOf = (key: string) => steps.findIndex((s) => s.keys.includes(key));
+const parts = (asm?.parts ?? []).slice().sort((a, b) => stepOf(a.key) - stepOf(b.key));
 
-// "At a glance": everything a recruiter needs in one screen, all from the site's own data
+// one part in several versions, with the material volume in each note ("38.5 cm³ of material")
+const versions = work.find((w) => w.d.models.length > 1 && w.d.models.every((m) => !m.node && /[\d.]+ cm³/.test(m.note ?? '')));
+const vol = (note = '') => parseFloat(note.match(/([\d.]+) cm³/)![1]);
+const most = versions ? Math.max(...versions.d.models.map((m) => vol(m.note))) : 1;
+
 const school = education[0];
 const teams = experience.filter((e) => e.type === 'Team');
-const toolGroups = skills.filter((g) => ['Design', 'Making', 'Programming and data'].includes(g.group));
-const contact = [
-  { label: 'Email', href: `mailto:${site.email}`, primary: true },
-  ...site.links.filter((l) => l.href).map((l) => ({ label: l.label, href: l.href, primary: false })),
-  ...(site.resume ? [{ label: site.resumeData ? 'Mechanical resume (PDF)' : 'Resume (PDF)', href: site.resume, primary: false }] : []),
-  ...(site.resumeData ? [{ label: 'Data resume (PDF)', href: site.resumeData, primary: false }] : []),
-];
+const tools = skills.filter((g) => ['Design', 'Making', 'Programming and data'].includes(g.group));
+const portrait = await photo(about.portrait, '(max-width: 760px) 100vw, 40vw');
+const seeking = site.cta.replace(/^I am looking for an? /i, '').replace(/\.$/, '').replace(/^./, (c) => c.toUpperCase());
+
+// what the 3D script needs
+const run = {
+  arm: asm && { src: arm!.d.model, joints: asm.joints, jaws: asm.jaws, parts: parts.map((p) => ({ label: p.label, nodes: p.nodes.map((n) => n.node) })) },
+  work: work.map((w) => ({ id: w.id, color: w.color, src: w === arm ? null : w.d.model ?? w.d.models[0]?.src ?? '', turn: w.d.modelOrientation ?? '' })),
+  versions: versions?.d.models.map((m) => m.src) ?? [],
+};
+// the dial: one arc per featured project, drawn clockwise from the top
+const R = 480, GAP = 1.6;
+const point = (deg: number) => { const a = ((deg - 90) * Math.PI) / 180; return `${(R * Math.cos(a)).toFixed(2)} ${(R * Math.sin(a)).toFixed(2)}`; };
+const arcs = work.map((w, i) => ({ color: w.color, d: `M${point((i * 360) / work.length + GAP)}A${R} ${R} 0 ${360 / work.length > 180 ? 1 : 0} 1 ${point(((i + 1) * 360) / work.length - GAP)}` }));
 ---
-<Base sheet="00 · Cover" hero={home.heroArt && !!home.heroImage}>
-  <!-- COVER ─────────────────────────────────────────── -->
-  <section class:list={['cover', { 'cover-bleed': home.heroArt && home.heroImage }]} aria-labelledby="name">
-    {home.heroArt && home.heroImage && (
-      <>
-        <AsciiPond src={home.heroImage} srcMobile={home.heroImageMobile} alt={home.heroImageAlt} fill notes={[
-          { u: 0.738, v: 0.137, dx: -60, dy: -46, label: 'Gripper jaw', sub: 'serrated teeth dig in so the grip holds' },
-          { u: 0.818, v: 0.406, dx: -150, dy: 86, label: 'Lower arm link', sub: 'the biggest part, 198.6 cm³' },
-          { u: 0.738, v: 0.622, dx: -70, dy: 30, label: 'Base', sub: 'four feet spread the load so the arm does not tip' },
-        ]} />
-        {home.heroVideoMobile && (
-          <video class="cover-video" data-src={home.heroVideoMobile} poster={home.heroVideoMobile.replace(/\.mp4$/, '.jpg')} muted loop playsinline preload="none" aria-hidden="true"></video>
-        )}
-        <div class="cover-shade" aria-hidden="true"></div>
-        {home.heroCredit && <p class:list={['cover-credit mono', { 'is-desktop': (home.heroVideoMobile || home.heroImageMobile) && home.heroVideoCredit }]}>{home.heroCredit}</p>}
-        {(home.heroVideoMobile || home.heroImageMobile) && home.heroVideoCredit && <p class="cover-credit cover-credit-phone mono">{home.heroVideoCredit}</p>}
-      </>
-    )}
-    <div class="wrap cover-inner">
-    <div class="frame">
-      <p class="cover-meta label">{site.school}</p>
+<Site>
+  <script is:inline slot="head">
+    // 3D runs only with WebGL and with motion allowed; decided before the page paints so nothing jumps
+    try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches && document.createElement('canvas').getContext('webgl2')) document.documentElement.classList.add('run'); } catch (e) {}
+  </script>
 
-      <h1 id="name" class="name display">
-        <span>Muhammad</span>
-        <span>Ali<span class="accent">.</span></span>
-      </h1>
+  <div class="stage" aria-hidden="true">
+    <div class="shade"></div>
+    <svg class="dial" viewBox="-520 -520 1040 1040">
+      <g class="dots">{Array.from({ length: 169 }, (_, i) => <circle cx={(i % 13 - 6) * 56} cy={(Math.floor(i / 13) - 6) * 56} r="0" />)}</g>
+      {Array.from({ length: 120 }, (_, i) => i % 10 ? <line class="tick" y1="-446" y2="-428" transform={`rotate(${i * 3})`} /> : <line class="tick long" y1="-448" y2="-418" transform={`rotate(${i * 3})`} />)}
+      {arcs.map((a) => <g style={`--c:${a.color}`}><path class="track" d={a.d} /><path class="glow" d={a.d} pathLength="1" /><path class="arc" d={a.d} pathLength="1" /></g>)}
+    </svg>
+    <canvas></canvas>
+    <div class="leads"><svg></svg>{parts.map((p) => <span>{p.label}</span>)}</div>
+    <div class="ruler"><i></i></div>
+  </div>
 
-      <div class="cover-foot">
-        <div class="lede-wrap">
-          <p class="lede" data-edit="/admin/#/collections/pages/entries/home" data-edit-label="Edit introduction">{home.lede}</p>
-          <div class="cover-cta">
-            <a class="cta cta-primary" href="/work/">See the work →</a>
-            <a class="cta" href={`mailto:${site.email}`}>Email me</a>
-            {site.resume && <a class="cta" href={site.resume}>Resume (PDF)</a>}
-          </div>
-        </div>
-        {current && (
-          <a class="now" href={`/work/${current.id}/`}>
-            <span class="label">On the bench now</span>
-            <span class="now-title">
-              <span class="mono">{current.data.number}</span> {current.data.title}
-            </span>
-            <span class="status mono" data-status={current.data.status}>{current.data.status}</span>
-          </a>
-        )}
-      </div>
+  <section class="cover" aria-labelledby="name">
+    <div>
+      <h1 id="name">{site.name}</h1>
+      <p class="lead" data-edit="/admin/#/collections/pages/entries/home" data-edit-label="Edit introduction">{home.lede}</p>
     </div>
+    {arm && <Image class="still" src={arm.d.cover as any} alt={arm.d.coverAlt ?? ''} widths={[500, 900]} sizes="40vw" loading="eager" />}
+    <div class="cover-foot">
+      <p class="btns"><a class="btn go" href="#work">See the work</a><a class="btn" href={site.resume}>Resume (PDF)</a></p>
+      <p class="seek"><span>Looking for</span>{seeking}</p>
     </div>
   </section>
 
-  <!-- Home sections: order, titles and visibility come from src/data/home.json (CMS: Site and About, Home page) -->
-  {home.sections.filter((sec) => sec.visible).map(({ id }) => (
+  {home.sections.filter((s) => s.visible).map(({ id, title }) => (
     <Fragment>
-      {id === 'glance' && (
-  <section class="wrap glance" aria-labelledby="glance-h">
-    <div class="section-head">
-      <h2 id="glance-h">{homeSection('glance').title}</h2>
-      <span class="label">{projects.length} projects · {cad.length} CAD models</span>
-    </div>
-    <dl class="glance-grid">
-      <div class="g-cell g-seek">
-        <dt class="label">Looking for</dt>
-        <dd>{site.cta.replace(/^I am looking for an? /i, '').replace(/\.$/, '').replace(/^./, (c) => c.toUpperCase())}</dd>
-      </div>
-      {school && (
-        <div class="g-cell">
-          <dt class="label">Education</dt>
-          <dd><strong>{school.institution}</strong><span>{school.program}{school.field && ` · ${school.field}`}</span><span class="mono">{school.dates}{school.gpa && ` · GPA ${school.gpa}`}</span></dd>
-        </div>
-      )}
-      {teams.length > 0 && (
-        <div class="g-cell">
-          <dt class="label">Teams</dt>
-          <dd>{teams.map((t) => <span><strong>{t.org.split(',')[0]}</strong>, {t.role.toLowerCase()}</span>)}</dd>
-        </div>
-      )}
-      <div class="g-cell g-tools">
-        <dt class="label">Tools I use</dt>
-        <dd>{toolGroups.map((g) => <span class="g-row"><span class="mono g-k">{g.group}</span><span>{g.items.map((i) => i.name).join(' · ')}</span></span>)}</dd>
-      </div>
-      <div class="g-cell g-contact">
-        <dt class="label">Contact</dt>
-        <dd>{contact.map((c) => <a class:list={['cta', { 'cta-primary': c.primary }]} href={c.href} rel={c.primary ? undefined : 'me'}>{c.label}</a>)}<span class="mono g-mail">{site.email}</span></dd>
-      </div>
-      <div class="g-cell g-work">
-        <dt class="label">Built and documented</dt>
-        <dd>
-          {projects.slice().sort((a, b) => a.data.number.localeCompare(b.data.number)).map((p) => (
-            <a href={`/work/${p.id}/`}><span class="mono">{p.data.number}</span> {p.data.title}<span class="mono g-st" data-status={p.data.status}>{p.data.status}</span></a>
-          ))}
-        </dd>
-      </div>
-    </dl>
-  </section>
-      )}
-      {id === 'contents' && (
-  <section class="wrap toc" aria-labelledby="toc-h">
-    <div class="section-head">
-      <h2 id="toc-h">{homeSection('contents').title}</h2>
-      <span class="label">{projects.length + cad.length + notes.length} entries</span>
-    </div>
-    <ol class="toc-list">
-      {contents.map((c) => (
-        <li>
-          <a href={c.href}>
-            <span class="mono toc-n">{c.n}</span>
-            <span class="toc-title">{c.title}</span>
-            <span class="toc-desc">{c.desc}</span>
-            <span class="mono toc-count">{c.count !== null ? String(c.count).padStart(2, '0') : '→'}</span>
-          </a>
-        </li>
-      ))}
-    </ol>
-  </section>
-      )}
-      {id === 'featured' && (
-  <section class="wrap featured" aria-labelledby="feat-h">
-    <div class="section-head">
-      <h2 id="feat-h">{homeSection('featured').title}</h2>
-      <a class="label" href="/work/">Full index →</a>
-    </div>
-
-    <div class="feat-grid" data-edit="/admin/#/collections/projects" data-edit-label="Manage projects">
-      {lead && (
-        <a class="lead card" href={`/work/${lead.id}/`} style="--i: 0">
-          <Plate src={lead.data.cover} alt={lead.data.coverAlt} number={lead.data.number} ratio="3 / 2" sizes="(max-width: 900px) 100vw, 60vw" />
-          <div class="card-meta">
-            <span class="mono">{lead.data.number}</span>
-            <span class="mono ctx">{lead.data.context}</span>
-            <span class="status mono" data-status={lead.data.status}>{lead.data.status}</span>
-          </div>
-          <h3>{lead.data.title}</h3>
-          {lead.data.brief ? <Brief brief={lead.data.brief} compact /> : <p>{lead.data.summary}</p>}
-        </a>
-      )}
-      <div class="rest">
-        {rest.map((p, i) => (
-          <a class="card small" href={`/work/${p.id}/`} style={`--i: ${i + 1}`}>
-            <Plate src={p.data.cover} alt={p.data.coverAlt} number={p.data.number} ratio="16 / 10" sizes="(max-width: 900px) 100vw, 35vw" />
-            <div>
-              <div class="card-meta">
-                <span class="mono">{p.data.number}</span>
-                <span class="mono ctx">{p.data.context}</span>
-                <span class="status mono" data-status={p.data.status}>{p.data.status}</span>
-              </div>
-              <h3>{p.data.title}</h3>
-              {p.data.brief ? <Brief brief={p.data.brief} compact /> : <p class="sum">{p.data.summary}</p>}
+      {id === 'featured' && asm && (
+        <section class="build" aria-labelledby="build-h">
+          <div class="pin">
+            <div class="build-head">
+              <h2 id="build-h">{WORDS[parts.length] ?? parts.length} parts, one arm</h2>
+              <p>Scroll to take it apart, then put it back in the order I modeled it.</p>
             </div>
-          </a>
-        ))}
-      </div>
-    </div>
-  </section>
+            <div class="win">
+              <p class="win-bar"><a href={`/work/${arm!.id}/`}>{arm!.d.number} {arm!.d.title}</a></p>
+              <ol class="win-tree" aria-label="Parts">{parts.map((p) => <li>{p.label}</li>)}</ol>
+              <div class="hole"><Image class="still" src={arm!.d.cover as any} alt="" widths={[500]} loading="lazy" /></div>
+              <div class="win-prop">
+                <dl>
+                  <div><dt>Parts</dt><dd>{parts.length}</dd></div>
+                  <div><dt>Joints</dt><dd>{asm.joints.length}</dd></div>
+                  <div><dt>Made in</dt><dd>{arm!.d.tools.join(', ')}</dd></div>
+                  <div><dt>Status</dt><dd>{arm!.d.status}</dd></div>
+                </dl>
+                {parts.map((p) => (
+                  <dl hidden>
+                    <div><dt>Part</dt><dd>{p.label}</dd></div>
+                    <div><dt>Size</dt><dd>{p.note}</dd></div>
+                    <div><dt>Material</dt><dd>{p.volume}</dd></div>
+                    <div><dt>Job</dt><dd>{p.role}</dd></div>
+                  </dl>
+                ))}
+              </div>
+              <div class="log" style={`--n:${steps.length}`}>
+                <p class="log-days" aria-hidden="true">{days.map((d, i) => <span style={`grid-column:span ${d.n}`}>{i && days[i - 1].date.slice(0, 3) === d.date.slice(0, 3) ? d.date.match(/ (\d+)/)![1] : d.date.replace(/, \d{4}$/, '')}</span>)}</p>
+                <ol aria-label="Build log">{steps.map((s, i) => <li style={`--i:${i}`}><span class="sr">{s.date}. </span>{s.note.replace(/ modeled\..*$/, '').replace(/,.*$/, '')}</li>)}</ol>
+                <i class="head"></i>
+              </div>
+            </div>
+          </div>
+        </section>
       )}
+
+      {id === 'featured' && (
+        <section class="work" id="work" aria-labelledby="work-h">
+          <h2 class="sr" id="work-h">{title}</h2>
+          {work.map(({ id, d, view, color }) => (
+            <article style={`--c:${color}`} data-edit={`/admin/#/collections/projects/entries/${id}/index`} data-edit-label="Edit project">
+              <div class="told">
+                <h3><a href={`/work/${id}/`}>{d.title}</a></h3>
+                <dl>
+                  <div><dt>What</dt><dd>{d.brief?.what ?? d.summary}</dd></div>
+                  {d.brief && <div><dt>How</dt><dd>{d.brief.how}</dd></div>}
+                  {d.brief?.results && <div><dt>Result</dt><dd><strong>{d.brief.tested ? 'Tested.' : 'Not yet tested.'}</strong> {d.brief.results}</dd></div>}
+                </dl>
+                <a class="btn" href={`/work/${id}/`} aria-label={`Open ${d.title}`}>Open project</a>
+              </div>
+              {d.cover && (isUpload(d.cover) ? <img class="still" src={d.cover} alt={d.coverAlt ?? ''} loading="lazy" /> : <Image class="still" src={d.cover} alt={d.coverAlt ?? ''} widths={[500, 900]} sizes="(max-width: 760px) 100vw, 40vw" />)}
+              <div class="side">
+                {d.clips[0] ? (
+                  <figure class="card clip">
+                    <video src={d.clips[0].src} poster={d.clips[0].poster} muted loop playsinline preload="none" aria-label={d.clips[0].caption}></video>
+                    <button type="button">Play</button>
+                    <figcaption>{d.clips[0].caption}</figcaption>
+                  </figure>
+                ) : view.assembly?.joints.length ? (
+                  <div class="card joints">
+                    <p>{view.assembly.joints.length} joints, with limits from the CAD</p>
+                    <dl>{view.assembly.joints.map((j) => <div data-min={j.min} data-max={j.max}><dt>{j.label}</dt><dd><i></i></dd><dd>{j.min}° to {j.max}°</dd></div>)}</dl>
+                  </div>
+                ) : d.specs.length > 0 && (
+                  <dl class="card specs">{d.specs.map((s) => <div><dt>{s.label}</dt><dd>{s.value}</dd></div>)}</dl>
+                )}
+                {d.credit && <p class="credit" set:html={mdInline(d.credit)} />}
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {id === 'featured' && versions && (
+        <section class="compare" aria-labelledby="compare-h">
+          <div class="pin">
+            <div class="told">
+              <h2 id="compare-h">Same eggs, less material</h2>
+              <p>{versions.d.summary}</p>
+            </div>
+            <Image class="still" src={versions.d.cover as any} alt={versions.d.coverAlt ?? ''} widths={[600, 1200]} sizes="100vw" />
+            <p class="names" aria-hidden="true">{versions.d.models.map((m) => <span>{m.label.split(',')[0]}</span>)}</p>
+            <div class="card">
+              <p>Material (cm³)</p>
+              <dl>{versions.d.models.map((m) => <div style={`--v:${vol(m.note) / most}`}><dt>{m.label}</dt><dd><i></i></dd><dd>{vol(m.note).toFixed(1)}</dd></div>)}</dl>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {id === 'glance' && (
+        <section class="plain glance" aria-labelledby="glance-h">
+          <h2 id="glance-h">{title}</h2>
+          <dl class="table">
+            <div><dt>Looking for</dt><dd><strong>{seeking}</strong></dd></div>
+            {school && <div data-edit="/admin/#/collections/records/entries/education" data-edit-label="Edit education"><dt>School</dt><dd><strong>{school.institution}</strong><br />{school.program}{school.field && `, ${school.field}`}<br />{school.dates}{school.gpa && `. GPA ${school.gpa}`}</dd></div>}
+            {teams.length > 0 && <div data-edit="/admin/#/collections/records/entries/experience" data-edit-label="Edit experience"><dt>Teams</dt><dd>{teams.map((t) => <p><strong>{t.org.split(',')[0]}</strong>, {t.role.toLowerCase()}. {t.summary}</p>)}</dd></div>}
+            {tools.map((g) => <div><dt>{g.group}</dt><dd>{g.items.map((i) => i.name).join(', ')}</dd></div>)}
+            <div><dt>All projects</dt><dd>{projects.slice().sort((a, b) => a.data.number.localeCompare(b.data.number)).map((p) => <a class="row" href={`/work/${p.id}/`}><span>{p.data.title}</span><span>{p.data.status}</span></a>)}</dd></div>
+          </dl>
+        </section>
+      )}
+
       {id === 'fields' && (
-  <section class="wrap fields" aria-labelledby="fields-h">
-    <div class="section-head">
-      <h2 id="fields-h">{homeSection('fields').title}</h2>
-      <a class="label" href="/toolbox/">Toolbox →</a>
-    </div>
-    <div class="fields-grid">
-      <p class="big-statement" set:html={mdInline(home.statement)} />
-      <ul class="tool-list">
-        {tools.map(([name, ps]) => (
-          <li>
-            <span class="tool-name">{ps[0].data.tools.find((t) => t.toLowerCase() === name)}</span>
-            <span class="mono">{ps.map((p) => p.data.number).join(' ')}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  </section>
+        <section class="plain fields" aria-labelledby="fields-h">
+          <h2 class="sr" id="fields-h">{title}</h2>
+          <p class="big" data-edit="/admin/#/collections/pages/entries/home" data-edit-label="Edit statement" set:html={mdInline(home.statement)} />
+        </section>
       )}
+
       {id === 'about' && (
-  <section class="wrap about-t" aria-labelledby="about-h">
-    <div class="section-head">
-      <h2 id="about-h">{homeSection('about').title}</h2>
-      <a class="label" href="/about/">Read more →</a>
-    </div>
-    <div class="about-grid" data-edit="/admin/#/collections/pages/entries/about" data-edit-label="Edit about">
-      <div class="about-left">
-        <p class="about-intro">{about.intro}</p>
-        <dl class="specs">
-        {about.callouts.map((c) => (
-          <div><dt class="label">{c.label}</dt><dd>{c.value}</dd></div>
-        ))}
-      </dl>
-      </div>
-      <ProfileCard />
-    </div>
-  </section>
+        <section class="plain about" aria-labelledby="about-h">
+          {about.portrait && <img {...portrait} alt={`Portrait of ${site.name}`} loading="lazy" decoding="async" />}
+          <div data-edit="/admin/#/collections/pages/entries/about" data-edit-label="Edit about">
+            <h2 id="about-h">{title}</h2>
+            <p class="lead">{about.intro}</p>
+            <div class="story" set:html={md(about.story)} />
+            <h3>How I work on problems</h3>
+            <p>{about.approach}</p>
+            <a class="btn" href="/about/">More about me</a>
+          </div>
+        </section>
       )}
     </Fragment>
   ))}
-</Base>
 
-<script>
-  // Phone cover video: only phones download it; it holds still with reduced motion.
-  const video = document.querySelector<HTMLVideoElement>('.cover-video');
-  if (video && matchMedia('(max-width: 760px)').matches) {
-    video.src = video.dataset.src!;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
-    if (calm) video.addEventListener('loadeddata', () => { video.pause(); video.currentTime = 1.6; }, { once: true });
-    else video.play().catch(() => {});
-  }
-</script>
+  <section class="plain ask" aria-labelledby="ask-h">
+    <div class="card" data-edit="/admin/#/collections/pages/entries/site" data-edit-label="Edit closing and contact">
+      <h2 id="ask-h">{site.closing}</h2>
+      <p class="lead">{site.cta}</p>
+      <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
+      <p class="btns"><a class="btn go" href={`mailto:${site.email}`}>Email me</a><a class="btn" href={site.resume}>Resume (PDF)</a></p>
+    </div>
+  </section>
+  <script type="application/json" id="run-data" set:html={JSON.stringify(run).replace(/</g, '\\u003c')} />
+</Site>
+
+<script>import '../scripts/home';</script>
 
 <style>
+  .lead { font-size: var(--lead); line-height: 1.45; color: var(--soft); }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; }
+  .card { background: var(--panel); border-radius: 8px; padding: var(--s2); }
+  .stage { display: none; }
+  .still { width: auto; max-height: 70vh; margin: auto; object-fit: contain; }
+  .cover .still { position: absolute; inset: calc(var(--bar) + 24px) 0 0 30%; }
+
   /* cover */
-  .cover { padding-top: clamp(8px, 2vw, 24px); }
-  .cover:not(.cover-bleed) { max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter); }
-  .cover:not(.cover-bleed) .cover-inner { padding: 0; max-width: none; }
+  .cover { position: relative; min-height: 100dvh; padding: calc(var(--bar) + 72px) var(--side) var(--side); display: flex; flex-direction: column; justify-content: space-between; gap: var(--s4); }
+  .cover h1 { font-size: var(--t-cover); line-height: 0.84; max-width: 2.7em; margin-bottom: var(--s3); }
+  .cover .lead { max-width: 19em; }
+  .cover-foot { display: flex; align-items: end; justify-content: space-between; gap: var(--s3); }
+  .seek { max-width: 17em; text-align: right; font-weight: 600; line-height: 1.35; }
+  .seek span { display: block; color: var(--soft); font-weight: 400; font-size: var(--small); }
 
-  /* Full bleed cover: an image fills the screen, the header and frame sit on top in light colors */
-  .cover-bleed {
-    position: relative; isolation: isolate;
-    min-height: max(100svh, 640px);
-    padding-top: clamp(92px, 11vw, 120px); padding-bottom: clamp(48px, 8vh, 96px);
-    background: #141615;
-    --ink: #f4efe7; --paper: #141615; --paper-2: rgb(16 18 18 / 0.82);
-    --graphite: rgb(244 239 231 / 0.74); --rule: rgb(244 239 231 / 0.26);
-    --emph: var(--accent); --accent-ink: var(--accent); --secondary: #f4efe7;
-    color: var(--ink);
+  /* CAD window */
+  .build { padding: var(--s5) 0; }
+  .build-head { text-align: center; padding: 0 var(--side); }
+  .build-head p { color: var(--soft); margin-top: 12px; }
+  .win {
+    display: grid; grid-template: 'bar bar bar' 44px 'tree hole prop' minmax(0, 1fr) 'log log log' auto / 190px minmax(0, 1fr) 210px;
+    width: min(1180px, 100% - 2 * var(--side)); margin: var(--s3) auto 0; border-radius: 8px; overflow: hidden; background: var(--panel); font: 400 var(--code)/1.4 var(--mono);
   }
-  .cover-bleed .cover-inner { position: relative; z-index: 2; }
-  .cover-bleed .frame { min-height: calc(max(100svh, 640px) - clamp(150px, 19vw, 220px)); border-color: rgb(244 239 231 / 0.35); }
-  .cover-bleed .name { text-shadow: 0 2px 30px rgb(0 0 0 / 0.45); }
-  .cover-bleed .lede { text-shadow: 0 1px 12px rgb(0 0 0 / 0.6); }
-  .cover-bleed .now { border: var(--bw) solid var(--rule); border-left: 3px solid var(--accent); }
-  /* darken the left side, where the text sits, so it always reads */
-  .cover-shade {
-    position: absolute; inset: 0; z-index: 1; pointer-events: none;
-    background:
-      linear-gradient(90deg, rgb(12 13 13 / 0.86) 0%, rgb(12 13 13 / 0.62) 34%, rgb(12 13 13 / 0.12) 62%, transparent 80%),
-      linear-gradient(180deg, rgb(12 13 13 / 0.55) 0%, transparent 18%);
+  .win-bar { grid-area: bar; display: grid; place-items: center; border-bottom: 1px solid var(--line); }
+  .win-bar a { text-decoration: none; padding: 12px; } .win-bar a:hover { text-decoration: underline; }
+  .win-tree { grid-area: tree; padding: var(--s1); border-right: 1px solid var(--line); }
+  .win-tree li { padding: 6px 10px; border-radius: 4px; color: var(--soft); }
+  .win-tree .on { background: var(--raised); color: var(--text); }
+  .hole { grid-area: hole; background: var(--bone); min-height: 300px; }
+  .hole .still { height: 420px; }
+  .win-prop { grid-area: prop; padding: 14px 18px; border-left: 1px solid var(--line); }
+  .win-prop dt { color: var(--soft); } .win-prop dd { margin-bottom: 10px; }
+  .log { grid-area: log; position: relative; padding: var(--s1) 12px 12px; border-top: 1px solid var(--line); }
+  .log-days, .log ol { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .log-days { color: var(--soft); padding-bottom: 6px; }
+  .log-days span { border-left: 1px solid var(--line); padding-left: 6px; white-space: nowrap; }
+  .log ol { background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / var(--n))); }
+  .log li { grid-column: calc(var(--i) + 1); grid-row: calc(var(--i) + 1); height: 14px; margin-top: 2px; border-radius: 3px; background: color-mix(in oklab, var(--go) calc(100% - var(--i) * 11%), #00d9a6); color: transparent; font-size: 0; opacity: 0.3; }
+  .log li.on { opacity: 1; }
+  .head { display: none; position: absolute; top: 6px; bottom: 8px; left: 12px; width: 2px; background: var(--red); }
+
+  /* projects */
+  .work article { padding: var(--s5) var(--side); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) minmax(0, 4fr); gap: var(--s4); align-items: center; }
+  .told h3, .told h2 { color: var(--c); margin-bottom: var(--s3); }
+  .told h3 a { text-decoration: none; } .told h3 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+  .told dl { display: grid; gap: 14px; margin-bottom: var(--s3); }
+  .told dt { color: var(--soft); font-size: var(--small); }
+  .side .card { max-width: 360px; margin-left: auto; }
+  .credit { max-width: 360px; margin: 12px 0 0 auto; padding: 0 var(--s2); font-size: var(--small); line-height: 1.4; color: var(--soft); }
+  .clip { position: relative; padding: 0; overflow: hidden; }
+  .clip video { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: #000; }
+  .clip button { position: absolute; top: 8px; right: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 4px; background: rgb(22 21 20 / 0.85); color: var(--text); font: 500 var(--code)/1 var(--mono); cursor: pointer; }
+  .clip figcaption { padding: 12px var(--s2) var(--s2); font-size: var(--small); line-height: 1.4; }
+  .card > p { font-weight: 600; margin-bottom: 12px; line-height: 1.35; }
+  .card dl { font: 400 var(--code)/1.5 var(--mono); }
+  .joints dl div, .compare .card dl div { display: grid; grid-template-columns: 7.5em 1fr auto; gap: 12px; align-items: center; padding: 3px 0; }
+  .joints dd:last-child { min-width: 8.6em; text-align: right; color: var(--soft); }
+  .joints i, .compare i { display: block; height: 2px; background: var(--line); position: relative; }
+  .joints i::after { content: ''; position: absolute; left: calc(var(--at, 0.5) * 100%); top: -4px; width: 4px; height: 10px; margin-left: -2px; border-radius: 1px; background: var(--c); }
+  .specs div + div { margin-top: 12px; } .specs dt { color: var(--soft); }
+
+  /* versions of one part, on a light sheet */
+  .compare { position: relative; background: var(--bone); color: var(--bone-text); }
+  .compare .pin { padding: var(--s5) var(--side); }
+  .compare .told { max-width: 24em; } .compare .told h2 { color: inherit; }
+  .compare .card { width: min(400px, 100%); color: var(--text); margin-top: var(--s3); }
+  .compare .card dl div { grid-template-columns: 9.5em 1fr 3em; } .compare dd:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .compare i { height: 10px; border-radius: 2px; }
+  .compare i::after { content: ''; position: absolute; inset: 0; border-radius: 2px; background: var(--go); transform-origin: left; transform: scaleX(calc(var(--v) * var(--grow, 1))); }
+
+  /* the calm half of the page */
+  .plain { position: relative; padding: var(--s5) var(--side) 0; max-width: 1320px; margin: 0 auto; }
+  .plain > h2 { margin-bottom: var(--s3); }
+  .table > div { display: grid; grid-template-columns: 12em minmax(0, 1fr); gap: var(--s3); padding: 20px 0; border-top: 1px solid var(--line); }
+  .table dt { color: var(--soft); } .table p + p { margin-top: 6px; } .table strong { font-weight: 600; }
+  .row { display: flex; justify-content: space-between; gap: var(--s2); padding: 10px 0; text-decoration: none; }
+  .row:hover span:first-child { text-decoration: underline; } .row span:last-child { color: var(--soft); white-space: nowrap; }
+  .big { font: 400 var(--t-section)/0.98 var(--title); max-width: 20em; }
+  .big :global(em) { font-style: normal; color: var(--go); }
+  .about { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: var(--s5); align-items: start; }
+  .about img { width: 100%; height: auto; border-radius: 8px; }
+  .about h2 { margin-bottom: var(--s3); } .about h3 { font-size: var(--t-item); margin: var(--s4) 0 12px; }
+  .about .lead { color: var(--text); } .about .btn { margin-top: var(--s3); }
+  .about p { max-width: 66ch; } .about :global(.story p) { margin-top: var(--s2); max-width: 66ch; color: var(--soft); }
+  .ask { padding-bottom: var(--s5); }
+  .ask .card { padding: var(--s5) var(--s4); text-align: center; }
+  .ask h2 { max-width: 13em; margin: 0 auto var(--s3); } .ask .btns { justify-content: center; }
+  .mail { display: inline-block; margin: var(--s3) 0; padding: 12px 16px; border-radius: 4px; background: var(--raised); font: 400 var(--body)/1.4 var(--mono); text-decoration: none; overflow-wrap: anywhere; }
+
+  /* ── 3D on ── */
+  :global(.run) .still { display: none; }
+  :global(.run) .stage { display: block; }
+  .stage canvas, .leads, .shade { position: fixed; inset: 0; pointer-events: none; }
+  .dial { position: fixed; pointer-events: none; left: 0; top: 0; width: 1040px; height: 1040px; transform-origin: 0 0; overflow: visible; --k: var(--red); }
+  .dial path { fill: none; stroke: var(--c); }
+  .track { stroke-width: 7; opacity: 0.22; }
+  .arc { stroke-width: 8; stroke-dasharray: 1 1.01; } .glow { stroke-width: 26; opacity: 0.16; stroke-dasharray: 1 1.01; }
+  .tick { stroke: var(--k); stroke-width: 3; opacity: 0.42; transition: stroke 0.4s; } .long { stroke-width: 5; }
+  :global(.w) { white-space: nowrap; }
+  .dots { fill: var(--k); clip-path: circle(350px); }
+  .stage canvas { z-index: 2; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s; }
+  :global(.up) .stage canvas { opacity: 1; }
+  :global(.run:not(.up)) .dial, :global(.run:not(.up)) .ruler { visibility: hidden; }
+  /* the words wait for their entrance, but never longer than 3 seconds */
+  :global(.run:not(.in)) .cover > * { opacity: 0; animation: show 0.3s 3s forwards; }
+  @keyframes show { to { opacity: 1; } }
+  .shade { display: none; }
+  .leads { z-index: 3; visibility: hidden; color: var(--bone-text); }
+  .leads svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .leads :global(path) { fill: none; stroke: currentColor; stroke-width: 1; } .leads :global(circle) { fill: currentColor; }
+  .leads span { position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 var(--code)/1.15 var(--mono); }
+  .leads .on { background: var(--go); box-shadow: 0 0 0 4px var(--go); }
+  .ruler { position: fixed; z-index: 3; right: 24px; bottom: 24px; width: 300px; height: 34px; border-radius: 6px; background: var(--panel); }
+  .ruler::before { content: ''; position: absolute; inset: 11px 16px; opacity: 0.5; background: repeating-linear-gradient(90deg, var(--text) 0 1px, transparent 1px 5.35px); }
+  .ruler i { position: absolute; left: 16px; top: 8px; width: 3px; height: 18px; border-radius: 1px; background: var(--red); }
+
+  :global(.run) .cover > *, :global(.run) .build, :global(.run) .work, :global(.run) .compare { position: relative; z-index: 1; }
+  :global(.run) .plain { z-index: 4; }
+  :global(.run) .cover .lead { max-width: min(17em, 24vw); }
+  :global(.run) .seek { margin-bottom: 0; }
+  :global(.run) .build { height: 440dvh; padding: 0; }
+  :global(.run) .pin { position: sticky; top: 0; height: 100dvh; overflow: hidden; }
+  :global(.run) .build-head { padding-top: calc(var(--bar) + 8px); opacity: 0; }
+  :global(.run) .win { height: calc(100dvh - var(--bar) - 190px); visibility: hidden; }
+  :global(.up) .win { visibility: visible; }
+  :global(.run) .hole { min-height: 0; background: var(--ground); }
+  :global(.run) .head { display: block; }
+  :global(.run) .work article { min-height: 120dvh; grid-template-columns: min(336px, 24vw) 1fr min(332px, 24vw); }
+  :global(.run) .told { grid-column: 1; } :global(.run) .side { grid-column: 3; align-self: end; position: sticky; bottom: 74px; }
+  :global(.run) .compare { height: 230dvh; }
+  :global(.run) .compare .told { max-width: min(330px, 24vw); }
+  .names { display: none; }
+  :global(.run) .names { display: block; position: absolute; inset: 0; pointer-events: none; font: 500 var(--code)/1 var(--mono); text-align: center; }
+  .names span { position: absolute; inset: 0 0 auto; }
+  :global(.run) .compare .card { position: absolute; right: 24px; bottom: 72px; width: 372px; margin: 0; }
+
+  /* short laptop screens */
+  @media (min-width: 761px) and (max-height: 800px) {
+    .cover { padding-top: calc(var(--bar) + 24px); padding-bottom: 32px; gap: var(--s3); }
+    .cover .lead { font-size: var(--body); }
+    :global(.run) .build-head p { display: none; }
+    :global(.run) .win { height: calc(100dvh - var(--bar) - 104px); margin-top: var(--s2); }
+    .log li { height: 6px; margin-top: 1px; } .win-tree li { padding-block: 3px; } .win-prop dd { margin-bottom: 4px; }
   }
-  /* Phones with a cover video: the video replaces the mosaic */
-  .cover-video { display: none; }
-  .cover-credit-phone { display: none; }
+
+  @media (min-width: 761px) and (max-width: 1200px) { .joints dl div { grid-template-columns: auto 1fr auto; gap: 8px; } .joints dd:last-child { min-width: 0; } }
+
   @media (max-width: 760px) {
-    .cover-credit-phone { display: block; }
-    .cover-credit.is-desktop { display: none; }
-    /* the video is already dark: lighter shade so the car still shows */
-    .cover-bleed:has(.cover-video) .cover-shade { background: linear-gradient(180deg, rgb(12 13 13 / 0.3), rgb(12 13 13 / 0.45) 35%, rgb(12 13 13 / 0.66) 70%, rgb(12 13 13 / 0.5)); }
-  }
-  @media (max-width: 760px) {
-    .cover-video { display: block; position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
-    .cover-bleed:has(.cover-video) :global(.pond) { display: none; }
-  }
-  .cover-credit {
-    position: absolute; right: var(--gutter); bottom: 14px; z-index: 2; margin: 0;
-    font-size: 0.75rem; color: rgb(244 239 231 / 0.7);
-  }
-  /* the header wraps onto two lines between phone and desktop widths, so the cover starts lower */
-  @media (max-width: 900px) { .cover-bleed { padding-top: 144px; } }
-  @media (max-width: 760px) { .cover-bleed { padding-top: 92px; } }
-  @media (max-width: 760px) {
-    .cover-shade { background: linear-gradient(180deg, rgb(12 13 13 / 0.3), rgb(12 13 13 / 0.45) 35%, rgb(12 13 13 / 0.6) 70%, rgb(12 13 13 / 0.45)); }
-  }
-  .frame {
-    position: relative;
-    border: var(--bw) solid var(--ink);
-    padding: clamp(20px, 4vw, 56px) clamp(20px, 4vw, 56px) clamp(24px, 4vw, 48px);
-    min-height: min(82vh, 860px);
-    background-image: var(--g-hero);
-    display: grid;
-    grid-template-rows: auto 1fr auto auto;
-    grid-template-columns: minmax(0, 1fr);
-    gap: clamp(16px, 3vw, 32px);
-  }
-  /* cover content sits above the animated mosaic */
-  .frame > :not(.pond) { position: relative; z-index: 1; }
-  .cover-meta { margin: 0; }
+    .cover .still { position: static; max-height: 340px; }
+    .about img { aspect-ratio: 1; object-fit: cover; object-position: 50% 65%; }
+    .cover { padding-top: calc(var(--bar) + 16px); padding-bottom: 24px; }
+    .cover h1 { max-width: none; margin-bottom: 12px; }
+    .cover .lead, :global(.run) .cover .lead { max-width: none; }
+    .cover-foot { flex-direction: column-reverse; align-items: stretch; gap: 14px; }
+    .cover .btn { flex: 1; padding: 0 12px; }
+    .seek, .seek span { text-align: left; max-width: none; }
+    .win { grid-template: 'bar' 44px 'hole' minmax(0, 1fr) 'log' auto / minmax(0, 1fr); }
+    .win-tree, .win-prop { display: none; }
+    .log-days { font: 400 0.75rem/1.4 var(--sans); } .log-days span { padding-left: 4px; }
+    :global(.run) .cover { gap: 236px; }
+    .work article, :global(.run) .work article { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+    .side .card, .credit { max-width: none; margin-left: 0; } .credit { padding: 0; }
+    .joints dl div { grid-template-columns: 6.8em 1fr auto; gap: 8px; }
+    .table > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .about { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+    .ask .card { padding: var(--s4) var(--s2); }
+    .ruler { display: none; }
+    .dial { z-index: 2; }
 
-  .name {
-    align-self: end;
-    font-size: min(calc(clamp(2.4rem, 12.6vw, 13rem) * var(--h-scale)), 13.5vw);
-    line-height: 0.86;
-    display: grid;
-  }
-  .name > span { width: fit-content; }
-  .name > span:nth-child(2) { padding-left: 0.5em; }
-
-
-  .cover-foot {
-    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    gap: clamp(20px, 4vw, 64px); align-items: end;
-    padding-top: clamp(12px, 2vw, 24px); border-top: var(--bw) solid var(--rule);
-  }
-  .lede { font-size: clamp(1.1rem, 0.95rem + 0.6vw, 1.45rem); line-height: 1.4; max-width: 40ch; margin: 0; }
-  .now {
-    display: grid; gap: 6px; text-decoration: none; padding: 14px 16px;
-    border-left: 3px solid var(--accent); background-color: var(--paper-2); background-image: var(--g-accent);
-    border-radius: 0 var(--radius) var(--radius) 0; box-shadow: var(--shadow);
-    transition: transform calc(0.3s * var(--speed)) var(--ease);
-  }
-  .now:hover { color: inherit; transform: translateX(calc(4px * var(--hover-k))); }
-  .now-title { font-family: var(--f-heading); font-weight: 600; font-size: 1.1rem; }
-  @media (max-width: 760px) { .cover-foot { grid-template-columns: 1fr; } }
-
-  /* sections */
-  section + section { margin-top: var(--section-gap); }
-  .cover + section { margin-top: calc(var(--section-gap) * 0.8); }
-
-  /* contents */
-  .toc-list { list-style: none; margin: 0; padding: 0; }
-  .toc-list a {
-    display: grid; grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 1.2fr) 3rem;
-    align-items: baseline; gap: 1rem; padding: 18px 0; border-bottom: var(--bw) solid var(--rule);
-    text-decoration: none; position: relative;
-  }
-  .toc-list a::after {
-    content: ''; position: absolute; left: 0; bottom: -1px; height: 1px; width: 0;
-    background: var(--accent); transition: width calc(0.5s * var(--speed)) var(--ease);
-  }
-  .toc-list a:hover::after { width: 100%; }
-  .toc-list a:hover { color: inherit; }
-  .toc-title { font-family: var(--f-display); font-size: calc(clamp(1.6rem, 1rem + 2.2vw, 2.8rem) * var(--h-scale)); font-weight: var(--w-heading); font-stretch: calc(var(--stretch) - 8%); letter-spacing: calc(var(--track) - 0.01em); transition: transform calc(0.4s * var(--speed)) var(--ease); }
-  .toc-list a:hover .toc-title { transform: translateX(calc(10px * var(--hover-k))); }
-  .toc-n, .toc-count { color: var(--graphite); }
-  .toc-count { text-align: right; }
-  .toc-desc { color: var(--graphite); font-size: 1rem; }
-  @media (max-width: 640px) {
-    .toc-list a { grid-template-columns: 2rem 1fr 2rem; }
-    .toc-desc { grid-column: 2; grid-row: 2; font-size: 0.9rem; }
-  }
-
-  /* featured */
-  .feat-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); margin-top: 20px; }
-  .card { text-decoration: none; display: grid; gap: 12px; align-content: start; }
-  .card:hover { color: inherit; }
-  .card:hover :global(.plate img) { transform: scale(calc(1 + 0.03 * var(--hover-k))); }
-  .card:hover h3 { color: var(--accent-ink); }
-  .card-meta { display: flex; gap: 1rem; align-items: center; color: var(--graphite); font-size: 0.75rem; flex-wrap: wrap; }
-  .card-meta .status { margin-left: auto; color: var(--ink); }
-  .lead h3 { font-size: var(--t-h2); font-stretch: calc(var(--stretch) - 10%); }
-  .lead p { color: var(--graphite); max-width: 52ch; margin: 0; }
-  .rest { display: grid; gap: var(--gap); align-content: start; }
-  .small { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .small .card-meta { margin-bottom: 8px; }
-  .sum { color: var(--graphite); margin: 10px 0 0; max-width: 52ch; font-size: 0.98rem; line-height: 1.5; }
-
-  /* Stacked cards (Studio: Layout → Stack the featured projects) */
-  :global(html[data-stack='on']) .feat-grid { grid-template-columns: 1fr; gap: 0; }
-  :global(html[data-stack='on']) .rest { display: contents; }
-  :global(html[data-stack='on']) .card {
-    /* 36px steps leave a visible strip of every card behind, so none gets fully covered */
-    position: sticky; top: calc(84px + var(--i) * 36px);
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; column-gap: var(--gap);
-    padding: clamp(14px, 2vw, 28px); margin-bottom: 16vh;
-    background-color: var(--paper); border: var(--bw) solid var(--rule); border-radius: calc(var(--radius) * 1.2);
-    box-shadow: var(--shadow), 0 -12px 40px rgb(0 0 0 / 0.07);
-    /* scrolling shrinks earlier cards behind later ones (scripts/motion.ts sets --stack-scale) */
-    transform-origin: top center;
-    scale: var(--stack-scale, 1);
-  }
-  :global(html[data-stack='on']) .card:last-child { margin-bottom: 0; }
-  /* Room after the last card so it can rise to its spot and the stack holds before scrolling
-     away. Must be a real element: sticky items ignore their container's padding. */
-  :global(html[data-stack='on']) .feat-grid::after { content: ''; display: block; height: 65vh; }
-  :global(html[data-stack='on']) .card > :global(.plate) { grid-row: span 4; }
-  :global(html[data-stack='on']) .small h3 { font-size: var(--t-h2); }
-  :global(html[data-stack='on']) .small .ctx { display: inline; }
-  :global(html[data-stack='on']) .sum { display: block; }
-  @media (max-width: 760px) {
-    :global(html[data-stack='on']) .card { position: static; grid-template-columns: 1fr; scale: 1; margin-bottom: var(--gap); }
-    :global(html[data-stack='on']) .feat-grid::after { display: none; }
-    :global(html[data-stack='on']) .card > :global(.plate) { grid-row: auto; }
-  }
-  /* Without the stack: the two smaller cards share the lead card's height, pictures filling it */
-  @media (min-width: 901px) {
-    :global(html:not([data-stack='on'])) .rest { grid-template-rows: repeat(2, minmax(0, 1fr)); align-content: stretch; }
-    :global(html:not([data-stack='on'])) .small { position: relative; min-height: 180px; }
-    :global(html:not([data-stack='on'])) .small > :global(.plate) { position: absolute; inset: 0 calc(50% + 6px) 0 0; aspect-ratio: auto !important; }
-    :global(html:not([data-stack='on'])) .small > div { grid-column: 2; }
-  }
-  @media (max-width: 900px) { .feat-grid { grid-template-columns: 1fr; } }
-  @media (max-width: 480px) { .small { grid-template-columns: 1fr; } }
-
-  /* fields */
-  .fields-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: calc(var(--gap) * 1.6); margin-top: 24px; }
-  .big-statement { font-family: var(--f-display); font-size: calc(clamp(1.5rem, 1rem + 2vw, 2.6rem) * var(--h-scale)); font-weight: calc(var(--w-heading) - 100); line-height: 1.15; letter-spacing: var(--track); margin: 0; }
-  .big-statement em { font-family: var(--f-text); font-style: italic; font-weight: 400; color: var(--emph); }
-  .tool-list { list-style: none; margin: 0; padding: 0; align-self: end; }
-  .tool-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 10px 0; border-bottom: var(--bw) solid var(--rule); }
-  .tool-list li:first-child { border-top: var(--bw) solid var(--rule); }
-  .tool-name { font-family: var(--f-heading); font-weight: 550; }
-  .tool-list .mono { color: var(--graphite); }
-  @media (max-width: 760px) { .fields-grid { grid-template-columns: 1fr; } }
-
-  /* about teaser */
-  .about-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: calc(var(--gap) * 1.6); margin-top: 24px; align-items: start; }
-  .about-left { display: grid; gap: 28px; align-content: start; }
-  .about-intro { font-size: clamp(1.2rem, 1rem + 0.8vw, 1.6rem); line-height: 1.4; margin: 0; }
-  .specs { margin: 0; display: grid; gap: 0; }
-  .specs div { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; padding: 10px 0; border-bottom: var(--bw) solid var(--rule); }
-  .specs dd { margin: 0; font-family: var(--f-heading); font-size: 0.98rem; }
-  @media (max-width: 760px) { .about-grid { grid-template-columns: 1fr; } }
-
-  /* cover call to action */
-  .lede-wrap { display: grid; gap: 18px; }
-  .cover-cta { display: flex; flex-wrap: wrap; gap: 10px; }
-  .cta {
-    display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: var(--radius-btn, 999px);
-    font: 600 0.9rem/1 var(--f-heading); text-decoration: none; border: var(--bw) solid var(--rule); color: var(--ink);
-    transition: background calc(0.2s * var(--speed)), color calc(0.2s * var(--speed)), border-color calc(0.2s * var(--speed));
-  }
-  .cta:hover { border-color: var(--ink); }
-  .cta-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-  .cta-primary:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-  .cta:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .cover-bleed .cta:not(.cta-primary) { color: #f4efe7; border-color: rgb(244 239 231 / 0.45); background: rgb(12 13 13 / 0.35); }
-  .cover-bleed .cta:not(.cta-primary):hover { border-color: #f4efe7; }
-
-  /* at a glance */
-  .glance { margin-top: clamp(48px, 7vw, 96px); }
-  .glance-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 0 0; border-top: calc(var(--bw) * 1.5) solid var(--ink); border-left: var(--bw) solid var(--rule); }
-  .g-cell { padding: 16px 18px 20px; border-right: var(--bw) solid var(--rule); border-bottom: var(--bw) solid var(--rule); min-width: 0; }
-  .g-cell dt { margin-bottom: 10px; }
-  .g-cell dd { margin: 0; display: grid; gap: 6px; font-family: var(--f-heading); font-size: 1rem; line-height: 1.35; }
-  .g-cell dd strong { font-weight: 650; }
-  .g-cell dd .mono { font-size: 0.75rem; color: var(--graphite); }
-  .g-seek dd { font-family: var(--f-display); font-size: clamp(1.25rem, 1rem + 0.9vw, 1.7rem); font-weight: var(--w-heading); line-height: 1.15; color: var(--accent-ink); }
-  .g-tools { grid-column: span 2; }
-  .g-row { display: grid; grid-template-columns: 11rem 1fr; gap: 12px; align-items: baseline; }
-  .g-k { text-transform: uppercase; letter-spacing: 0.06em; }
-  .g-work { grid-column: 1 / -1; }
-  .g-work dd { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
-  @media (max-width: 700px) { .g-work dd { grid-template-columns: 1fr; } }
-  .g-work dd a { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: var(--bw) solid var(--rule); text-decoration: none; }
-  .g-work dd a:hover { color: var(--accent-ink); }
-  .g-st { margin-left: auto; }
-  .g-contact dd { display: flex; flex-wrap: wrap; gap: 8px; align-content: start; }
-  .g-mail { flex-basis: 100%; margin-top: 4px; }
-  @media (max-width: 900px) {
-    .glance-grid { grid-template-columns: 1fr 1fr; }
-    .g-tools, .g-work { grid-column: 1 / -1; }
-  }
-  .g-work dd a .mono:first-child { white-space: nowrap; }
-  @media (max-width: 600px) {
-    .glance .section-head > .label:last-child { display: none; }
-    .glance-grid { grid-template-columns: 1fr; }
-    .g-row { grid-template-columns: 1fr; gap: 2px; }
+    /* the viewer is pinned to the top half and the words scroll under it */
+    :global(.run) .shade { display: block; z-index: 2; bottom: auto; height: 50dvh; background: linear-gradient(var(--ground) 94%, transparent); opacity: 0; }
+    :global(.run) .work { padding-top: 50dvh; }
+    :global(.run) .work article { min-height: 0; padding: var(--s3) var(--side) 24dvh; }
+    :global(.run) .told, :global(.run) .side { grid-column: 1; } :global(.run) .side { position: static; }
+    :global(.run) .cover .btns { order: 1; }
+    :global(.run) .win { width: calc(100% - 16px); height: calc(100dvh - var(--bar) - 170px); }
+    :global(.run) .compare .pin { padding-top: calc(var(--bar) + 16px); }
+    :global(.run) .compare .told { max-width: none; } :global(.run) .compare .told p { font-size: var(--small); }
+    :global(.run) .compare .card { left: 8px; right: 8px; bottom: 16px; width: auto; }
+    .leads span { font: 600 0.75rem/1.1 var(--sans); }
   }
 </style>

@@ -1,0 +1,42 @@
+---
+// Title, description, link preview and search engine tags. Every page frame uses this.
+import { site } from '../lib/data';
+interface Props {
+  title?: string;
+  description?: string;
+  admin?: boolean; // hidden from search engines
+  image?: string; // link preview image (LinkedIn, Slack, iMessage)
+  type?: 'website' | 'article';
+}
+const { title, description = site.description, admin = false, image = '/og.jpg', type = 'website' } = Astro.props;
+const path = Astro.url.pathname;
+const ogImage = new URL(image, Astro.site).href;
+const pageUrl = new URL(path, Astro.site).href;
+// Who this site is about, for search engines
+const person = path === '/' ? JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'Person', name: site.name, url: new URL('/', Astro.site).href, image: ogImage,
+  jobTitle: `${site.role} student`, email: `mailto:${site.email}`, sameAs: site.links.filter((l) => l.href).map((l) => l.href),
+  alumniOf: { '@type': 'CollegeOrUniversity', name: site.school }, knowsAbout: ['Mechanical design', 'SolidWorks', '3D printing', 'Fabrication', 'MATLAB', 'Python'],
+}) : null;
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.role}, ${site.school}`;
+---
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+{admin && <meta name="robots" content="noindex, nofollow" />}
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content={type} />
+<meta property="og:url" content={pageUrl} />
+<meta property="og:site_name" content={site.name} />
+<meta property="og:image" content={ogImage} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
+<meta name="author" content={site.name} />
+<link rel="sitemap" href="/sitemap.xml" />
+{person && <script type="application/ld+json" set:html={person} />}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="canonical" href={new URL(path, Astro.site)} />

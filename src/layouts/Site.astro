@@ -1,0 +1,59 @@
+---
+// The redesigned page frame (DESIGN.md): menu on top, footer at the bottom.
+// Pages move from Base.astro to this one as they are redesigned.
+import '../styles/site.css';
+import Head from '../components/Head.astro';
+import { site } from '../lib/data';
+import { fmtDay } from '../lib/content';
+
+interface Props { title?: string; description?: string; image?: string; type?: 'website' | 'article' }
+const path = Astro.url.pathname;
+const nav = ['Work', 'CAD', 'Notebook', 'Toolbox', 'About'].map((label) => ({ label, href: `/${label.toLowerCase()}/` }));
+const links = site.links.filter((l) => l.href);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head {...Astro.props} />
+    <meta name="theme-color" content="#161514" />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <a class="mark" href="/" aria-label={`${site.name}, home`}>{site.wordmark}</a>
+      <nav aria-label="Main">
+        {nav.map((n) => <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>)}
+        {site.resume && <a class="btn small" href={site.resume}>Resume</a>}
+      </nav>
+      <details class="menu">
+        <summary>Menu</summary>
+        <nav aria-label="Main, phone">
+          {nav.map((n) => <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>)}
+          {site.resume && <a href={site.resume}>Resume</a>}
+        </nav>
+      </details>
+    </header>
+
+    <main id="main"><slot /></main>
+
+    <footer class="foot">
+      <div>
+        <h2>Site</h2>
+        {nav.map((n) => <a href={n.href}>{n.label}</a>)}
+      </div>
+      <div>
+        <h2>Contact</h2>
+        <a href={`mailto:${site.email}`}>Email</a>
+        {links.map((l) => <a href={l.href} rel="me">{l.label}</a>)}
+      </div>
+      <div>
+        <h2>Resume</h2>
+        {site.resume && <a href={site.resume}>Mechanical (PDF)</a>}
+        {site.resumeData && <a href={site.resumeData}>Data (PDF)</a>}
+      </div>
+      <p>{site.name}, {site.school}. Last revised {fmtDay(new Date())}. Motion by <a href="https://animejs.com/">anime.js</a>, whose site inspired this one.</p>
+    </footer>
+    <script>import '../scripts/editmode';</script>
+  </body>
+</html>

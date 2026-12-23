@@ -1,218 +1,99 @@
 ---
 name: Ali Works
-description: A workshop service manual for one engineer's projects.
+description: One engineer's projects as real parts that move.
 colors:
-  steel: "#cbd8df"
-  plate: "#e6edf1"
-  ink: "#0f2230"
-  quiet: "#3d5362"
-  blue: "#0b4da2"
-  blue-pressed: "#083b7e"
-  bay: "#10181f"
-  sky: "#9cc3ea"
-  white: "#ffffff"
+  ground: "#161514"
+  panel: "#211f1e"
+  raised: "#2d2b29"
+  text: "#f6f4f2"
+  soft: "#b3aca6"
+  bone: "#dfdad4"
+  bone-text: "#2b2724"
+  go: "#ffe22a"
+  red: "#ff4b4b"
 typography:
-  cover:
-    fontFamily: "Ali Works Title, sans-serif"
-    fontSize: "clamp(4.4rem, 12vw, 11.5rem)"
-    fontWeight: 400
-    lineHeight: 0.9
-  page:
-    fontFamily: "Ali Works Title, sans-serif"
-    fontSize: "clamp(3.4rem, 7.4vw, 6.75rem)"
-    fontWeight: 400
-    lineHeight: 0.9
-  section:
-    fontFamily: "Ali Works Title, sans-serif"
-    fontSize: "clamp(2.6rem, 4.4vw, 3.75rem)"
-    fontWeight: 400
-    lineHeight: 0.9
-  item:
-    fontFamily: "Ali Works Title, sans-serif"
-    fontSize: "clamp(2rem, 2.8vw, 2.5rem)"
-    fontWeight: 400
-    lineHeight: 0.9
-  lead:
-    fontFamily: "Work Sans, system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 400
-    lineHeight: 1.45
-  body:
-    fontFamily: "Work Sans, system-ui, sans-serif"
-    fontSize: "1.0625rem"
-    fontWeight: 400
-    lineHeight: 1.55
-  small:
-    fontFamily: "Work Sans, system-ui, sans-serif"
-    fontSize: "0.9375rem"
-    fontWeight: 400
-    lineHeight: 1.35
+  cover: { fontFamily: "Ali Works Title, sans-serif", fontSize: "clamp(4.5rem, min(8.6vw, 14.5dvh), 8.5rem)", fontWeight: 400, lineHeight: 0.84 }
+  section: { fontFamily: "Ali Works Title, sans-serif", fontSize: "clamp(3rem, 5vw, 4.75rem)", fontWeight: 400, lineHeight: 0.9 }
+  item: { fontFamily: "Ali Works Title, sans-serif", fontSize: "2rem", fontWeight: 400, lineHeight: 0.9 }
+  lead: { fontFamily: "Work Sans, system-ui, sans-serif", fontSize: "1.25rem", fontWeight: 400, lineHeight: 1.45 }
+  body: { fontFamily: "Work Sans, system-ui, sans-serif", fontSize: "1.0625rem", fontWeight: 400, lineHeight: 1.5 }
+  small: { fontFamily: "Work Sans, system-ui, sans-serif", fontSize: "0.9375rem", fontWeight: 400, lineHeight: 1.35 }
+  code: { fontFamily: "JetBrains Mono, monospace", fontSize: "0.8125rem", fontWeight: 400, lineHeight: 1.4 }
 rounded:
   base: "4px"
-spacing:
-  s1: "8px"
-  s2: "16px"
-  s3: "24px"
-  s4: "48px"
-  s5: "96px"
-components:
-  button-primary:
-    backgroundColor: "{colors.blue}"
-    textColor: "{colors.white}"
-    rounded: "{rounded.base}"
-    padding: "0 24px"
-    height: "48px"
-  button-primary-hover:
-    backgroundColor: "{colors.blue-pressed}"
-  button-plain:
-    textColor: "{colors.ink}"
-    rounded: "{rounded.base}"
-    padding: "0 24px"
-    height: "48px"
-  button-plain-hover:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.white}"
-  tab:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.white}"
-    width: "56px"
-  tab-current:
-    backgroundColor: "{colors.blue}"
-  picture:
-    backgroundColor: "{colors.plate}"
-    rounded: "{rounded.base}"
-  viewer:
-    backgroundColor: "{colors.bay}"
-    textColor: "{colors.plate}"
-    rounded: "{rounded.base}"
-  viewer-button-on:
-    backgroundColor: "{colors.sky}"
-    textColor: "{colors.ink}"
-    height: "44px"
+  card: "8px"
+spacing: { s1: "8px", s2: "16px", s3: "24px", s4: "48px", s5: "96px" }
 ---
 
-<!-- Agreed direction, not built yet. The live site still uses src/styles/global.css. -->
+<!-- Built on the home page (src/styles/site.css, src/layouts/Site.astro, src/scripts/home.ts).
+     The other pages still use src/styles/global.css until their turn. -->
 
 # Design System: Ali Works
 
 ## Overview
 
-**Creative North Star: "The Service Manual"**
+**Creative North Star: "The Running Machine"**
 
-The site reads like a good workshop manual: a part, its name, its size, what went wrong and what fixed it. A recruiter should see real hardware in the first screen and the result of a project within a few seconds. Titles are loud, everything under them is calm.
+He asked for the site to be as close as possible to animejs.com, and for its animations above all (Dec 23 2026). That replaced the steel blue service manual look. What we take is the way it moves and is staged. What fills it is his: his CAD, his joint limits, his build log, his video.
 
-**Key Characteristics:**
-- The model or photo is the picture. There is no decoration around it.
-- One page color, one button color, two fonts.
-- Parts have names and sizes beside them, joined by a thin line.
-- Tables and short rows carry the facts.
+- One 3D stage is pinned behind the page and scrolling runs it like a timeline.
+- Every movement shows something true about a part. The arm turns about the pivots found in its CAD. It goes back together in the order it was modeled.
+- Words stay plain and still long enough to read. A recruiter finds the result of a project without waiting for anything.
 
 ## Colors
 
-Cool workshop blues and greys, so the parts are the warmest thing on the page.
+Warm near black, off white text, one yellow button. `bone` is the light sheet used inside the CAD window and behind the egg holder versions.
 
-### Primary
-- **Blue**: the main button, the current page in the menu, focus rings and selected text.
-
-### Neutral
-- **Steel**: the background of every page.
-- **Plate**: the panel behind a picture.
-- **Ink**: text, strong rules, the menu and the footer.
-- **Quiet**: captions and small notes. Never for a fact a recruiter needs.
-- **Bay**: 3D and interactive viewers only.
-- **Sky**: inside viewers only, for what is switched on and for focus rings on dark.
-
-Thin rules are ink at 25% (`rgb(15 34 48 / .25)`), or plate at 20% inside a viewer, so they fit any background.
-
-### Named Rules
-**The Orange Rule.** Orange is never a site color. It comes only from the parts themselves.
-
-**The Contrast Rule.** Text is at least 4.5 to 1 against what it sits on. Quiet on steel is the lowest pair, at 5.5.
+- **Go** (yellow): the one main button on a screen, focus rings, and the part being talked about.
+- **Red**: the playhead, the ruler marker and the cover ticks. Never for text.
+- **Project colors**: each featured project gets one, in order: `#4d9cff`, `#ffa828`, `#26f2d5`, `#ff7d36`, `#8dff55`, `#a98bff`. It colors that project's title, arc, ticks and wireframe, and nothing else.
+- Thin rules are text at 16%. Text is at least 4.5 to 1 against what it sits on.
 
 ## Typography
 
-**Display Font:** Ali Works Title, which is League Gothic with small capitals in place of lowercase (`src/assets/fonts/ali-works-title.woff2`, made by `tools/title-font/make_font.py`)
-**Body Font:** Work Sans, 400 and 600
+- **Ali Works Title** for titles only: League Gothic with small capitals in place of lowercase (`tools/title-font/make_font.py`). Type titles as normal words, never add uppercase in CSS.
+- **Work Sans** 400 and 600 for everything people read.
+- **JetBrains Mono** for buttons, the menu, part labels and measured values. Not for sentences.
 
-**Character:** A pit board over a plain spec sheet.
-
-### Hierarchy
-- **Cover**: his name on the home page. Once on the whole site. 4rem on phones.
-- **Page**: the title of every other page. Once per page.
-- **Section**: headings within a page.
-- **Item**: project, part and note names in a list.
-- **Lead**: the first paragraph. 1.125rem on phones.
-- **Body**: everything else, at most 70 characters wide.
-- **Small**: sizes, captions and credits. Nothing goes below it.
-
-### Named Rules
-**The Seven Sizes Rule.** Every piece of text uses one of these seven. If something seems to need an eighth, change the layout.
-
-**The Normal Writing Rule.** Type titles as normal words. The font makes the small capitals, so search engines and screen readers get plain text. Never add uppercase in CSS.
-
-**The Numbers Rule.** Numbers in tables are Work Sans with tabular figures, lined up on the right, with the unit in the heading.
+Only the seven sizes above. On phones, part labels and build dates may drop to 0.75rem inside the 3D window.
 
 ## Layout
 
-Content is at most 1320px wide with 40px sides, 20px on phones. Spacing comes from the five steps only: 8, 16, 24, 48 and 96. On phones 48 becomes 32 and 96 becomes 64. The layout changes once, at 760px, where columns stack.
+Sides are 64px, 20px on phones. Spacing uses the five steps only (on phones 48 becomes 32 and 96 becomes 64). The layout changes at 760px. The ring always keeps 20px clear of the columns beside it. On phones the ring is pinned to the top half and the words scroll under it.
 
-The first screen of a project page has to show its title, its result and part of the model. Full height sections use `dvh`.
+## Motion
 
-## Elevation & Depth
+anime.js runs all of it, three.js draws the models. Shared rules first:
 
-Flat. No shadows on panels, buttons or text. Depth comes from the models. Inside a viewer a lighter surface means it sits higher.
+- **Scroll scrubs, and glides.** Scenes are tied to the scroll position and ease after it. Never take over scrolling itself.
+- **Something is always alive.** While a ring is on screen, a wave runs around its ticks and the model sways or works its joints. It all stops when the ring is off screen or the tab is hidden.
+- **Nothing pops.** Models start as lines and fill from the base up. Dots burst from the center while one project hands over to the next. Labels scramble in.
+- **Words are never trapped.** Titles rise letter by letter once, and blocks follow. Jumping down the page shows everything above.
 
-## Shapes
+The scenes on the home page:
 
-Square with a slight corner (4px) on buttons, pictures and viewers. Rules are 2px ink above a project or under a table heading, and thin between rows. A corner inside another corner is the outer radius minus the padding, and never below 0.
+1. **Cover**: the arm draws itself in the ring, then picks something up and puts it down.
+2. **Build**: the arm comes apart in a CAD window, label lines draw, and each part returns along the real build log. A label leaves when its part is back.
+3. **Projects**: one ring, one arc per featured project. The arc fills as you read.
+4. **Versions**: the egg holders at one scale, from lines to finished, as the material bars grow.
+
+**Push**: press or drag the ring and the part swings, then settles on a spring.
+
+With reduced motion, no WebGL, or a model that fails to load, the same page shows pictures in place of the stage and nothing is missing. Keep three on 0.183 while `@google/model-viewer` needs it. anime.js reports an update before its children have moved, so drawing waits for the next frame.
 
 ## Components
 
-### Bench
-The home page opens on his real modeled projects standing on one floor, all in the same scale, each one a link. The name sits under the part with one short result. Pointing at a part lifts it and turns it a little. A project joins the bench when it has a model. If 3D does not load, the names stay as plain links.
+- **Menu**: a bar on top, 72px (60px on phones, with a Menu button).
+- **Button**: 48px tall, 4px corners. One yellow per screen, the rest outlined.
+- **Project**: What, How, Result on the left, the ring in the middle, proof on the right (real video first, then joints or specs). Result starts with **Tested.** or **Not yet tested.** Credit sits under the proof.
+- **Video**: silent, loops, 5 to 15 seconds, under about 2 MB, plays only on screen, always with a Pause button, a still picture and a caption. Crop out faces and remove sound first.
+- **Card**: panel color, 8px corners, no shadow.
+- **Viewers** on project pages keep every function they have now.
 
-### Navigation
-A fixed ink strip on the right edge with five upright tabs. The current page is blue. On phones it is a bar along the bottom, 56px tall.
+## Do and don't
 
-### Buttons
-48px tall. One blue button per screen, everything beside it is outlined. Focus is a 3px blue ring, 3px away, or sky on dark.
-
-### Project row
-Picture on the left, name and three facts on the right: What, How, Result. Result starts with **Tested.** or **Not yet tested.** Credits sit under the facts in small text. A project with no picture gets no empty panel.
-
-### Project facts
-Status, dates, role, tools and context at the top of a project page, before any story.
-
-### Video
-Real footage beats a render, so when a project has a clip it takes the picture slot in the project row. Clips are silent, loop, run 5 to 15 seconds and stay under about 2 MB. They load and play only on screen, always with a Pause button, a still picture for loading and a caption saying what is happening. With reduced motion on they wait for Play. Crop out other people's faces and remove the sound before publishing.
-
-### Problem table
-Problem, What I found, What I did. On phones each row stacks and says Found and Did.
-
-### Part label
-Name in bold, size under it, and a thin ink line ending in a dot on the part. On phones the size is hidden.
-
-### Viewer
-All 3D and interactive viewers share one bay frame: name on the left, buttons on the right, 44px tall. They keep every function they have now.
-
-### Motion
-anime.js runs all motion, with three.js for models. There are three moves:
-- **Take apart**: scrolling pulls a model into its parts and draws the label lines. Once per project page, only for real assemblies, never on the home page.
-- **Push**: pressing a part swings it and it settles.
-- **Wipe**: dragging changes one version into another. Only for real pairs. It is a range input, so arrow keys work.
-
-With reduced motion on, models show already apart with every label, and nothing moves. If WebGL fails, a still picture takes its place. Keep three on 0.183 while `@google/model-viewer` needs it. anime.js reports an update before the parts have moved, so draw on the next animation frame.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** show hardware in the first screen of every project.
 - **Do** keep both credits, CADelics for the arm and Sierra Stamper for the OTV CAD except the index.
-- **Do** check every page at 1440 and 390 wide.
-
-### Don't:
-- **Don't** put small labels above headings, or number sections that are not steps.
-- **Don't** use a monospace font for anything except code.
-- **Don't** use gradients, glows, textures, background grids or cursor effects.
-- **Don't** add a loading screen or change how scrolling feels.
-- **Don't** give one page its own colors, sizes or fonts.
+- **Do** check pages at 1440, 1280, 1024 and 390 wide, with motion on, off, and with the 3D file blocked.
+- **Do** record new motion as video frames before calling it done. Still pictures hide flashes.
+- **Don't** copy anime.js artwork, text or its engine model. Credit it in the footer.
+- **Don't** add small labels above headings, a loading screen, or an effect that says nothing about the part.

@@ -1,26 +1,17 @@
 {
   "lede": "Second year mechanical engineering track student at the University of Maryland, on Terps Racing and Terps Rockets. I print, cut, build, and write down what went wrong. This site is my logbook: every project gets a number, every change gets a revision.",
   "statement": "Mechanical design first, then wherever it leads. *Motorsport*, *aerospace*, *space*, *autonomous vehicles*, and the *data* that tells you whether any of it worked.",
-  "heroImage": "/uploads/hero-arm.png",
-  "heroImageAlt": "Render of the six axis desktop robotic arm I modeled in SolidWorks, with callouts on the gripper jaw, lower arm link and base",
-  "heroArt": true,
   "sections": [
-    {
-      "id": "glance",
-      "title": "At a glance",
-      "label": "For recruiters",
-      "visible": true
-    },
-    {
-      "id": "contents",
-      "title": "Contents",
-      "label": "Index",
-      "visible": false
-    },
     {
       "id": "featured",
       "title": "Selected work",
       "label": "01",
+      "visible": true
+    },
+    {
+      "id": "glance",
+      "title": "At a glance",
+      "label": "For recruiters",
       "visible": true
     },
     {
@@ -35,9 +26,5 @@
       "label": "05",
       "visible": true
     }
-  ],
-  "heroCredit": "",
-  "heroVideoMobile": "",
-  "heroVideoCredit": "",
-  "heroImageMobile": "/uploads/hero-arm-phone.png"
+  ]
 }
