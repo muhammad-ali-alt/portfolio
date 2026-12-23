@@ -116,7 +116,9 @@ both egg holders). Always paint from these, never from `public/models/`.
   (type, color, spacing, components) with him before changing pages; merge to `main` only when he approves the preview.
   Settled Dec 23 2026: service manual direction, titles in League Gothic with small capitals (free stand in for Franchise,
   which has no license for a public repo), Work Sans for the rest, anime.js for motion. The rules are in `DESIGN.md`,
-  written but waiting on his approval. No page has been changed yet.
+  written but waiting on his approval. No page has been changed yet. From sites he loves (ishirgupta.com, daoho.dev, jatin4224.info,
+  teki.gg): home opens on a bench of his real 3D projects as links, and real video in project rows. He wants build timelapses,
+  but there is no timelapse footage yet, only the three OTV clips.
 - Physics 2: induction is on the final; he asked to skip quizzes while studying, offer drills only if he asks.
 
 ## Waiting on him

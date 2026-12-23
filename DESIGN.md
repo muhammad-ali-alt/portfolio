@@ -168,6 +168,9 @@ Square with a slight corner (4px) on buttons, pictures and viewers. Rules are 2p
 
 ## Components
 
+### Bench
+The home page opens on his real modeled projects standing on one floor, all in the same scale, each one a link. The name sits under the part with one short result. Pointing at a part lifts it and turns it a little. A project joins the bench when it has a model. If 3D does not load, the names stay as plain links.
+
 ### Navigation
 A fixed ink strip on the right edge with five upright tabs. The current page is blue. On phones it is a bar along the bottom, 56px tall.
 
@@ -180,6 +183,9 @@ Picture on the left, name and three facts on the right: What, How, Result. Resul
 ### Project facts
 Status, dates, role, tools and context at the top of a project page, before any story.
 
+### Video
+Real footage beats a render, so when a project has a clip it takes the picture slot in the project row. Clips are silent, loop, run 5 to 15 seconds and stay under about 2 MB. They load and play only on screen, always with a Pause button, a still picture for loading and a caption saying what is happening. With reduced motion on they wait for Play. Crop out other people's faces and remove the sound before publishing.
+
 ### Problem table
 Problem, What I found, What I did. On phones each row stacks and says Found and Did.
 
@@ -191,7 +197,7 @@ All 3D and interactive viewers share one bay frame: name on the left, buttons on
 
 ### Motion
 anime.js runs all motion, with three.js for models. There are three moves:
-- **Take apart**: scrolling pulls a model into its parts and draws the label lines. Once per project page, only for real assemblies.
+- **Take apart**: scrolling pulls a model into its parts and draws the label lines. Once per project page, only for real assemblies, never on the home page.
 - **Push**: pressing a part swings it and it settles.
 - **Wipe**: dragging changes one version into another. Only for real pairs. It is a range input, so arrow keys work.
 
