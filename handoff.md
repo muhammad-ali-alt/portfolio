@@ -16,7 +16,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 - Robotic arm page: the arm builds itself part by part (he asked, no scrolling), a click on a part shows its words, then one scroll down sliders move each joint inside the CAD limits.
 - Vehicle page: live since Dec 24 with three runs. He then asked for one animation like the arm page, laid out like his real run, that ends still so you can turn it around.
 - Egg holder page: live since Dec 24. The newest carrier fills by itself with three layers of four eggs and foam on each, a second full one stacks on (24 eggs, the most that fit with foam, he asked), the rod goes through, then a drag turns it around.
-- CAD library: rebuilt in the new look on the session branch, not live until he says yes. Every part sits on its own small blueprint, then falls onto a drawing with its real size and turns with a drag. Check with `node tools/check-cad-page.cjs`.
+- CAD library: live in the new look since Dec 24, he said yes. Every part sits on its own small blueprint, then falls onto a drawing with its real size and turns with a drag. Check with `node tools/check-cad-page.cjs`.
 - About. Tested on the live site at desktop and phone size with no errors on Work and the arm page.
 
 **Not working or not done**
