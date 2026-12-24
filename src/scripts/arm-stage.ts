@@ -13,7 +13,7 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import rig from '../data/model-joints/robotic-arm-assembly.json';
 
-interface Group { link: HTMLAnchorElement; anchor: T.Vector3; line: SVGPathElement; x: number; y: number }
+interface Group { link: HTMLAnchorElement; anchor: T.Vector3; line: SVGPathElement; x: number; y: number; end: { x: number; y: number } }
 interface Part {
   name: string; node: T.Object3D; rest: T.Matrix4; center: T.Vector3; group: number; order: number;
   depth: number; gray: { value: number }; lines: LineMaterial; rim: { value: T.Color }; verts: T.Vector3[]; slot: T.Vector3; tag: number; half: number;
@@ -45,7 +45,7 @@ const TAN = Math.tan((FOV * Math.PI) / 360);
 // Base first: the order the parts line up in when the arm is apart
 const ORDER = ['Base', 'Lower Arm Link', 'Upper Arm Link', 'Shoulder Drive Unit', 'Rotary Yoke Joint', 'Wrist Modul', 'Gripper Actuator', 'grip'];
 // Degrees each joint may move from rest while it hunts the pointer: inside the CAD limits, and never folded into itself
-const PLAY: Record<string, [number, number]> = { base: [-110, 110], elbow: [-60, 36], shoulder: [-26, 85], yoke: [-50, 50], wrist: [-78, 30] };
+const PLAY: Record<string, [number, number]> = { elbow: [-60, 36], shoulder: [-26, 85], yoke: [-28, 28], wrist: [-78, 30] };
 /**
  * The arm hunts the pointer like a crocodile: it lurks with its jaws slowly opening, pulls back, lunges and snaps.
  * A catch ends in a death roll and a chew, a miss in two quick snaps at the air.
@@ -102,7 +102,7 @@ export async function startStage(root: HTMLElement) {
   const INSIDE = 'float inside = step(uScan.x, gl_FragCoord.x) * step(gl_FragCoord.x, uScan.y);';
 
   const groups: Group[] = [...root.querySelectorAll<HTMLAnchorElement>('.st-link')].map((link, i) => ({
-    link, anchor: new T.Vector3(), x: 0, y: 0,
+    link, anchor: new T.Vector3(), x: 0, y: 0, end: { x: -99, y: -99 },
     line: root.querySelectorAll<SVGPathElement>('.st-leads path')[i],
   }));
   const groupOf = (name: string) => groups.findIndex((g) => g.link.dataset.parts!.split('|').includes(name));
@@ -215,7 +215,7 @@ export async function startStage(root: HTMLElement) {
   const hinges = rig.joints.map((j) => ({ ...j, axis: v3(j.axis).normalize(), point: v3(j.point) }));
   const jaws = new Map(rig.jaws.map((j) => [j.node, { axis: v3(j.axis).normalize(), point: v3(j.point), open: j.open }]));
   // heavy joints answer slower than light ones, so the motion runs from the base out to the gripper
-  const swing: Record<string, Spring> = { base: new Spring(0, 6), elbow: new Spring(0, 6.5), shoulder: new Spring(0, 7.5), yoke: new Spring(0, 8.5), wrist: new Spring(0, 9.5), roll: new Spring(0, 8) };
+  const swing: Record<string, Spring> = { base: new Spring(0, 7.5), elbow: new Spring(0, 6.5), shoulder: new Spring(0, 7.5), yoke: new Spring(0, 8.5), wrist: new Spring(0, 9.5), roll: new Spring(0, 8) };
   const angle: Record<string, number> = { base: 0, elbow: 0, shoulder: 0, yoke: 0, wrist: 0, roll: 0 };
   let grip = 0;
   const M = new T.Matrix4(), S = new T.Vector3();
@@ -227,7 +227,7 @@ export async function startStage(root: HTMLElement) {
   const links = () => Array.from({ length: hinges.length + 1 }, () => new T.Matrix4());
   /** out[k] is where everything carried by the first k joints sits. The base itself is out[0]: it never moves. */
   function chain(at: Record<string, number>, to: T.Matrix4[]) {
-    hinges.forEach((h, k) => turn(to[k + 1].copy(to[k]), h.axis, h.point, h.id === 'roll' ? at.roll : clamp(at[h.id] ?? 0, h.min, h.max)));
+    hinges.forEach((h, k) => turn(to[k + 1].copy(to[k]), h.axis, h.point, h.max - h.min >= 360 ? at[h.id] : clamp(at[h.id], h.min, h.max)));
   }
   const now = links(), trial = links();
   /** Where a part sits for the current joint angles, following the pivots measured from the CAD. */
@@ -239,12 +239,26 @@ export async function startStage(root: HTMLElement) {
 
   // ── following the pointer ─────────────────────────────────
   // Each joint in turn swings the gripper a little closer to the goal (cyclic coordinate descent), starting from rest every time.
-  const REACH = 0.15, want: Record<string, number> = { base: 0, elbow: 0, shoulder: 0, yoke: 0, wrist: 0, roll: 0 };
+  const want: Record<string, number> = { base: 0, elbow: 0, shoulder: 0, yoke: 0, wrist: 0, roll: 0 };
   const TIP = parts.filter((p) => p.name.startsWith('grip')).reduce((a, p) => a.add(p.center), new T.Vector3()).divideScalar(2);
   const axis = new T.Vector3(), pivot = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
+  // The arm turns its whole body toward the pointer first, then reaches. Turning goes past the viewer, never behind, so left and right look alike.
+  const wrap = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
+  const heading = (x: number, z: number) => (Math.atan2(x, z) * 180) / Math.PI;
+  const FORWARD = heading(-hinges[1].axis.z, hinges[1].axis.x); // where the arm points at rest: square to its elbow
+  let front = 0; // the turn that would face the viewer
+  /** The base turn that faces `aim`. */
+  function facing(aim: T.Vector3) {
+    cam.getWorldDirection(v);
+    front += wrap(heading(-v.x, -v.z) - FORWARD - front);
+    // a pointer right above the arm has no side, so there the arm leans toward the viewer
+    const x = aim.x - hinges[0].point.x, z = aim.z - hinges[0].point.z, lean = Math.max(0, 0.09 - Math.hypot(x, z)) / Math.hypot(v.x, v.z);
+    return front + wrap(heading(x - v.x * lean, z - v.z * lean) - FORWARD - front);
+  }
   /** Joint angles that bring the gripper to `goal` and point it at `aim`. A bite has to land, anything else is pulled a little toward rest so it looks at ease. */
   function reach(goal: T.Vector3, aim: T.Vector3, bite: boolean) {
     for (const h of hinges) want[h.id] = 0;
+    const face = (want.base = facing(aim));
     for (let round = 0; round < (bite ? 20 : 10); round++) for (const k of [0, 4, 3, 2, 1]) {
       const h = hinges[k];
       chain(want, trial);
@@ -252,7 +266,8 @@ export async function startStage(root: HTMLElement) {
       a.copy(TIP).applyMatrix4(trial[hinges.length]).sub(pivot).projectOnPlane(axis);
       b.copy(k > 2 ? aim : goal).sub(pivot).projectOnPlane(axis);
       const deg = (Math.atan2(axis.dot(c.crossVectors(a, b)), a.dot(b)) * 180) / Math.PI;
-      want[h.id] = clamp(want[h.id] * (bite ? 1 : 0.985) + deg * (bite ? 0.9 : 0.5), ...PLAY[h.id]);
+      const from = k ? 0 : face, [min, max] = PLAY[h.id] ?? [face - 20, face + 20];
+      want[h.id] = clamp(from + (want[h.id] - from) * (bite ? 1 : 0.985) + deg * (bite ? 0.9 : 0.5), min, max);
     }
   }
 
@@ -372,12 +387,15 @@ export async function startStage(root: HTMLElement) {
   }
 
   // ── input ─────────────────────────────────────────────────
-  let dirty = true, over = -1, under = -1, held = -1, dwell = 0, focus = -1, spinTo = 0, leaving = -1, leave = 0;
+  let dirty = true, over = -1, under = -1, held = false, dwell = 0, focus = -1, spinTo = 0, leaving = -1, leave = 0;
   const spin = new Spring(0, 9);
   const mouse = new T.Vector2();
   let prey = false; // is there a pointer to hunt
   const ray = new T.Raycaster();
   const pick = () => {
+    const x = ((mouse.x + 1) / 2) * W, y = ((1 - mouse.y) / 2) * H;
+    const end = groups.findIndex((g) => Math.hypot(g.end.x - x, g.end.y - y) < 14); // where a menu line ends is its part, even with another part in front
+    if (end >= 0) return end;
     ray.setFromCamera(mouse, cam);
     let o = ray.intersectObject(assembly, true)[0]?.object ?? null;
     while (o && o.parent !== assembly) o = o.parent;
@@ -435,7 +453,8 @@ export async function startStage(root: HTMLElement) {
     const missBy = goal.copy(TIP).applyMatrix4(now[hinges.length]).distanceTo(spotted);
     if (mood === 'lurk') {
       if (touch && tries > 0) prey = false; // a tap feeds it once
-      else if (tries < 2 && since > (eye.some((s) => s.busy) ? 1.7 : 0.9)) become('coil');
+      // it only attacks what it faces
+      else if (tries < 2 && Math.abs(swing.base.x - want.base) < 10 && since > (eye.some((s) => s.busy) ? 1.7 : 0.9)) become('coil');
     } else if (mood === 'coil' && since > 0.34) {
       tries++; bitten.x = ((mouse.x + 1) / 2) * W; bitten.y = ((1 - mouse.y) / 2) * H;
       become('strike');
@@ -456,6 +475,7 @@ export async function startStage(root: HTMLElement) {
   // ── one frame ─────────────────────────────────────────────
   let intro = calm ? 1 : 0, last = performance.now(), clock = 0, shown = -1, slow = 0;
   const color = new T.Color(), look = new T.Vector3(), aim = new T.Vector3(), goal = new T.Vector3(), glass = new T.Plane();
+  const JAWS = parts.find((q) => q.name === 'grip-1')!.group;
   const SHOULDER = new T.Vector3(0, 0.15, 0), spotted = TIP.clone(), eye = [new Spring(TIP.x, 12), new Spring(TIP.y, 12), new Spring(TIP.z, 12)], claw = new Spring(0, 12), scroll = new Spring(scrollY - root.offsetTop, 11);
 
   function frame(dt: number) {
@@ -476,7 +496,8 @@ export async function startStage(root: HTMLElement) {
     spin.to(spinTo, dt);
     if (probe) {
       probe = false;
-      const hit = ready() && (mood === 'lurk' || mood === 'coil') ? pick() : -1;
+      let hit = ready() ? pick() : -1;
+      if (hit === JAWS && mood !== 'lurk' && mood !== 'coil') hit = -1; // it is biting the pointer, nobody is pointing at it
       if (hit !== under) { under = hit; dwell = 0; }
       canvas.style.cursor = hit >= 0 ? 'pointer' : ready() ? 'grab' : '';
     }
@@ -486,19 +507,21 @@ export async function startStage(root: HTMLElement) {
     const alive = calm ? 0 : (1 - clamp(open * 6)) * clamp((intro - 0.85) / 0.15);
     const on = focus >= 0 ? focus : over;
     const lit = leaving >= 0 ? leaving : ready() ? on : -1;
-    if (prey && lit < 0 && !drag && alive > 0) {
+    const stay = lit >= 0 || (ready() && under >= 0); // it stops as soon as it is touched, so a part never slides away from the pointer
+    if (prey && !stay && !drag && alive > 0) {
       ray.setFromCamera(mouse, cam);
       glass.setFromNormalAndCoplanarPoint(cam.getWorldDirection(v).negate(), goal.copy(MID).addScaledVector(v, 0.07));
       ray.ray.intersectPlane(glass, spotted);
     }
-    hunt(dt, prey && lit < 0 && !drag && alive > 0.95 && leaving < 0);
+    hunt(dt, prey && !stay && !drag && alive > 0.95);
     const m = MOODS[mood], sharpEyed = mood === 'strike' ? 4 : 1;
     haste += (m.haste - haste) * (1 - Math.exp(-dt * 30));
     aim.set(eye[0].to(spotted.x, dt, sharpEyed), eye[1].to(spotted.y, dt, sharpEyed), eye[2].to(spotted.z, dt, sharpEyed));
-    if (lit >= 0 && held < 0) Object.assign(want, angle); // stop where it is, so the part stays under the pointer
-    held = lit;
-    if (!prey) for (const id in want) want[id] = 0;
-    else if (lit < 0 && !drag) {
+    if (stay && !held) Object.assign(want, angle);
+    held = stay;
+    const home = 360 * Math.round(swing.base.x / 360); // the nearest way back
+    if (!prey) { for (const id in want) want[id] = 0; want.base = home; }
+    else if (!stay && !drag) {
       // the jaws travel on the line from the shoulder to the pointer
       const away = goal.copy(aim).sub(SHOULDER).length(), tug = mood === 'roll' ? 0.012 * (1 - Math.cos(since * 14)) : 0;
       goal.multiplyScalar((clamp(away - m.gap, 0.08, m.far) - tug) / Math.max(away, 1e-4)).add(SHOULDER);
@@ -507,10 +530,11 @@ export async function startStage(root: HTMLElement) {
     }
     // the gripper sways while it lurks, tilts its head before a lunge and spins twice when it has a catch
     const twist = mood === 'coil' ? -65 : Math.sin(clock * 0.9) * 9;
-    for (const id in angle) if (id !== 'roll') angle[id] = swing[id].to(alive * want[id], dt, haste);
+    for (const id in angle) if (id !== 'roll' && id !== 'base') angle[id] = swing[id].to(alive * want[id], dt, haste);
+    angle.base = swing.base.to(mix(home, want.base, alive), dt); // the whole arm hangs on this turn, so it never moves at lunge speed
     angle.roll = swing.roll.to(alive * twist + 360 * (turns + (mood === 'roll' ? 2 * ease(clamp(since / 1.1)) : 0)), dt, Math.max(1.5, haste));
     chain(angle, now);
-    const gripTo = lit >= 0 && lit === parts.find((q) => q.name === 'grip-1')!.group ? 0.75 : alive * gape();
+    const gripTo = lit >= 0 && lit === JAWS ? 0.75 : alive * gape();
     grip = claw.to(gripTo, dt, mood === 'lurk' ? 0.6 : 3.2);
 
     // camera
@@ -572,6 +596,7 @@ export async function startStage(root: HTMLElement) {
     layer.classList.toggle('has-menu', menu > 0.4);
     if (menu > 0) groups.forEach((grp, i) => {
       const s = anchor(grp, right), side = Number(grp.link.dataset.side);
+      grp.end.x = s.x; grp.end.y = s.y;
       grp.line.setAttribute('d', `M${s.x.toFixed(1)} ${s.y.toFixed(1)}L${(grp.x - side * 26).toFixed(1)} ${grp.y.toFixed(1)}H${grp.x.toFixed(1)}`);
       grp.link.classList.toggle('is-on', lit === i);
       grp.link.classList.toggle('is-off', lit >= 0 && lit !== i);
