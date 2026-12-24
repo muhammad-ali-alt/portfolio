@@ -76,7 +76,7 @@ const links = [
   .stage { position: relative; --tour: 420vh; }
   .st-hero { position: absolute; inset: 0 0 auto; height: 100svh; min-height: 600px; z-index: 2; pointer-events: none; display: flex; align-items: center; }
   .st-copy { width: min(46%, 640px); padding-top: var(--bar); pointer-events: auto; }
-  h1 { width: max-content; margin: 0; font-size: var(--t-name); line-height: 0.92; letter-spacing: -0.03em; font-stretch: 125%; font-weight: 850; }
+  h1 { width: max-content; margin: 0; font-size: var(--t-name); line-height: 0.86; letter-spacing: -0.02em; text-transform: uppercase; }
   h1 span { display: block; }
   .st-lede { margin: var(--s3) 0 0; font-size: var(--t-2); line-height: 1.4; max-width: 30ch; text-wrap: pretty; }
   .st-seek { margin: var(--s2) 0 0; font-weight: 700; max-width: 34ch; text-wrap: balance; }
@@ -94,7 +94,7 @@ const links = [
   .st-link {
     position: absolute; left: 0; top: 0; opacity: var(--menu); visibility: hidden;
     display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 12px;
-    background: var(--c); color: var(--on); font: 750 var(--t-1)/1 var(--display); font-stretch: 112%; text-decoration: none;
+    background: var(--c); color: var(--on); font: 800 var(--t-1)/1 var(--display); text-decoration: none;
     transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
   }
   .has-menu .st-link { visibility: visible; }
@@ -139,7 +139,7 @@ const links = [
   .st-title { margin: 0; width: 500px; display: grid; grid-template-columns: 1fr 1.6fr; border: solid var(--chalk); border-width: 2px 0 0 2px; background: var(--night); }
   .st-title div { padding: 8px 14px 9px; } .st-title .wide { grid-column: 1 / -1; }
   .st-title div + div { border-top: 1px solid var(--chalk); } .st-title div:nth-child(3) { border-left: 1px solid var(--chalk); }
-  .st-title dt { color: var(--chalk); font-size: 0.8125rem; } .st-title dd { margin: 0; font-weight: 600; } .st-title .wide:first-child dd { font: 750 var(--t-2)/1.15 var(--display); }
+  .st-title dt { color: var(--chalk); font-size: 0.8125rem; } .st-title dd { margin: 0; font-weight: 600; } .st-title .wide:first-child dd { font: 800 var(--t-2)/1.15 var(--display); }
   @media (max-width: 1100px) { .st-tag { font-size: 0.8125rem; } .st-cap { font-size: var(--t-2); } }
   @media (max-height: 740px) { .st-title div { padding: 4px 14px 5px; } .st-tag i { height: 26px; } .st-cap { font-size: var(--t-2); } }
 
@@ -150,7 +150,7 @@ const links = [
     .stage { --tour: 340vh; }
     .st-hero { align-items: flex-start; }
     .st-copy { width: auto; padding-top: calc(var(--bar) + 12px); }
-    h1 { font-size: clamp(2.1rem, 11.3vw, 5.2rem); }
+    h1 { font-size: clamp(2.6rem, 15vw, 8rem); }
     .st-lede { font-size: var(--t-1); margin-top: var(--s2); max-width: 34ch; }
     .st-seek { margin-top: 10px; }
     .st-cta { margin-top: var(--s2); }

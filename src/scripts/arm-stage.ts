@@ -31,10 +31,10 @@ const window4 = (x: number, a: number, b: number, c: number, d: number) => span(
 class Spring {
   v = 0;
   constructor(public x: number, private speed: number) {}
-  to(goal: number, dt: number) {
-    const d = this.x - goal, k = this.v + this.speed * d, e = Math.exp(-this.speed * dt);
+  to(goal: number, dt: number, haste = 1) {
+    const s = this.speed * haste, d = this.x - goal, k = this.v + s * d, e = Math.exp(-s * dt);
     this.x = goal + (d + k * dt) * e;
-    this.v = (this.v - this.speed * k * dt) * e;
+    this.v = (this.v - s * k * dt) * e;
     return this.x;
   }
   get busy() { return Math.abs(this.v) > 0.02; }
@@ -44,8 +44,22 @@ const FOV = 22;
 const TAN = Math.tan((FOV * Math.PI) / 360);
 // Base first: the order the parts line up in when the arm is apart
 const ORDER = ['Base', 'Lower Arm Link', 'Upper Arm Link', 'Shoulder Drive Unit', 'Rotary Yoke Joint', 'Wrist Modul', 'Gripper Actuator', 'grip'];
-// Degrees each joint may move from rest while it follows the pointer: inside the CAD limits, and never folded into itself
-const PLAY: Record<string, [number, number]> = { base: [-110, 110], elbow: [-40, 32], shoulder: [-26, 55], yoke: [-50, 50], wrist: [-65, 30] };
+// Degrees each joint may move from rest while it hunts the pointer: inside the CAD limits, and never folded into itself
+const PLAY: Record<string, [number, number]> = { base: [-110, 110], elbow: [-60, 36], shoulder: [-26, 85], yoke: [-50, 50], wrist: [-78, 30] };
+/**
+ * The arm hunts the pointer like a crocodile: it lurks with its jaws slowly opening, pulls back, lunges and snaps.
+ * A catch ends in a death roll and a chew, a miss in two quick snaps at the air.
+ * gap: how far the jaws stay from the pointer, far: how far the arm stretches (both in meters), haste: how fast the joints answer.
+ */
+const MOODS = {
+  lurk: { gap: 0.07, far: 0.17, haste: 0.8 },
+  coil: { gap: 0.125, far: 0.14, haste: 1.5 },
+  strike: { gap: 0, far: 0.28, haste: 4.5 },
+  roll: { gap: 0, far: 0.28, haste: 2.5 },
+  chew: { gap: 0.08, far: 0.17, haste: 0.9 },
+  miss: { gap: 0.03, far: 0.23, haste: 1.6 },
+};
+const SHUT = -0.64; // the jaws rest half open, this closes them until the teeth meet
 // Every finish in the CAD becomes a shade of the one arm color: how far it moves from the gradient, and toward the dark or the light end
 const FINISH: Record<string, [number, number]> = { orange: [0, 0], red: [0, 0], slate: [0.72, 0], deep: [0.9, 0], cyan: [0.85, 1], steel: [0.45, 1], brass: [0.5, 1] };
 
@@ -213,7 +227,7 @@ export async function startStage(root: HTMLElement) {
   const links = () => Array.from({ length: hinges.length + 1 }, () => new T.Matrix4());
   /** out[k] is where everything carried by the first k joints sits. The base itself is out[0]: it never moves. */
   function chain(at: Record<string, number>, to: T.Matrix4[]) {
-    hinges.forEach((h, k) => turn(to[k + 1].copy(to[k]), h.axis, h.point, clamp(at[h.id] ?? 0, h.min, h.max)));
+    hinges.forEach((h, k) => turn(to[k + 1].copy(to[k]), h.axis, h.point, h.id === 'roll' ? at.roll : clamp(at[h.id] ?? 0, h.min, h.max)));
   }
   const now = links(), trial = links();
   /** Where a part sits for the current joint angles, following the pivots measured from the CAD. */
@@ -228,18 +242,17 @@ export async function startStage(root: HTMLElement) {
   const REACH = 0.15, want: Record<string, number> = { base: 0, elbow: 0, shoulder: 0, yoke: 0, wrist: 0, roll: 0 };
   const TIP = parts.filter((p) => p.name.startsWith('grip')).reduce((a, p) => a.add(p.center), new T.Vector3()).divideScalar(2);
   const axis = new T.Vector3(), pivot = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
-  /** Joint angles that bring the gripper to `goal` and point it at `aim`. */
-  function reach(goal: T.Vector3, aim: T.Vector3) {
+  /** Joint angles that bring the gripper to `goal` and point it at `aim`. A bite has to land, anything else is pulled a little toward rest so it looks at ease. */
+  function reach(goal: T.Vector3, aim: T.Vector3, bite: boolean) {
     for (const h of hinges) want[h.id] = 0;
-    for (let round = 0; round < 10; round++) for (const k of [0, 4, 3, 2, 1]) {
+    for (let round = 0; round < (bite ? 20 : 10); round++) for (const k of [0, 4, 3, 2, 1]) {
       const h = hinges[k];
       chain(want, trial);
       axis.copy(h.axis).transformDirection(trial[k]); pivot.copy(h.point).applyMatrix4(trial[k]);
       a.copy(TIP).applyMatrix4(trial[hinges.length]).sub(pivot).projectOnPlane(axis);
       b.copy(k > 2 ? aim : goal).sub(pivot).projectOnPlane(axis);
       const deg = (Math.atan2(axis.dot(c.crossVectors(a, b)), a.dot(b)) * 180) / Math.PI;
-      // the small pull back to rest keeps the pose relaxed and the path smooth
-      want[h.id] = clamp(want[h.id] * 0.985 + deg * 0.5, ...PLAY[h.id]);
+      want[h.id] = clamp(want[h.id] * (bite ? 1 : 0.985) + deg * (bite ? 0.9 : 0.5), ...PLAY[h.id]);
     }
   }
 
@@ -359,10 +372,10 @@ export async function startStage(root: HTMLElement) {
   }
 
   // ── input ─────────────────────────────────────────────────
-  let dirty = true, over = -1, focus = -1, spinTo = 0, leaving = -1, leave = 0;
+  let dirty = true, over = -1, under = -1, held = -1, dwell = 0, focus = -1, spinTo = 0, leaving = -1, leave = 0;
   const spin = new Spring(0, 9);
   const mouse = new T.Vector2();
-  let moved = false; // no pointer yet: the arm rests
+  let prey = false; // is there a pointer to hunt
   const ray = new T.Raycaster();
   const pick = () => {
     ray.setFromCamera(mouse, cam);
@@ -373,16 +386,18 @@ export async function startStage(root: HTMLElement) {
   let drag: { x: number; spin: number; far: boolean } | null = null;
   const ready = () => scrollY - top < heroH * 0.5 && intro >= 1 && leaving < 0;
   // events only note where the pointer is, the next frame does the work once
-  let probe = false;
+  let probe = false, touch = false;
   const note = (e: PointerEvent) => {
-    mouse.set((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2); moved = true; dirty = true;
+    mouse.set((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2); dirty = true; prey = true; touch = e.pointerType !== 'mouse';
+    if (Math.hypot(e.clientX - bitten.x, e.clientY - bitten.y) > 30) tries = 0;
     probe = e.pointerType === 'mouse' && e.target === canvas;
-    if (!probe) over = -1;
+    if (!probe) under = -1;
     if (drag) {
       if (Math.abs(e.clientX - drag.x) > 5) drag.far = true;
       spinTo = drag.spin + (e.clientX - drag.x) * 0.45;
     }
   };
+  document.documentElement.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { prey = false; dirty = true; } });
   // on the whole window, so the arm also follows over the headline and the top bar
   addEventListener('pointermove', note);
   addEventListener('pointerdown', note);
@@ -392,7 +407,7 @@ export async function startStage(root: HTMLElement) {
     drag = null;
   });
   canvas.addEventListener('pointercancel', () => { drag = null; });
-  layer.addEventListener('pointerleave', () => { over = -1; dirty = true; });
+  layer.addEventListener('pointerleave', () => { under = -1; dirty = true; });
   groups.forEach((g, i) => {
     g.link.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { focus = i; dirty = true; } });
     g.link.addEventListener('pointerleave', () => { focus = -1; dirty = true; });
@@ -405,12 +420,43 @@ export async function startStage(root: HTMLElement) {
       setTimeout(() => { location.href = g.link.href; }, 620);
     });
   });
-  addEventListener('pageshow', (e) => { if (e.persisted) { leaving = -1; leave = 0; focus = -1; over = -1; root.style.removeProperty('--leave'); dirty = true; } });
+  addEventListener('pageshow', (e) => { if (e.persisted) { leaving = -1; leave = 0; focus = -1; under = -1; root.style.removeProperty('--leave'); dirty = true; } });
+
+  // ── the hunt ──────────────────────────────────────────────
+  let mood: keyof typeof MOODS = 'lurk', since = 0, haste = 1, turns = 0;
+  let tries = 0; // two bites at a pointer that sits still, then it lies in wait, so it never nags someone who is reading
+  const bitten = { x: 0, y: 0 };
+  const become = (m: typeof mood) => { mood = m; since = 0; };
+  /** Moves the hunt along. `free` is false while a visitor points at a part, drags, or scrolls. */
+  function hunt(dt: number, free: boolean) {
+    since += dt;
+    if (mood === 'roll') { if (since > 1.15) { turns += 2; become('chew'); } return; } // a roll always finishes, so the gripper never jumps
+    if (!free) { if (mood !== 'lurk') become('lurk'); since = Math.min(since, 0.4); return; }
+    const missBy = goal.copy(TIP).applyMatrix4(now[hinges.length]).distanceTo(spotted);
+    if (mood === 'lurk') {
+      if (touch && tries > 0) prey = false; // a tap feeds it once
+      else if (tries < 2 && since > (eye.some((s) => s.busy) ? 1.7 : 0.9)) become('coil');
+    } else if (mood === 'coil' && since > 0.34) {
+      tries++; bitten.x = ((mouse.x + 1) / 2) * W; bitten.y = ((1 - mouse.y) / 2) * H;
+      become('strike');
+    } else if (mood === 'strike' && (missBy < 0.012 || since > 0.3)) become(missBy < 0.035 ? 'roll' : 'miss');
+    else if (mood === 'chew' && since > 0.9) become('lurk');
+    else if (mood === 'miss' && since > 0.6) become('lurk');
+  }
+  /** How far the jaws are open: 1 is wide, SHUT is closed. */
+  function gape() {
+    if (mood === 'lurk') return prey && tries < 2 ? 0.1 + 0.6 * ease(clamp(since / 1.2)) : 0.12 * (1 + Math.sin(clock * 1.3));
+    if (mood === 'coil') return 1;
+    if (mood === 'strike') return since > 0.13 ? SHUT : 1;
+    if (mood === 'chew') return mix(SHUT, 0.15, Math.abs(Math.sin(since * 10)) * clamp(since * 3));
+    if (mood === 'miss') return since % 0.3 < 0.13 ? 0.6 : SHUT;
+    return SHUT;
+  }
 
   // ── one frame ─────────────────────────────────────────────
   let intro = calm ? 1 : 0, last = performance.now(), clock = 0, shown = -1, slow = 0;
   const color = new T.Color(), look = new T.Vector3(), aim = new T.Vector3(), goal = new T.Vector3(), glass = new T.Plane();
-  const spotted = TIP.clone(), eye = [new Spring(TIP.x, 12), new Spring(TIP.y, 12), new Spring(TIP.z, 12)], claw = new Spring(0, 12), scroll = new Spring(scrollY - root.offsetTop, 11);
+  const SHOULDER = new T.Vector3(0, 0.15, 0), spotted = TIP.clone(), eye = [new Spring(TIP.x, 12), new Spring(TIP.y, 12), new Spring(TIP.z, 12)], claw = new Spring(0, 12), scroll = new Spring(scrollY - root.offsetTop, 11);
 
   function frame(dt: number) {
     if (stale) { stale = false; resize(); }
@@ -428,27 +474,44 @@ export async function startStage(root: HTMLElement) {
 
     // the gripper reaches for the pointer. It holds still while you point at a part or a label, so nothing moves away from a click.
     spin.to(spinTo, dt);
-    if (probe) { probe = false; over = ready() ? pick() : -1; canvas.style.cursor = over >= 0 ? 'pointer' : ready() ? 'grab' : ''; }
+    if (probe) {
+      probe = false;
+      const hit = ready() && (mood === 'lurk' || mood === 'coil') ? pick() : -1;
+      if (hit !== under) { under = hit; dwell = 0; }
+      canvas.style.cursor = hit >= 0 ? 'pointer' : ready() ? 'grab' : '';
+    }
+    // a part lights up once the pointer rests on it, so sweeping across the arm does not make it flash
+    dwell += dt;
+    if (calm || under < 0 || over >= 0 || dwell > 0.15) over = under;
     const alive = calm ? 0 : (1 - clamp(open * 6)) * clamp((intro - 0.85) / 0.15);
     const on = focus >= 0 ? focus : over;
     const lit = leaving >= 0 ? leaving : ready() ? on : -1;
-    if (moved && lit < 0 && !drag && alive > 0) {
+    if (prey && lit < 0 && !drag && alive > 0) {
       ray.setFromCamera(mouse, cam);
       glass.setFromNormalAndCoplanarPoint(cam.getWorldDirection(v).negate(), goal.copy(MID).addScaledVector(v, 0.07));
       ray.ray.intersectPlane(glass, spotted);
     }
-    if (moved && alive > 0) {
-      aim.set(eye[0].to(spotted.x, dt), eye[1].to(spotted.y, dt), eye[2].to(spotted.z, dt));
-      const far = goal.copy(aim).sub(TIP).length(); // stops short of the pointer and never stretches out of the picture
-      goal.multiplyScalar((REACH * Math.tanh(Math.max(0, far - 0.03) / REACH)) / Math.max(far, 1e-4)).add(TIP);
+    hunt(dt, prey && lit < 0 && !drag && alive > 0.95 && leaving < 0);
+    const m = MOODS[mood], sharpEyed = mood === 'strike' ? 4 : 1;
+    haste += (m.haste - haste) * (1 - Math.exp(-dt * 30));
+    aim.set(eye[0].to(spotted.x, dt, sharpEyed), eye[1].to(spotted.y, dt, sharpEyed), eye[2].to(spotted.z, dt, sharpEyed));
+    if (lit >= 0 && held < 0) Object.assign(want, angle); // stop where it is, so the part stays under the pointer
+    held = lit;
+    if (!prey) for (const id in want) want[id] = 0;
+    else if (lit < 0 && !drag) {
+      // the jaws travel on the line from the shoulder to the pointer
+      const away = goal.copy(aim).sub(SHOULDER).length(), tug = mood === 'roll' ? 0.012 * (1 - Math.cos(since * 14)) : 0;
+      goal.multiplyScalar((clamp(away - m.gap, 0.08, m.far) - tug) / Math.max(away, 1e-4)).add(SHOULDER);
       goal.y = Math.max(0.07, goal.y);
-      reach(goal, aim);
+      reach(goal, aim, mood === 'strike' || mood === 'roll');
     }
-    want.roll = Math.sin(clock * 0.55) * 5;
-    for (const id in angle) angle[id] = swing[id].to(alive * want[id], dt);
+    // the gripper sways while it lurks, tilts its head before a lunge and spins twice when it has a catch
+    const twist = mood === 'coil' ? -65 : Math.sin(clock * 0.9) * 9;
+    for (const id in angle) if (id !== 'roll') angle[id] = swing[id].to(alive * want[id], dt, haste);
+    angle.roll = swing.roll.to(alive * twist + 360 * (turns + (mood === 'roll' ? 2 * ease(clamp(since / 1.1)) : 0)), dt, Math.max(1.5, haste));
     chain(angle, now);
-    const gripTo = lit >= 0 && lit === parts.find((q) => q.name === 'grip-1')!.group ? 0.75 : 0.12 * alive * (1 + Math.sin(clock * 1.3));
-    grip = claw.to(gripTo, dt);
+    const gripTo = lit >= 0 && lit === parts.find((q) => q.name === 'grip-1')!.group ? 0.75 : alive * gape();
+    grip = claw.to(gripTo, dt, mood === 'lurk' ? 0.6 : 3.2);
 
     // camera
     const start = out(clamp(intro / 0.8));
