@@ -68,6 +68,7 @@ const projects = defineCollection({
       materials: z.array(z.string()).default([]),
       collaborators: z.array(z.string()).default([]),
       specs: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
+      takeaway: z.string().optional(), // what the numbers say and what I would change because of it
       numbers: z.array(z.object({ value: z.string(), label: z.string() })).max(3).default([]), // up to three big real numbers on the home page
       sections: z
         .array(z.object({ kind: z.enum(SECTION_KINDS).default('Custom'), title: z.string(), body: z.string().default(''), image: z.string().optional(), caption: z.string().optional() }))
@@ -95,7 +96,7 @@ const projects = defineCollection({
       models: z
         .array(z.object({ src: z.string(), label: z.string(), note: z.string().optional(), orbit: z.string().optional(), orientation: z.string().optional(), image: img(image).optional(),
           // for the assembly explorer: the part's node name in the assembly file (without the -1 suffix), what it does, how much material
-          node: z.string().optional(), role: z.string().optional(), design: z.string().optional(), volume: z.string().optional(), material: z.string().optional() }))
+          node: z.string().optional(), role: z.string().optional(), step: z.string().optional(), design: z.string().optional(), volume: z.string().optional(), material: z.string().optional() }))
         .default([]),
       modelOrientation: z.string().optional(), // e.g. "-90deg 0deg 0deg" if it exported on its side
       modelOrbit: z.string().optional(), // starting camera, e.g. "35deg 65deg 100%"

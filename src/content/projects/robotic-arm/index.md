@@ -11,6 +11,7 @@ numbers:
   - { value: "8", label: "parts modeled" }
   - { value: "6", label: "axes" }
   - { value: "206°", label: "of wrist tilt" }
+takeaway: "The lower arm link carries the weight of everything above it, so it is the biggest part. If I built it again, I would cut material out of it first."
 date: 2026-11-01
 status: In progress
 context: Personal
@@ -24,16 +25,16 @@ model: /models/robotic-arm-assembly.glb
 modelOrbit: 90deg 80deg 105%
 modelPoster: ./assembly.png
 models:
-  - { src: /models/grip.glb, node: grip, role: "One of the gripper's jaws, the part that touches the object.", volume: 2.9 cm³, label: Gripper Jaw, image: ./cover.png, note: 49.0 × 14.0 × 8.5 mm, orbit: 35deg 65deg 100% }
-  - { src: /models/gripper-actuator.glb, node: Gripper Actuator, role: "Drives the gripper jaws.", volume: 16.5 cm³, label: Gripper Actuator, image: ./actuator.png, note: 31.0 × 30.9 × 35.0 mm, orbit: 35deg 65deg 115% }
-  - { src: /models/wrist-module.glb, node: Wrist Modul, role: "The wrist joint between the arm and the gripper.", volume: 32.5 cm³, label: Wrist Module, image: ./wrist.png, note: 55.0 × 31.0 × 31.0 mm, orbit: 35deg 65deg 100% }
-  - { src: /models/rotary-yoke-joint.glb, node: Rotary Yoke Joint, role: "A rotary joint in the arm.", volume: 15.7 cm³, label: Rotary Yoke Joint, image: ./yoke.png, note: 68.0 × 40.0 × 44.0 mm, orbit: 35deg 65deg 105% }
-  - { src: /models/shoulder-drive-unit.glb, node: Shoulder Drive Unit, role: "Drives the shoulder joint.", volume: 38.6 cm³, label: Shoulder Drive Unit, image: ./shoulder.png, note: 32.5 × 30.0 × 75.0 mm, orbit: 35deg 65deg 105% }
-  - { src: /models/upper-arm-link.glb, node: Upper Arm Link, role: "The structural link of the upper arm.", volume: 82.0 cm³, label: Upper Arm Link, image: ./upper-arm.png, note: 115.0 × 125.0 × 35.0 mm, orbit: 35deg 65deg 105% }
-  - { src: /models/lower-arm-link.glb, node: Lower Arm Link, role: "The structural link of the lower arm.", volume: 198.6 cm³, label: Lower Arm Link, image: ./lower-arm.png, note: 157.5 × 142.5 × 70.0 mm, orbit: 35deg 65deg 105% }
-  - { src: /models/base.glb, node: Base, role: "Holds the arm upright and carries the first rotating joint.", volume: 190.7 cm³, label: Base, image: ./base.png, note: 140.0 × 41.0 × 140.0 mm, orbit: 35deg 65deg 105% }
+  - { src: /models/grip.glb, node: grip, step: "The teeth put the same grip force on a smaller area, so they dig in.", role: "One of the gripper's jaws, the part that touches the object.", volume: 2.9 cm³, label: Gripper Jaw, image: ./cover.png, note: 49.0 × 14.0 × 8.5 mm, orbit: 35deg 65deg 100% }
+  - { src: /models/gripper-actuator.glb, node: Gripper Actuator, step: "Holds both jaws at their pivot holes and turns them into place.", role: "Drives the gripper jaws.", volume: 16.5 cm³, label: Gripper Actuator, image: ./actuator.png, note: 31.0 × 30.9 × 35.0 mm, orbit: 35deg 65deg 115% }
+  - { src: /models/wrist-module.glb, node: Wrist Modul, step: "Tilts the gripper up and down through 206 degrees.", role: "The wrist joint between the arm and the gripper.", volume: 32.5 cm³, label: Wrist Module, image: ./wrist.png, note: 55.0 × 31.0 × 31.0 mm, orbit: 35deg 65deg 100% }
+  - { src: /models/rotary-yoke-joint.glb, node: Rotary Yoke Joint, step: "Holds the wrist between its two arms, so it can pivot on a pin.", role: "A rotary joint in the arm.", volume: 15.7 cm³, label: Rotary Yoke Joint, image: ./yoke.png, note: 68.0 × 40.0 × 44.0 mm, orbit: 35deg 65deg 105% }
+  - { src: /models/shoulder-drive-unit.glb, node: Shoulder Drive Unit, step: "Connects the upper arm link to the yoke.", role: "Drives the shoulder joint.", volume: 38.6 cm³, label: Shoulder Drive Unit, image: ./shoulder.png, note: 32.5 × 30.0 × 75.0 mm, orbit: 35deg 65deg 105% }
+  - { src: /models/upper-arm-link.glb, node: Upper Arm Link, step: "The scalloped edges cut weight. The thick side walls keep it stiff.", role: "The structural link of the upper arm.", volume: 82.0 cm³, label: Upper Arm Link, image: ./upper-arm.png, note: 115.0 × 125.0 × 35.0 mm, orbit: 35deg 65deg 105% }
+  - { src: /models/lower-arm-link.glb, node: Lower Arm Link, step: "The biggest part. It carries the weight of everything above it.", role: "The structural link of the lower arm.", volume: 198.6 cm³, label: Lower Arm Link, image: ./lower-arm.png, note: 157.5 × 142.5 × 70.0 mm, orbit: 35deg 65deg 105% }
+  - { src: /models/base.glb, node: Base, step: "Four feet spread the load so the arm does not tip.", role: "Holds the arm upright and carries the first rotating joint.", volume: 190.7 cm³, label: Base, image: ./base.png, note: 140.0 × 41.0 × 140.0 mm, orbit: 35deg 65deg 105% }
 coverAlt: The full six axis robotic arm assembly in SolidWorks, side view
-overview: A six axis desktop robotic arm, modeled part by part in SolidWorks by following the CADelics tutorial series, then assembled and documented. Eight parts, nine components (the gripper jaw is used twice), about 287 mm tall and about 578 cm³ of material.
+overview: A six axis desktop robotic arm, modeled part by part in SolidWorks by following the CADelics tutorial series, then assembled and documented. Eight parts, nine components (the gripper jaw is used twice), about 287 mm tall and about 580 cm³ of material.
 learned:
   - "Serrated teeth don't add friction. Friction force is F = μN, and contact area isn't in it. They raise pressure, the same force on a smaller area, so the teeth dig in and lock the object in place. Full worked example in the [notebook](/notebook/2026-11-23-teeth-pressure/)."
 role: Modeled all eight parts and put them together into the full assembly in SolidWorks, following the CADelics 6 axis robotic arm series.
@@ -93,7 +94,7 @@ I found each joint's pivot from where the parts touch in the CAD. The wrist turn
 
 ## Parts
 
-All eight parts, in the order they were modeled. Together they use about 578 cm³ of material. Sizes and material volumes are measured from the STL exports. Pick any of them in the 3D assembly above to inspect it or view it on its own.
+All eight parts, in the order they were modeled. With both jaws, they use about 580 cm³ of material. Sizes and material volumes are measured from the STL exports. Pick any of them in the 3D assembly above to inspect it or view it on its own.
 
 | # | Part | Envelope (mm) | Material | Status |
 |---|---|---|---|---|

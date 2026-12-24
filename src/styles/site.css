@@ -28,6 +28,7 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 16px); -we
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 var(--t-1)/1.55 var(--body); -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { font-family: var(--display); font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
 h1, h2 { font-size: var(--t-4); line-height: 1; margin: 0; }
+h2 { line-height: 1.06; }
 h3 { font-size: var(--t-3); line-height: 1.05; margin: 0; }
 img, video, canvas, svg { max-width: 100%; }
 a { color: inherit; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
@@ -80,4 +81,14 @@ a:hover { text-decoration-thickness: 2px; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* the moving figures (IsoFigure.astro) are drawn on the same blueprint as the arm */
+.isx.isx {
+  --f-mono: var(--body); --f-text: var(--body); --graphite: var(--ink-2); --radius: var(--r); --anatomy-mono: var(--body);
+  --anatomy-card: var(--night); --anatomy-page: var(--night); --anatomy-paper: var(--night); --anatomy-halo: #06204a;
+  --anatomy-top: #2a62ab; --anatomy-face: #235799; --anatomy-shade-3: #1f5091; --anatomy-shade-2: #1b4986; --anatomy-shade-1: #17427a; --anatomy-shade-0: #133a6d;
+  --anatomy-lit: #ffffff; --anatomy-lit-top: #fd8546; --anatomy-lit-shade: #a04303;
+  --anatomy-hi: var(--chalk); --anatomy-mid: #a9c4ea; --anatomy-lo: #7fa3d6; --anatomy-faint: #3a6cae;
+  --anatomy-strong: #ffffff; --anatomy-text: var(--chalk); --anatomy-muted: #a9c4ea;
 }

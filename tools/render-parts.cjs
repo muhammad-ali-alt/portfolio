@@ -1,28 +1,60 @@
-// Renders transparent PNG pictures of the arm models, for cards and part panels.
+// Pictures of the robotic arm and its parts for the site, drawn by the same code as the 3D scenes (src/scripts/arm-model.ts),
+// so the pictures and the live arm always match.
 // 1. npm run build
-// 2. copy node_modules/@google/model-viewer/dist/model-viewer.min.js to dist/__mv.js
-//    and tools/render-page.html to dist/__render.html
-// 3. serve dist on port 4321 (python3 -m http.server 4321 from dist)
-// 4. node tools/render-parts.cjs [outDir]   then crop and copy (see CLAUDE.md)
+// 2. serve dist on port 4321 (python3 -m http.server 4321 --directory dist)
+// 3. node tools/render-parts.cjs [outDir]   writes transparent PNGs, already cropped, into src/content/projects/robotic-arm/
 const { chromium } = require('playwright');
-const out = process.argv[2] || 'tools/out/renders/';
-require('fs').mkdirSync(out, { recursive: true });
+const fs = require('fs'), path = require('path');
+const out = process.argv[2] || 'src/content/projects/robotic-arm';
+// file name, part in the assembly (none = the whole arm), camera angle around, camera angle down
 const JOBS = [
-  ['assembly', 'robotic-arm-assembly', '55deg 75deg 105%'],
-  ['grip', 'grip', '35deg 65deg 100%'], ['grip-iso', 'grip', '130deg 55deg 100%'],
-  ['actuator', 'gripper-actuator', '35deg 65deg 115%'], ['wrist', 'wrist-module', '35deg 65deg 100%'],
-  ['yoke', 'rotary-yoke-joint', '35deg 65deg 105%'], ['shoulder', 'shoulder-drive-unit', '35deg 65deg 105%'],
-  ['upper-arm', 'upper-arm-link', '35deg 65deg 105%'], ['lower-arm', 'lower-arm-link', '35deg 65deg 105%'], ['base', 'base', '35deg 65deg 105%'],
+  ['assembly', '', 62, 74], ['cover', 'grip-1', 35, 62], ['grip-iso', 'grip-1', 130, 55], ['actuator', 'Gripper Actuator', 35, 65], ['wrist', 'Wrist Modul', 35, 65],
+  ['yoke', 'Rotary Yoke Joint', 35, 65], ['shoulder', 'Shoulder Drive Unit', 35, 65], ['upper-arm', 'Upper Arm Link', 35, 65], ['lower-arm', 'Lower Arm Link', 35, 65], ['base', 'Base', 35, 65],
 ];
+const ENTRY = `
+import * as T from 'three';
+import { loadArm } from ${JSON.stringify(path.resolve('src/scripts/arm-model.ts'))};
+const SIZE = 2000, canvas = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE });
+canvas.dataset.src = '/models/robotic-arm-assembly.glb';
+window.arm = loadArm(canvas, document.documentElement).then((a) => {
+  a.scan.value.set(-9, -9); a.fill.value = a.ink.value = 99; a.renderer.setSize(SIZE, SIZE, false);
+  const cam = new T.PerspectiveCamera(18, 1, 0.01, 20);
+  return (part, az, pol) => {
+    // the whole arm stands as built, a part alone is turned the way it was modeled
+    const points = a.parts.filter((q) => !part || (q.name === part || q.name === part + '-1')).flatMap((q) => {
+      q.node.matrix.copy(q.rest);
+      if (part) q.node.matrix.makeTranslation(0, 0, 0);
+      const inv = part ? q.rest.clone().invert() : new T.Matrix4();
+      return q.verts.map((v) => v.clone().applyMatrix4(inv));
+    });
+    a.parts.forEach((q) => { q.node.visible = !part || q.name === part || q.name === part + '-1'; q.lines.color.copy(a.INK); q.lines.opacity = 0.7; q.lines.linewidth = 3; q.rim.value.copy(a.INK).convertLinearToSRGB(); });
+    a.assembly.updateMatrixWorld(true);
+    const ball = new T.Box3().setFromPoints(points).getBoundingSphere(new T.Sphere()), r = Math.PI / 180;
+    const dir = new T.Vector3(Math.sin(pol * r) * Math.sin(az * r), Math.cos(pol * r), Math.sin(pol * r) * Math.cos(az * r));
+    cam.position.copy(ball.center).addScaledVector(dir, (ball.radius * 1.04) / Math.sin(9 * r)); cam.lookAt(ball.center);
+    a.sun.position.copy(ball.center).add(new T.Vector3(-0.35, 1, 0.25).applyAxisAngle(new T.Vector3(0, 1, 0), az * r)); a.sun.target.position.copy(ball.center);
+    a.px.value.set(6 / SIZE, 6 / SIZE);
+    a.renderer.render(a.scene, cam);
+    const flat = new OffscreenCanvas(SIZE, SIZE).getContext('2d'); flat.drawImage(canvas, 0, 0);
+    const px = flat.getImageData(0, 0, SIZE, SIZE).data; let x0 = SIZE, y0 = SIZE, x1 = 0, y1 = 0;
+    for (let i = 3; i < px.length; i += 4) if (px[i] > 8) { const n = i >> 2, x = n % SIZE, y = (n / SIZE) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const m = Math.round(Math.max(x1 - x0, y1 - y0) * 0.04), cut = Object.assign(document.createElement('canvas'), { width: x1 - x0 + 2 * m, height: y1 - y0 + 2 * m });
+    cut.getContext('2d').drawImage(canvas, m - x0, m - y0);
+    return cut.toDataURL('image/png');
+  };
+});`;
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader'] });
-  const p = await b.newPage({ viewport: { width: 1400, height: 1400 }, deviceScaleFactor: 2 });
-  await p.goto('http://localhost:4321/__render.html');
-  for (const [name, model, orbit] of JOBS) {
-    await p.evaluate(([m, o]) => new Promise((res) => { const mv = document.getElementById('m'); mv.addEventListener('load', () => { mv.cameraOrbit = o; mv.cameraTarget = 'auto auto auto'; mv.jumpCameraToGoal(); res(); }, { once: true }); mv.src = `/models/${m}.glb?${Date.now()}`; }), [model, orbit]);
-    await p.waitForTimeout(2500);
-    await p.screenshot({ path: out + name + '.png', omitBackground: true });
+  const { build } = await import('rolldown');
+  const id = 'arm-pictures', { output } = await build({ input: id, write: false, logLevel: 'silent', output: { format: 'iife', codeSplitting: false },
+    plugins: [{ name: id, resolveId: (s) => (s === id ? path.resolve(id + '.js') : null), load: (s) => (s === path.resolve(id + '.js') ? ENTRY : null) }] });
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await b.newPage();
+  await p.goto('http://localhost:4321/about/');
+  await p.addScriptTag({ content: output[0].code });
+  for (const [name, ...job] of JOBS) {
+    const url = await p.evaluate(async (j) => (await window.arm)(...j), job);
+    fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
     console.log(name);
   }
   await b.close();
-})();
+})().catch((e) => { console.error(e); process.exit(1); });
