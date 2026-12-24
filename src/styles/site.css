@@ -68,7 +68,7 @@ a:hover { text-decoration-thickness: 2px; }
 .end-links { list-style: none; margin: var(--s5) 0 0; padding: var(--s3) 0 0; border-top: 1px solid color-mix(in oklab, var(--night), var(--on-night) 25%); display: flex; flex-wrap: wrap; gap: 4px var(--s3); }
 .end-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .end-copy { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px var(--s3); margin: var(--s3) 0 0; color: var(--chalk); font-size: var(--t-0); }
-.end :focus-visible, .st-in :focus-visible { outline-color: var(--accent); }
+.end :focus-visible { outline-color: var(--accent); }
 
 @media (max-width: 819px) {
   .bar li a, .bar-name { font-size: var(--t-0); }

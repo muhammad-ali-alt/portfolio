@@ -1,12 +1,11 @@
 // The front page scene. One live 3D arm does everything:
-//   1. opens as a CAD line drawing, then fills in with color
+//   1. opens on a blueprint: the parts lie in a row, build the arm, and the sheet slides off the page
 //   2. reaches for the pointer, inside the joint limits measured from the CAD
 //      and when the pointer is too far away, the gripper comes apart along its center line and the jaws fly out to it
 //   3. is the menu: each group of parts is a link
-//   4. comes apart, turns into a drawing and goes back together as you scroll
 // The markup (links, part names) lives in ArmStage.astro and every color in site.css. This file only moves things.
 import * as T from 'three';
-import { loadArm, hinges, links, chain, posed as place, ORDER, Spring, clamp, mix, ease, out, window4, type Part as Base } from './arm-model';
+import { loadArm, hinges, links, chain, posed as place, ORDER, Spring, clamp, mix, ease, type Part as Base } from './arm-model';
 
 interface Group { link: HTMLAnchorElement; anchor: T.Vector3; line: SVGPathElement; x: number; y: number; end: { x: number; y: number } }
 interface Part extends Base { group: number; slot: T.Vector3; tag: number; go?: [number, number] }
@@ -29,6 +28,7 @@ const MOODS = {
   miss: { gap: 0.03, far: 0.23, haste: 1.6 },
 };
 const LEAD = 0.1; // seconds
+const OPENING = 1.8; // seconds, he asked for less than two
 /** How far each part of the gripper goes: apart by itself (in gaps between two parts), and out to a far pointer (of the whole way). */
 const APART: Record<string, [number, number]> = { 'Wrist Modul': [0.55, 0.1], 'Gripper Actuator': [1.25, 0.4], grip: [1.95, 1] };
 const SHUT = -0.64; // the jaws rest half open, this closes them until the teeth meet
@@ -36,15 +36,14 @@ const SHUT = -0.64; // the jaws rest half open, this closes them until the teeth
 export async function startStage(root: HTMLElement) {
   const canvas = root.querySelector('canvas')!;
   const layer = root.querySelector<HTMLElement>('.st-layer')!;
-  const hero = root.querySelector<HTMLElement>('.st-hero')!;
   const copy = root.querySelector<HTMLElement>('.st-copy')!, [firstName, lastName] = root.querySelectorAll<HTMLElement>('h1 span');
-  const tour = root.querySelector<HTMLElement>('.st-tour')!;
   const cap = root.querySelector<HTMLElement>('.st-cap')!, scale = root.querySelector<HTMLElement>('.st-scale')!, corner = root.querySelector<HTMLElement>('.st-corner')!;
-  const wipes = [...root.querySelectorAll<HTMLElement>('.st-wipe')], edge = root.querySelector<HTMLElement>('.st-edge')!, axisLine = root.querySelector<HTMLElement>('.st-axis')!;
+  const wipes = [...root.querySelectorAll<HTMLElement>('.st-wipe')], axisLine = root.querySelector<HTMLElement>('.st-axis')!;
   const tags = [...root.querySelectorAll<HTMLElement>('.st-tag')];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const { renderer, scene, sun, assembly, parts: loaded, height, INK, DRAFT, GHOST, scan, fill, ink, px } = await loadArm(canvas, root);
+  const { renderer, scene, sun, assembly, parts: loaded, height, INK, GHOST, scan, fill, ink, px } = await loadArm(canvas, root);
+  fill.value = ink.value = 99;
   const cam = new T.PerspectiveCamera(FOV, 1, 0.05, 20);
 
   const groups: Group[] = [...root.querySelectorAll<HTMLAnchorElement>('.st-link')].map((link, i) => ({
@@ -136,7 +135,7 @@ export async function startStage(root: HTMLElement) {
 
   // ── layout: measured again whenever the window changes ─────
   let stale = true, sharp = 1; // drops in steps on a slow machine: a softer picture beats a choppy one
-  let W = 1, H = 1, tall = false, heroH = 1, travel = 1, top = 0;
+  let W = 1, H = 1, tall = false, top = 0;
   const heroView = { x: 0, y: 0, dist: 1 }, apart = { dist: 1, y: 0 };
   const AZ = { hero: 62, apart: 84 }, POL = { hero: 76, apart: 80 };
   const axes = (az: number, pol: number) => {
@@ -172,12 +171,12 @@ export async function startStage(root: HTMLElement) {
 
   function layout() {
     W = layer.clientWidth; H = layer.clientHeight; tall = W < 820 || innerHeight > innerWidth; // same rule as the styles
-    heroH = hero.clientHeight; top = root.offsetTop; travel = Math.max(1, tour.offsetHeight - H);
+    top = root.offsetTop;
     cam.aspect = W / H;
 
     // hero: the arm stands in the middle, in front of the first name. On a phone it stands on the words, right of the last name and the labels.
     const words = copy.getBoundingClientRect(), box = root.getBoundingClientRect(), first = firstName.getBoundingClientRect(), last = lastName.getBoundingClientRect();
-    const roomTop = tall ? first.bottom - box.top + 6 : heroH * 0.04, roomEnd = tall ? words.top - box.top - 12 : heroH;
+    const roomTop = tall ? first.bottom - box.top + 6 : H * 0.04, roomEnd = tall ? words.top - box.top - 12 : H;
     const need = Math.max((height * 1.12) / ((roomEnd - roomTop) * (tall ? 1.04 : 0.86)), 0.25 / (W * (tall ? 0.84 : 0.356)));
     heroView.dist = (need * H) / (2 * TAN);
     heroView.x = tall ? Math.min(W * 0.16, W / 2 - 0.112 / need) : 0; // all of it stays on the screen
@@ -206,7 +205,7 @@ export async function startStage(root: HTMLElement) {
       return { mine, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
     });
     // on a phone the caption sits on top, so the parts get the space under it
-    const roof = tall ? cap.offsetTop + cap.offsetHeight + 14 : 0, room = tall ? heroH - roof - 18 : H;
+    const roof = tall ? cap.offsetTop + cap.offsetHeight + 14 : 0, room = tall ? H - roof - 18 : H;
     const gap = tall ? 0.012 : 0.03;
     const size = rows.map((r) => (tall ? r.y1 - r.y0 : r.x1 - r.x0));
     const total = size.reduce((a, b) => a + b, 0) + gap * (rows.length - 1);
@@ -263,12 +262,13 @@ export async function startStage(root: HTMLElement) {
     return o ? parts.find((p) => p.node === o)!.group : -1;
   };
   let drag: { x: number; spin: number; far: boolean } | null = null;
-  const ready = () => scrollY - top < heroH * 0.5 && intro >= 1 && leaving < 0;
+  const ready = () => intro >= 1 && leaving < 0;
   // events only note where the pointer is, the next frame does the work once
   let probe = false, touch = false;
   const note = (e: PointerEvent) => {
-    mouse.set((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2); dirty = true; prey = true; touch = e.pointerType !== 'mouse';
-    if (Math.hypot(e.clientX - bitten.x, e.clientY - bitten.y) > 30) tries = 0;
+    const y = e.clientY + scrollY - top;
+    mouse.set((e.clientX / W) * 2 - 1, 1 - (y / H) * 2); dirty = true; prey = true; touch = e.pointerType !== 'mouse';
+    if (Math.hypot(e.clientX - bitten.x, y - bitten.y) > 30) tries = 0;
     probe = e.pointerType === 'mouse' && e.target === canvas;
     if (!probe) under = -1;
     if (drag) {
@@ -317,7 +317,7 @@ export async function startStage(root: HTMLElement) {
     chain(want, trial);
     return goal.copy(TIP).applyMatrix4(trial[hinges.length]).distanceTo(aim) < 0.03;
   }
-  /** Moves the hunt along. `free` is false while a visitor points at a part, drags, or scrolls. */
+  /** Moves the hunt along. `free` is false while a visitor points at a part or drags. */
   function hunt(dt: number, free: boolean) {
     since += dt;
     if (mood === 'roll') { if (chase || since > 1.15) { turns = Math.round(angle.roll / 360); become(chase ? 'lurk' : 'chew'); } return; } // it stops on a whole turn, so the gripper never jumps
@@ -349,24 +349,21 @@ export async function startStage(root: HTMLElement) {
   }
 
   // ── one frame ─────────────────────────────────────────────
-  let intro = calm ? 1 : 0, last = performance.now(), clock = 0, shown = -1, slow = 0;
+  let intro = 0, last = performance.now(), clock = 0, shown = -1, slow = 0;
   const color = new T.Color(), look = new T.Vector3(), aim = new T.Vector3(), goal = new T.Vector3(), glass = new T.Plane();
   const JAWS = parts.find((q) => q.name === 'grip-1')!.group;
-  const SHOULDER = new T.Vector3(0, 0.15, 0), spotted = TIP.clone(), eye = [new Spring(TIP.x, 30), new Spring(TIP.y, 30), new Spring(TIP.z, 30)], claw = new Spring(0, 12), scroll = new Spring(scrollY - root.offsetTop, 11);
+  const SHOULDER = new T.Vector3(0, 0.15, 0), spotted = TIP.clone(), eye = [new Spring(TIP.x, 30), new Spring(TIP.y, 30), new Spring(TIP.z, 30)], claw = new Spring(0, 12);
 
   function frame(dt: number) {
     if (stale) { stale = false; resize(); }
-    // a mouse wheel moves the page in jumps, the arm glides after it
-    const page = scrollY - top, y = calm ? page : scroll.to(page, dt);
-    const h = clamp(y / heroH);                 // 0 at the top, 1 when the headline is gone
-    const p = clamp((y - heroH * 0.75) / (travel + heroH * 0.25)); // 0 to 1 through the teardown
-    if (intro < 1) intro = Math.min(1, intro + dt / 2.6);
+    if (intro < 1) {
+      intro = root.classList.contains('is-opening') ? Math.min(1, intro + dt / OPENING) : 1; // the page takes the class off when a visitor skips
+      if (intro === 1) root.classList.remove('is-opening');
+    }
+    const open = 1 - clamp((intro - 0.28) / 0.47); // the parts hold still, then come together
+    const from = Math.round(W * ease(clamp((intro - 0.56) / 0.32))), landed = clamp((intro - 0.86) / 0.14); // then the sheet slides off, and the menu comes in
     if (leaving >= 0) leave = Math.min(1, leave + dt / 0.6);
     clock += dt;
-
-    // timeline
-    const open = window4(p, 0.03, 0.32, 0.8, 0.98);
-    const from = Math.round(W * clamp((p - 0.66) / 0.14)), to = Math.round(W * clamp((p - 0.34) / 0.14)); // the scan line crosses twice
 
     // the gripper reaches for the pointer. It holds still while you point at a part or a label, so nothing moves away from a click.
     spin.to(spinTo, dt);
@@ -381,7 +378,7 @@ export async function startStage(root: HTMLElement) {
     // a part lights up once the pointer rests on it, so sweeping across the arm does not make it flash
     dwell += dt;
     if (calm || under < 0 || over >= 0 || dwell > 0.15) over = under;
-    const alive = calm ? 0 : (1 - clamp(open * 6)) * clamp((intro - 0.85) / 0.15);
+    const alive = calm ? 0 : landed;
     const on = focus >= 0 && !chase ? focus : over;
     const lit = leaving >= 0 ? leaving : ready() ? on : -1;
     const stay = lit >= 0 || (ready() && under >= 0); // it stops as soon as it is touched, so a part never slides away from the pointer
@@ -425,67 +422,50 @@ export async function startStage(root: HTMLElement) {
     flung.copy(aim).sub(tip);
 
     // camera
-    const start = out(clamp(intro / 0.8));
-    const az = mix(AZ.hero - (1 - start) * 95, AZ.apart, ease(clamp(h * 0.6 + p * 4))) - spin.x * (1 - open) * (1 - h);
-    const pol = mix(POL.hero, POL.apart, h);
-    const { dir, right } = axes(az, pol);
-    const near = ease(leave);
-    let dist = mix(heroView.dist, tall ? heroView.dist * 0.95 : heroView.dist * 1.05, h);
-    dist = mix(dist, apart.dist, clamp(open * 1.6)) * mix(1, 0.42, near);
+    const o = ease(open), near = ease(leave);
+    const az = mix(AZ.hero, AZ.apart, o) - spin.x, pol = mix(POL.hero, POL.apart, o);
+    const { dir, right, up } = axes(az, pol);
     look.copy(MID);
     if (leaving >= 0) look.lerp(groups[leaving].anchor, near);
-    const gone = 1 - ease(h);
-    shoot(dir, look, dist, heroView.x * gone, heroView.y * gone + apart.y * open);
+    shoot(dir, look, mix(heroView.dist, apart.dist, o) * mix(1, 0.42, near), heroView.x * (1 - o), mix(heroView.y, apart.y, o));
     sun.position.copy(look).add(v.set(0.5, 0.9, 0.35).applyAxisAngle(T.Object3D.DEFAULT_UP, (az * Math.PI) / 180 - 1.1));
     sun.target.position.copy(look);
 
-    // the scan: page, parts and captions all switch at the same line
-    const ratio = canvas.width / W, on2 = to > from;
-    scan.value.set(on2 ? from * ratio : -9, on2 ? to * ratio : -9);
+    // page, parts and lettering all switch at the edge of the sheet. Two sheets slide over each other, which the browser can do without repainting the page.
     px.value.set(1.9 / W, 1.9 / H);
-    // two sheets slide over each other, which the browser can do without repainting the page
-    const shift = to < W ? to - W : from;
-    wipes.forEach((w) => { w.style.transform = `translateX(${shift}px)`; (w.firstElementChild as HTMLElement).style.transform = `translateX(${-shift}px)`; w.style.visibility = on2 ? 'visible' : 'hidden'; });
-    edge.style.transform = `translateX(${to < W ? to : from}px)`;
-    edge.style.visibility = on2 && (to < W || from > 0) ? 'visible' : 'hidden';
-
-    // the opening: lines climb first, color follows
-    ink.value = intro >= 1 ? 99 : mix(-0.02, height * 1.05, ease(clamp(intro / 0.55)));
-    fill.value = intro >= 1 ? 99 : mix(-0.02, height * 1.05, ease(clamp((intro - 0.42) / 0.5)));
-    const settled = clamp((intro - 0.7) / 0.3);
+    if (intro < 1) {
+      scan.value.set((from * canvas.width) / W, canvas.width);
+      wipes.forEach((w) => { w.style.transform = `translateX(${from}px)`; (w.firstElementChild as HTMLElement).style.transform = `translateX(${-from}px)`; });
+      layer.style.setProperty('--apart', clamp((open - 0.85) / 0.15).toFixed(3));
+    } else scan.value.set(-9, -9);
 
     parts.forEach((q) => {
       const m = posed(q, q.node.matrix);
       if (q.go) m.premultiply(M.makeTranslation(c.copy(along).multiplyScalar(q.go[0] * GAP * ajar.x).addScaledVector(flung, q.go[1] * tether.x)));
-      const e = ease(clamp(open * 1.5 - (7 - q.order) * 0.07)); // the gripper lets go first, the base last
+      const e = ease(clamp(open * 1.5 - (7 - q.order) * 0.07)); // the base lands first, the gripper last
       if (e > 0) {
         c.copy(q.center).applyMatrix4(m); b.copy(c).lerp(q.slot, e);
         b.y += Math.sin(e * Math.PI) * 0.03 * (q.order % 2 ? 1 : -1);
-        m.premultiply(M.makeTranslation(-c.x, -c.y, -c.z)).premultiply(M.makeRotationY((p - 0.55) * 1.5 * e)).premultiply(M.makeTranslation(b));
+        m.premultiply(M.makeTranslation(b.sub(c)));
       }
       m.multiply(q.rest);
       const dim = lit >= 0 && q.group !== lit ? 1 : 0;
       q.gray.value += (dim - q.gray.value) * (1 - Math.exp(-dt * 12));
-      q.lines.color.copy(DRAFT).lerp(INK, settled);
-      q.lines.opacity = mix(1, 0.5, settled) * (1 - q.gray.value * 0.65);
-      q.lines.linewidth = mix(1.3, 0.9, settled);
+      q.lines.color.copy(INK);
+      q.lines.opacity = mix(1, 0.5, landed) * (1 - q.gray.value * 0.65);
+      q.lines.linewidth = mix(1.3, 0.9, landed);
       color.copy(q.lines.color).lerp(GHOST, q.gray.value).convertLinearToSRGB();
       q.rim.value.copy(color);
     });
     assembly.updateMatrixWorld(true);
-    (shadow.material as T.MeshBasicMaterial).opacity = clamp((intro - 0.5) * 2) * (1 - clamp(open * 5));
-    shadow.visible = open < 0.2;
-    const dark = 0.42 * clamp((intro - 0.5) * 2) * (1 - clamp(h * 2.5));
-    if ((wall.visible = lamp.visible = dark > 0)) {
-      const { up } = axes(az, pol);
-      wall.material.opacity = dark;
-      wall.position.copy(MID).addScaledVector(dir, -0.14); wall.quaternion.copy(cam.quaternion);
-      lamp.target.position.copy(MID); lamp.position.copy(MID).addScaledVector(dir, 0.9).addScaledVector(right, -0.12).addScaledVector(up, 0.1);
-      renderer.shadowMap.needsUpdate = true;
-    }
+    (shadow.material as T.MeshBasicMaterial).opacity = landed;
+    wall.material.opacity = 0.42 * landed;
+    wall.position.copy(MID).addScaledVector(dir, -0.14); wall.quaternion.copy(cam.quaternion);
+    lamp.target.position.copy(MID); lamp.position.copy(MID).addScaledVector(dir, 0.9).addScaledVector(right, -0.12).addScaledVector(up, 0.1);
+    renderer.shadowMap.needsUpdate = true;
 
     // menu labels
-    const menu = (1 - clamp(h * 3)) * clamp((intro - 0.82) / 0.18) * (1 - leave);
+    const menu = landed * (1 - leave);
     if (menu !== shown) layer.style.setProperty('--menu', (shown = menu).toFixed(3));
     layer.classList.toggle('has-menu', menu > 0.4);
     if (menu > 0) groups.forEach((grp, i) => {
@@ -507,20 +487,18 @@ export async function startStage(root: HTMLElement) {
     if (leaving >= 0) root.style.setProperty('--leave', String(clamp((leave - 0.45) / 0.55)));
 
     renderer.render(scene, cam);
-    dirty = intro < 1 || leaving >= 0 || (alive > 0 && !document.hidden) || Math.abs(page - y) > 0.3 || spin.busy || claw.busy || ajar.busy || tether.busy
+    dirty = intro < 1 || leaving >= 0 || (alive > 0 && !document.hidden) || spin.busy || claw.busy || ajar.busy || tether.busy
       || Object.values(swing).some((g) => g.busy) || parts.some((q) => q.gray.value > 0.004 && q.gray.value < 0.996);
   }
 
   // draw only while the scene is on screen and something moves
   let seen = true;
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; dirty = true; }).observe(layer);
-  addEventListener('scroll', () => { dirty = true; }, { passive: true });
   new ResizeObserver(layout).observe(layer);
   await document.fonts.ready;
   layout();
-  scroll.x = scrollY - top;
+  await renderer.compileAsync(scene, cam); // in the background, so the page still answers a click, and ready before anything moves
   frame(0);
-  await renderer.compileAsync(scene, cam); // shaders are ready before anything moves
   root.classList.add('is-live');
   last = performance.now();
   renderer.setAnimationLoop((t) => {

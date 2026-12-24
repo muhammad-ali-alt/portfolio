@@ -1,6 +1,9 @@
 ---
 // The front page is only the arm. Projects and the story open from the tabs, or from the arm itself.
+import { getEntry } from 'astro:content';
 import Site from '../layouts/Site.astro';
 import ArmStage from '../components/ArmStage.astro';
+import { mdInline } from '../lib/markdown';
+const credit = (await getEntry('projects', 'robotic-arm'))!.data.credit!.replace(/^Based/, 'The robotic arm is based');
 ---
-<Site><ArmStage /></Site>
+<Site><ArmStage /><span slot="credit" set:html={mdInline(credit)} /></Site>

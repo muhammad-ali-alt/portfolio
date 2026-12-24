@@ -20,8 +20,6 @@ export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const ease = (t: number) => t * t * (3 - 2 * t);
 export const out = (t: number) => 1 - (1 - t) ** 3;
 export const span = (x: number, a: number, b: number) => ease(clamp((x - a) / (b - a)));
-/** Up between a and b, holds, down between c and d. */
-export const window4 = (x: number, a: number, b: number, c: number, d: number) => span(x, a, b) * (1 - span(x, c, d));
 
 /** A critically damped spring: starts and stops gently, never overshoots, and moves the same at any frame rate. */
 export class Spring {

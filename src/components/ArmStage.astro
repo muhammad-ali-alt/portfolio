@@ -1,5 +1,5 @@
 ---
-// The front page: his name in big letters behind the arm, the arm that is also the menu, and the scroll teardown.
+// The front page: his name in big letters behind the arm, the arm that is also the menu, and the blueprint it is built on when the page opens.
 // The movement is in src/scripts/arm-stage.ts. Without WebGL the links and a picture still show.
 import '@fontsource/big-shoulders-display/latin-900'; // only his name is this heavy
 import { Image } from 'astro:assets';
@@ -21,6 +21,17 @@ const links = [
 ].filter((l) => l.href);
 ---
 <section class="stage" aria-labelledby="name">
+  <script is:inline>
+    // The opening plays once per visit. Anything the visitor does ends it, and so does a slow connection, so nobody waits for it.
+    (() => {
+      const root = document.currentScript.parentElement, end = () => root.classList.remove('is-opening');
+      try { if (sessionStorage.opened || location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return; sessionStorage.opened = 1; } catch { return; }
+      root.classList.add('is-opening');
+      for (const e of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(e, end, { passive: true });
+      setTimeout(() => { if (!root.classList.contains('is-live')) end(); }, 2500);
+    })();
+  </script>
+  <link rel="preload" href={arm.model} as="fetch" crossorigin="anonymous" />
   <div class="st-name"><h1 id="name">{site.name.split(' ').map((w) => <span>{w}</span>)}</h1><i class="st-floor" aria-hidden="true"></i></div>
   <div class="st-hero">
     <div class="st-copy">
@@ -32,7 +43,7 @@ const links = [
 
   <div class="st-layer">
     <!-- the blueprint sheet, behind the parts -->
-    <div class="st-wipe" aria-hidden="true"><div class="st-in st-sheet">
+    <div class="st-wipe" inert><div class="st-in st-sheet">
       <div class="st-frame">{['top', 'bottom'].map((e) => <ol class={e}>{[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <li>{n}</li>)}</ol>)}{['left', 'right'].map((e) => <ol class={e}>{['A', 'B', 'C', 'D'].map((n) => <li>{n}</li>)}</ol>)}</div>
       <i class="st-axis"></i>
     </div></div>
@@ -46,31 +57,29 @@ const links = [
     </nav>
     <p class="st-hint">Drag to turn it</p>
     <!-- the lettering on the sheet, in front of the parts -->
-    <div class="st-wipe"><div class="st-in">
-      <ul class="st-tags" aria-label="Parts of the arm, their size and how much material each one uses">
-        {parts.map((m) => <li class="st-tag" data-part={m.node}><i aria-hidden="true"></i><b>{m.label}</b><span>{m.size}</span><span>{m.volume}</span></li>)}
+    <div class="st-wipe" inert><div class="st-in">
+      <ul class="st-tags">
+        {parts.map((m) => <li class="st-tag" data-part={m.node}><i></i><b>{m.label}</b><span>{m.size}</span><span>{m.volume}</span></li>)}
       </ul>
-      <h2 class="st-cap">Eight parts, modeled one at a time.</h2>
+      <p class="st-cap">Eight parts, modeled one at a time.</p>
       <div class="st-corner">
         <p class="st-scale"><span>100 mm</span></p>
         <dl class="st-title">
-          <div class="wide"><dt>Title</dt><dd><a href="/work/robotic-arm/">{arm.title}</a></dd></div>
+          <div class="wide"><dt>Title</dt><dd>{arm.title}</dd></div>
           <div><dt>Drawing</dt><dd>{arm.number}</dd></div>
           <div><dt>Drawn by</dt><dd>{site.name}</dd></div>
           <div class="wide"><dt>Source</dt><dd set:html={mdInline(arm.credit!)} /></div>
         </dl>
       </div>
-    </div></div>
-    <i class="st-edge" aria-hidden="true"></i>
+    </div><i class="st-edge"></i></div>
   </div>
-  <div class="st-tour" aria-hidden="true"></div>
   <div class="st-leave" aria-hidden="true"></div>
 </section>
 
 <script>
   const root = document.querySelector<HTMLElement>('.stage');
   // the 3D code loads after the page is readable, so the headline never waits for it
-  if (root) import('../scripts/arm-stage').then((m) => m.startStage(root)).catch((e) => { console.warn('3D scene unavailable', e); root.classList.add('is-still'); });
+  if (root) import('../scripts/arm-stage').then((m) => m.startStage(root)).catch((e) => { console.warn('3D scene unavailable', e); root.classList.add('is-still'); root.classList.remove('is-opening'); });
 </script>
 
 <style>
@@ -78,7 +87,7 @@ const links = [
      In this font the first name is 4.6 letter heights (em) wide, the last name 1.083, and a capital is 0.813 tall.
      --rest is what the words and the gaps need, the two names share what is left. */
   .stage {
-    position: relative; --tour: 420vh; --bar: 20px; /* no top bar here, only its margin */
+    position: relative; --bar: 20px; /* no top bar here, only its margin */
     --hero: max(100svh, 600px); --rest: 352px;
     --n: min((100vw - 2 * var(--gutter)) / 4.6, (var(--hero) - var(--rest)) / 1.626);
     --m: min(var(--n) * 1.35, (var(--hero) - var(--rest)) / 0.813 - var(--n));
@@ -100,10 +109,11 @@ const links = [
     .st-copy { width: max(var(--m) * 1.083, 21.5rem); display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; } .st-lede { grid-column: 1 / -1; } .st-seek, .st-cta { margin: 0; } .st-seek { font-size: 0.9375rem; }
   }
 
-  .stage { background: var(--paper); }
-  .st-layer { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: clip; z-index: 1; --menu: 0; }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; display: block; }
-  .st-tour { height: var(--tour); margin-top: calc(-1 * (100lvh - 100svh)); }
+  .stage { background: var(--paper); overflow-x: clip; }
+  .st-layer { position: relative; height: var(--hero); overflow: clip; z-index: 1; --menu: 0; --apart: 0; }
+  .stage:global(.is-opening) .st-layer { z-index: 3; } /* over the words */
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; display: block; opacity: 0; transition: opacity 0.25s; }
+  .stage:global(.is-live) canvas { opacity: 1; }
   .st-still { display: none; }
 
   /* menu labels, joined to their part by a line */
@@ -125,10 +135,11 @@ const links = [
   .st-hint { position: absolute; left: 50%; bottom: 8px; translate: -50%; margin: 0; color: var(--ink-2); font-size: var(--t-0); opacity: var(--menu); pointer-events: none; }
 
   /* The blueprint. Two sheets slide over each other, so uncovering it only moves layers and never repaints them. */
-  .st-wipe { position: absolute; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none; will-change: transform; }
-  .st-in { position: absolute; inset: 0; will-change: transform; }
-  .st-in a, .st-in :global(a) { pointer-events: auto; color: inherit; }
-  .st-edge { position: absolute; inset: 0 auto 0 0; width: 3px; margin-left: -3px; background: var(--chalk); visibility: hidden; pointer-events: none; will-change: transform; }
+  .st-wipe { position: absolute; inset: 0; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; pointer-events: none; }
+  .stage:global(.is-opening) .st-wipe { opacity: 1; visibility: visible; transition: none; will-change: transform; }
+  .st-tags, .st-axis, .st-scale { opacity: var(--apart); }
+  .st-in { position: absolute; inset: 0; } .st-in :global(a) { color: inherit; }
+  .st-edge { position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--chalk); }
   .st-sheet {
     --fine: color-mix(in srgb, var(--chalk) 11%, transparent); --bold: color-mix(in srgb, var(--chalk) 24%, transparent);
     background: linear-gradient(var(--bold) 1px, transparent 1px) 0 0 / 120px 120px, linear-gradient(90deg, var(--bold) 1px, transparent 1px) 0 0 / 120px 120px,
@@ -144,7 +155,7 @@ const links = [
   .st-frame .left { right: 100%; } .st-frame .right { left: 100%; }
   .st-frame :is(.top, .bottom) li + li { border-left: 1px solid; } .st-frame :is(.left, .right) li + li { border-top: 1px solid; }
   /* center line, long dash then short dash */
-  .st-axis { position: absolute; left: 24px; right: 24px; height: 1px; background: repeating-linear-gradient(90deg, var(--chalk) 0 28px, transparent 28px 34px, var(--chalk) 34px 40px, transparent 40px 46px); opacity: 0.7; }
+  .st-axis { position: absolute; left: 24px; right: 24px; height: 1px; background: repeating-linear-gradient(90deg, var(--chalk) 0 28px, transparent 28px 34px, var(--chalk) 34px 40px, transparent 40px 46px); }
   .st-tags { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; color: var(--on-night); }
   .st-tag { position: absolute; left: 0; top: 0; display: grid; gap: 2px; text-align: center; white-space: nowrap; font-size: var(--t-0); }
   .st-tag b { font-weight: 650; }
@@ -152,7 +163,7 @@ const links = [
   .st-tag i { position: absolute; background: color-mix(in oklab, var(--night), var(--chalk) 55%); width: 1px; height: 44px; left: 50%; bottom: calc(100% + 8px); }
   .st-tag:global(.is-above) i { bottom: auto; top: calc(100% + 8px); }
 
-  .st-cap { position: absolute; left: max(56px, var(--gutter)); bottom: 56px; max-width: 12ch; color: var(--on-night); font-size: var(--t-3); line-height: 1; }
+  .st-cap { position: absolute; left: max(56px, var(--gutter)); bottom: 56px; max-width: 12ch; margin: 0; color: var(--on-night); font: 800 var(--t-3)/1 var(--display); }
   /* title block and scale, bottom right like on a real sheet */
   .st-corner { position: absolute; right: 26px; bottom: 26px; display: flex; align-items: end; gap: var(--s4); color: var(--on-night); font-size: var(--t-0); line-height: 1.35; }
   .st-scale { margin: 0 0 22px; text-align: center; border-bottom: 1.5px solid var(--chalk); position: relative; white-space: nowrap; flex: none; }
@@ -169,7 +180,7 @@ const links = [
 
   @media (max-width: 819px), (orientation: portrait) {
     /* the first name runs across, the arm stands beside the last one, and the words sit at the bottom of the same screen */
-    .stage { --tour: 340vh; --hero: max(100svh, 640px); --n: calc((100vw - 2 * var(--gutter)) / 4.6); --m: calc(var(--hero) * 0.17); }
+    .stage { --hero: max(100svh, 640px); --n: calc((100vw - 2 * var(--gutter)) / 4.6); --m: calc(var(--hero) * 0.17); }
     h1 { margin-top: 20px; --gap: 12px; }
     h1 span + span { margin-left: 0; }
     .st-floor { display: block; position: absolute; left: -50vw; right: -50vw; top: var(--floor, 60%); height: 200px; background: linear-gradient(color-mix(in oklab, var(--paper), var(--c4) 13%), var(--paper)); }
@@ -186,7 +197,7 @@ const links = [
   }
 
   /* no WebGL: the page still works with a picture and plain links */
-  .stage:global(.is-still) canvas, .stage:global(.is-still) .st-leads, .stage:global(.is-still) .st-wipe, .stage:global(.is-still) .st-tour { display: none; }
+  .stage:global(.is-still) canvas, .stage:global(.is-still) .st-leads { display: none; }
   .stage:global(.is-still) .st-still { display: block; position: absolute; left: 34%; bottom: 6%; width: 32%; height: 66%; object-fit: contain; }
   .stage:global(.is-still) .st-menu { position: absolute; left: max(var(--gutter), (100vw - var(--wide)) / 2); bottom: 24px; display: grid; justify-items: start; gap: 8px; }
   .stage:global(.is-still) .st-link { position: static; opacity: 1; visibility: visible; }
