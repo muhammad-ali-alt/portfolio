@@ -12,7 +12,7 @@ const ARM = '/models/robotic-arm-assembly.glb';
 const file = (p: Project) => p.data.model ?? p.data.models[0]?.src;
 const list = projects.filter(file), also = list.map((p) => file(p)!).filter((m) => m !== ARM);
 ---
-<section class="mat" aria-label="Projects" data-block={`${site.name}|Sheet Arch E1, scale 1:1|Vehicle CAD by Sierra Stamper, index by ${site.name}`}>
+<section class="mat" aria-label="Projects" data-block={`${site.name}|Sheet Arch E1, scale 1:1`}>
   <canvas data-src={ARM} data-also={also.join(' ')} aria-hidden="true"></canvas>
   <h1>Work</h1>
   <ul class="mt-tags">
@@ -51,7 +51,8 @@ const list = projects.filter(file), also = list.map((p) => file(p)!).filter((m) 
   .mat:global(.is-in) :is(h1, .mt-tag) { opacity: 0; pointer-events: none; transition-delay: 0s; }
 
   .mt-card { position: absolute; left: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter))); top: calc(50% + var(--bar) / 2); width: min(34%, 420px); transform: translateY(-50%); padding: 18px 28px 26px; background: var(--paper); border-radius: var(--r); opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; outline: none; }
-  .mt-card:global(.is-on) { opacity: 1; visibility: visible; transition-delay: 0.55s; }
+  /* there at once but see through until the camera arrives: a hidden card cannot take the keyboard focus */
+  .mt-card:global(.is-on) { opacity: 1; visibility: visible; transition: opacity 0.25s 0.55s; }
   .mt-up { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--t-0); cursor: pointer; }
   .mt-up:hover { color: var(--ink); text-decoration: underline; }
   .mt-card h2 { font-size: var(--t-3); line-height: 1.06; }

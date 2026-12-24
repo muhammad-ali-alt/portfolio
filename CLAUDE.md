@@ -110,7 +110,8 @@ both egg holders). Always paint from these, never from `public/models/`.
   limits. Pictures and numbers first, long notes closed. `src/scripts/arm-model.ts` loads and paints the arm for both pages.
   Work page (`WorkMat.astro`, `src/scripts/work-mat.ts`, his idea): the featured projects stand on one giant blueprint at their real size, seen from the
   same angle as the mock he sent (measured from it, keep `pol`), spread with even gaps inside the frame (he asked), and clicking one flies the camera to it like a drone.
-  They come down smoothly from above the screen. Send models to the graphics card before anything moves, a part that first shows mid animation freezes it.
+  They fall for real (his ask): `src/scripts/drop.ts` works out gravity, a crooked landing, bounce and friction before anything moves, then plays it back. `LET_GO` in `work-mat.ts`
+  sets how crooked and how bouncy each project is. Check it with `node tools/check-drop.mjs`. He had the credit line taken off the sheet, the credit stays on the project card and page. Send models to the graphics card before anything moves, a part that first shows mid animation freezes it.
   A new project needs a spot in both sheets. Cards on phones must not span the full width, Chromium then clips the canvas behind them.
   `src/scripts/blueprint.ts` is the sheet and camera both pages share.
   Check them with `node tools/check-arm-page.cjs` and `node tools/check-work-page.cjs`. `src/styles/site.css` turns the moving figures into blueprints on new pages.

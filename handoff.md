@@ -60,7 +60,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 - Copying the spots from his mock exactly crowded the right side of the mat, because his mock had text on the left.
 - An A0 sheet on desktop made the models about 17% too small. Arch E1 fits.
 - Hiding each model until its turn to drop froze the page three times, because it reached the graphics card mid fall. Load everything first.
-- A fall that ends at full speed, and a spring fall, both moved too far between frames. A smooth S curve over 1.2 s works.
+- A fall that ends at full speed, and a spring fall, both moved too far between frames. A smooth S curve over 1.2 s worked, but he then asked for real physics, so `src/scripts/drop.ts` replaced it.
 - Cards as wide as the phone screen made Chromium clip the 3D picture behind them. Keep a margin on both sides.
 - Clicking only on the exact model missed gaps, like between the index arms. The box around each model counts now.
 - Turning every line orange on hover washed out the vehicle. Only the outline changes now.

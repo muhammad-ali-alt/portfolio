@@ -8,6 +8,7 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { loadArm, Spring, clamp, ease, mix, out } from './arm-model';
 import { blueprint, Eye, RAD, UP, type Box, type View } from './blueprint';
+import { drop, type Fall } from './drop';
 
 // Where each project stands, in meters from the middle of the mat: right, then away from you. `yaw` turns it, `tag` is where its name hangs
 // (right, up, toward you, from the project; on the mat in front of it when left out) and `near` is the camera close up: around, down.
@@ -23,6 +24,10 @@ const TALL: Sheet = { size: [0.61, 0.914], pol: 57, aim: 0.435, block: false, sp
   'enes100-otv': { at: [0, -0.155], yaw: -124, near: [-14, 62] }, 'robotic-arm': { at: [-0.14, 0.24], yaw: -217, near: [-13, 72], tag: [0.235, 0.25, 0] }, 'egg-holder': { at: [0.15, 0.2], yaw: -269, near: [30, 56], tag: [0.01, 0.162, 0] },
 } };
 const FOV = 24;
+// how each project hangs when it is let go (degrees around its own x and z) and how much of its speed comes back: rubber tires, a heavy arm, a light print
+const LET_GO: Record<string, { tilt: [number, number]; bounce: number }> = {
+  'enes100-otv': { tilt: [3, -2], bounce: 0.24 }, 'robotic-arm': { tilt: [-9, 4], bounce: 0.15 }, 'egg-holder': { tilt: [-5, 8], bounce: 0.32 },
+};
 
 /** Two springs in a row: leaves gently, arrives gently, and can change its mind halfway without a jerk. */
 class Glide {
@@ -34,7 +39,24 @@ class Glide {
 /** The outermost points of a model, which is all that framing it needs: the farthest one in each of 306 directions. */
 const WAYS = [...[-1, 1].flatMap((n) => [[n, 0, 0], [0, n, 0], [0, 0, n]]), ...Array.from({ length: 300 }, (_, i) => { const y = 1 - (2 * i + 1) / 300, r = Math.sqrt(1 - y * y), a = i * 2.399963; return [r * Math.cos(a), y, r * Math.sin(a)]; })];
 const shell = (points: T.Vector3[]) => [...new Set(WAYS.map(([x, y, z]) => { let far = points[0], most = -Infinity; for (const p of points) { const d = p.x * x + p.y * y + p.z * z; if (d > most) { most = d; far = p; } } return far; }))];
-interface Item { id: string; holder: T.Group; stand: T.Matrix4; points: T.Vector3[]; room: T.Box3; rims: { value: T.Color }[]; prints: { line: LineSegments2; from: T.Object3D }[]; hop: Spring; top: number; front: T.Vector3; tag: HTMLElement; card: HTMLElement; near: View; az: number; above: boolean; lift: number }
+/** The center of mass of a model made of one material, seen from `frame`: every triangle makes a small pyramid with the origin. */
+function heart(model: T.Object3D, frame: T.Object3D) {
+  frame.updateWorldMatrix(true, true);
+  const inv = frame.matrixWorld.clone().invert(), m = new T.Matrix4(), [a, b, c, n] = Array.from({ length: 4 }, () => new T.Vector3()), sum = new T.Vector3();
+  let all = 0;
+  model.traverse((o) => {
+    const mesh = o as T.Mesh, g = mesh.geometry;
+    if (!mesh.isMesh || !(mesh.material as T.MeshStandardMaterial).isMeshStandardMaterial) return;
+    m.multiplyMatrices(inv, mesh.matrixWorld);
+    for (let i = 0, p = g.attributes.position, ix = g.index, len = ix?.count ?? p.count; i < len; i += 3) {
+      [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(m));
+      const size = n.crossVectors(b, c).dot(a);
+      all += size; sum.addScaledVector(a.add(b).add(c), size / 4);
+    }
+  });
+  return sum.divideScalar(all);
+}
+interface Item { id: string; holder: T.Group; stand: T.Matrix4; points: T.Vector3[]; room: T.Box3; rims: { value: T.Color }[]; prints: { line: LineSegments2; from: T.Object3D }[]; hop: Spring; top: number; front: T.Vector3; tag: HTMLElement; card: HTMLElement; near: View; az: number; above: boolean; lift: number; heart: T.Vector3; fall: Fall }
 
 export async function startMat(root: HTMLElement) {
   const canvas = root.querySelector('canvas')!, h1 = root.querySelector('h1')!;
@@ -72,7 +94,7 @@ export async function startMat(root: HTMLElement) {
       scene.add(line);
       return { line, from };
     });
-    return { id: tag.dataset.id!, holder, stand: new T.Matrix4(), points: points.map((q) => q.add(inner.position)), room: new T.Box3(), rims: thing.rims, prints, hop: new Spring(0, 14), top: box.max.y - box.min.y, front: new T.Vector3(), tag, card: cards[i], near: null!, az: 0, above: false, lift: 1 };
+    return { id: tag.dataset.id!, holder, stand: new T.Matrix4(), points: points.map((q) => q.add(inner.position)), room: new T.Box3(), rims: thing.rims, prints, hop: new Spring(0, 14), top: box.max.y - box.min.y, front: new T.Vector3(), tag, card: cards[i], near: null!, az: 0, above: false, lift: 1, heart: heart(thing.node, holder), fall: null! };
   });
 
   // ── the mat ───────────────────────────────────────────────
@@ -101,7 +123,7 @@ export async function startMat(root: HTMLElement) {
   function spread(s: Sheet) {
     items.forEach((q) => {
       const sp = s.spots[q.id];
-      q.holder.position.set(sp.at[0], 0, -sp.at[1]); q.holder.rotation.y = sp.yaw * RAD; q.holder.updateMatrixWorld(true); q.stand.copy(q.holder.matrixWorld);
+      q.holder.position.set(sp.at[0], 0, -sp.at[1]); q.holder.rotation.set(0, sp.yaw * RAD, 0); q.holder.updateMatrixWorld(true); q.stand.copy(q.holder.matrixWorld);
       const box = q.room.setFromPoints(q.points.map((p) => p.clone().applyMatrix4(q.stand)));
       q.above = !!sp.tag;
       if (sp.tag) q.front.set(sp.at[0] + sp.tag[0], sp.tag[1], -sp.at[1] + sp.tag[2]); else q.front.set((box.min.x + box.max.x) / 2, 0, box.max.z);
@@ -109,6 +131,11 @@ export async function startMat(root: HTMLElement) {
     });
     renderer.shadowMap.needsUpdate = true;
   }
+
+  // ── the drop ──────────────────────────────────────────────
+  // each project is let go above the screen and falls for real (drop.ts). END is when the last one stands still
+  const START = (i: number) => 0.3 + i * 0.28;
+  let clock = calm ? 1 : 0, END = 1;
 
   // ── layout ────────────────────────────────────────────────
   const up = new T.Vector3();
@@ -124,6 +151,10 @@ export async function startMat(root: HTMLElement) {
     home = eye.fit(seen, 0, s.pol, new T.Vector3(0, 0, -s.aim), { x: tall ? 4 : 12, y: tall ? head + 6 : bar + 16, w: W - (tall ? 8 : 24), h: tall ? H - head - 26 : H - bar - 50 });
     eye.shoot(0, home);
     items.forEach((q, i) => { for (q.lift = 0.1; q.lift < 1 && stand[i].some((p) => eye.see(up.copy(p).setY(p.y + q.lift))[1] > 0); ) q.lift += 0.05; });
+    if (clock < END) { // it hangs crooked, so a little higher than what just clears the top of the screen
+      items.forEach((q) => { const { tilt: [a, b], bounce } = LET_GO[q.id] ?? { tilt: [4, 6], bounce: 0.2 }; q.fall = drop(q.points, q.heart, q.lift + 0.05, [a * RAD, b * RAD], bounce); });
+      END = Math.max(...items.map((q, i) => START(i) + q.fall.time));
+    }
     items.forEach((q, i) => {
       const sp = s.spots[q.id], world = stand[i], c = q.card;
       const box: Box = tall ? { x: 26, y: bar + 14, w: W - 52, h: c.offsetTop - bar - 34 } : { x: c.offsetLeft + c.offsetWidth + 60, y: bar + 40, w: W - c.offsetLeft - c.offsetWidth - 130, h: H - bar - 100 };
@@ -200,9 +231,8 @@ export async function startMat(root: HTMLElement) {
   });
 
   // ── one frame ─────────────────────────────────────────────
-  // each project comes down from above the screen in FALL seconds: lets go gently, lands gently, and never moves far between two frames
-  const START = (i: number) => 0.3 + i * 0.2, FALL = 1.2, END = START(items.length - 1) + FALL, fall = (t: number) => { const x = clamp(t / FALL); return 1 - x * x * x * (x * (x * 6 - 15) + 10); };
-  let clock = END, last = 0, slow = 0;
+  let last = 0, slow = 0;
+  const spot = new T.Vector3(), lean = new T.Quaternion(), face = new T.Quaternion();
   function frame(dt: number) {
     if (stale) { stale = false; renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * sharp); renderer.setSize(W, H, false); }
     clock = Math.min(END, clock + dt);
@@ -218,12 +248,14 @@ export async function startMat(root: HTMLElement) {
     px.value.set(1.9 / W, 1.9 / H);
     if (probe && !drag) { probe = false; over = pick(); canvas.style.cursor = over >= 0 && over !== at ? 'pointer' : 'grab'; }
 
-    chalk.opacity = 0.85 * ease(clamp(clock / 0.6)); sun.shadow.intensity = ease(clamp((clock - 0.3) / 0.8));
+    chalk.opacity = 0.85 * ease(clamp(clock / 0.6)); sun.shadow.intensity = ease(clamp((clock - 0.3) / 0.3));
     let busy = false;
     items.forEach((q, i) => {
       const up = over === i && i !== at ? 1 : 0, was = q.holder.position.y, h = q.hop.to(up, dt);
-      q.holder.position.y = h * 0.016 + (clock < END ? fall(clock - START(i)) * q.lift : 0);
-      if (q.holder.position.y !== was) renderer.shadowMap.needsUpdate = true;
+      q.holder.position.setFromMatrixPosition(q.stand); face.setFromRotationMatrix(q.stand);
+      if (clock < END) { q.fall.pose(clock - START(i), spot, lean); q.holder.position.add(spot.applyQuaternion(face)); face.multiply(lean); }
+      q.holder.quaternion.copy(face); q.holder.position.y += h * 0.016;
+      if (clock < END || q.holder.position.y !== was) renderer.shadowMap.needsUpdate = true;
       q.rims.forEach((r) => r.value.copy(INK).lerp(HOT, h).convertLinearToSRGB());
       busy ||= q.hop.busy || Math.abs(h - up) > 0.005;
       const [x, y] = eye.see(q.front);
@@ -238,7 +270,7 @@ export async function startMat(root: HTMLElement) {
   let seen = true;
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; dirty = true; }).observe(root);
   await document.fonts.ready;
-  layout();
+  layout(); clock = END;
   new ResizeObserver(() => { const s = still; still = at < 0 || s; layout(); still = s; }).observe(root);
   if (read() >= 0) { go(read(), false); }
   land(); still = false;
