@@ -18,8 +18,8 @@ import { photo } from '../../lib/responsive';
 export async function getStaticPaths() {
   // Archived projects keep their page; "Next entry" only cycles through listed ones.
   const listed = await getProjects();
-  // these already have their new page: robotic-arm.astro and enes100-otv.astro
-  return (await getAllProjects()).filter((p) => !['robotic-arm', 'enes100-otv'].includes(p.id)).map((p) => {
+  // these already have their new page: robotic-arm.astro, enes100-otv.astro and egg-holder.astro
+  return (await getAllProjects()).filter((p) => !['robotic-arm', 'enes100-otv', 'egg-holder'].includes(p.id)).map((p) => {
     const i = listed.findIndex((x) => x.id === p.id);
     return { params: { slug: p.id }, props: { project: p, next: listed[(i + 1) % listed.length], prev: listed[(i - 1 + listed.length) % listed.length], all: listed } };
   });

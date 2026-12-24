@@ -1,16 +1,16 @@
 ---
 title: Egg Payload Holder
 number: MA-003
-summary: A four egg holder for the Terps Rockets FAR-OUT 2026-27 payload, in three iterations. The lightweight version uses 55% less material than the full one in the same envelope, and Rev C is a taller cage.
+summary: An egg carrier for the Terps Rockets FAR-OUT 2026-27 payload. One carrier holds 8 eggs, four in the plate, foam, and four more on top. Two carriers stack to hold 16.
 brief:
-  what: "A four egg holder for the Terps Rockets FAR-OUT 2026-27 payload, in three versions."
-  how: "I turned the existing CAD into a solid wall version and a rings and struts version in the same envelope, printed a PLA prototype, then drew a taller cage as Rev C."
-  results: "The lightweight version uses 55% less material (38.5 vs 85.0 cm³). Rev C uses 61.4 cm³. Weights and drop tests come next."
+  what: "An egg carrier for the Terps Rockets FAR-OUT 2026-27 payload. The newest version holds 8 eggs, and two stack to hold 16."
+  how: "I started from an existing egg holder CAD, made a light version and a solid wall version, printed a PLA prototype, then drew a taller cage and a carrier that stacks."
+  results: "The newest carrier holds 8 eggs and stacks. Next come the rod hole, the weights and the drop tests."
   tested: false
 numbers:
   - { value: "55%", label: "less material, light version" }
-  - { value: "3", label: "versions" }
-  - { value: "4", label: "eggs held" }
+  - { value: "8", label: "eggs in the newest one" }
+  - { value: "16", label: "eggs with two stacked" }
 date: 2026-10-24
 status: In progress
 context: Terps Rockets
@@ -18,12 +18,13 @@ category: Engineering Design
 disciplines: [Aerospace, Mechanical Design, 3D Printing]
 tools: [SolidWorks, FDM 3D printing]
 featured: true
-cover: ./cover.png
+cover: ./loaded.png
 models:
   - { src: /models/egg-holder-light.glb, label: 'Rev A, lightweight', image: ./lightweight.png, note: '38.5 cm³ of material', orbit: 35deg 62deg 100% }
   - { src: /models/egg-holder-full.glb, label: 'Rev B, full', image: ./full.png, note: '85.0 cm³ of material', orbit: 35deg 62deg 100% }
   - { src: /models/egg-holder-tall.glb, label: 'Rev C, tall cage', image: ./tall.png, note: '61.4 cm³ of material', orbit: 35deg 68deg 105% }
-coverAlt: The three egg holder iterations side by side at true scale, the lightweight open frame, the full solid wall version and the taller Rev C cage
+  - { src: /models/egg-holder-5.glb, label: 'Newest', image: ./newest.png, note: '139.4 cm³ of material', orbit: 35deg 68deg 105% }
+coverAlt: The newest egg carrier with its front wall cut away, four eggs in the plate, foam on top of them and four more eggs on the foam
 charts:
   - title: Material per iteration
     kind: bar
@@ -36,8 +37,8 @@ charts:
           - { x: Rev A lightweight, y: 38.5 }
           - { x: Rev B full, y: 85.0 }
           - { x: Rev C tall cage, y: 61.4 }
-overview: FAR-OUT 2026-27 awards payload points for eggs that are launched and returned unbroken, 10 points per egg and up to 500 points. This holder carries four eggs. The first two iterations answer one question. Is the extra stiffness of a solid wall worth more than double the mass?
-role: Modified the existing egg holder CAD into three iterations, then tuned the print settings and 3D printed a PLA prototype.
+overview: FAR-OUT 2026-27 awards payload points for eggs that are launched and returned unbroken, 10 points per egg and up to 500 points. The newest carrier holds 8 eggs and two stack to hold 16. The first two iterations answer one question. Is the extra stiffness of a solid wall worth more than double the mass?
+role: Modified the existing egg holder CAD through several iterations, tuned the print settings and 3D printed a PLA prototype.
 challenges:
   - challenge: Trade stiffness against mass inside a fixed envelope.
     solution: Two versions in the same envelope. One has a solid wall. The other has two rings joined by struts and uses **55% less material** (38.5 vs 85.0 cm³).
@@ -46,8 +47,8 @@ challenges:
 learned:
   - An egg breaks when force concentrates on a small area of the shell, so a holder should spread the load and keep the pressure low. That is the opposite job from a gripper's serrated teeth.
 specs:
-  - { label: Envelope, value: "120.6 × 63.5 × 120.7 mm (Rev A and B), 120.6 × 166.4 × 120.7 mm (Rev C)" }
-  - { label: Capacity, value: 4 eggs }
+  - { label: Envelope, value: "120.6 × 63.5 × 120.7 mm (Rev A and B), 120.6 × 166.4 × 120.7 mm (Rev C and the newest)" }
+  - { label: Capacity, value: 8 eggs in the newest carrier and 16 with two stacked }
 revisions:
   - rev: A
     date: 2026-11-24
@@ -93,20 +94,38 @@ Volumes are measured from the STL exports. Solid PLA mass uses a density of 1.24
 
 The question the two versions answer: is the extra stiffness of a solid wall worth more than doubling the mass?
 
-Both are rotatable in 3D at the top of this page, and in the CAD library: [lightweight](/cad/egg-holder-light/), [full](/cad/egg-holder-full/).
+Both can be turned around in 3D in the CAD library: [lightweight](/cad/egg-holder-light/), [full](/cad/egg-holder-full/).
 
-I have not picked one yet. Next I will print both, weigh them, and drop test them from the same height to see if the full wall's extra stiffness is worth more than double the mass.
+The way to answer it is to print both, weigh them, and drop test them from the same height to see if the full wall's extra stiffness is worth more than double the mass.
 
 ## Design thinking
 
 An egg breaks when force is concentrated on a small area of the shell. That makes this the opposite problem from a gripper's serrated teeth (see the [robotic arm](/work/robotic-arm/)): the holder should spread the load over as much of the shell as possible to keep the pressure low.
 
-Each egg rests in its own circular cutout in the center plate, so it can't slide into the others. A newer version adds a hole through the middle for a rod, which is part of the rocket, to pass through. The team is still working out how to fit as many eggs as possible.
+Each egg rests in its own circular cutout in the center plate, so it can't slide into the others. The openings narrow to 43 mm, and a large egg is about 44 mm wide, so it sits in the opening.
+
+A rod that is part of the rocket passes through the middle. Rev C has a hole for it.
 
 ## Rev C, a taller cage
 
 Rev C keeps the same four egg plate and bottom ring as Rev A, with five struts up to a top ring 166.4 mm high. It uses 61.4 cm³ of material, which would be 76.1 g if printed solid in PLA.
 
-PLACEHOLDER: why Rev C is taller, and which version flies
+PLACEHOLDER: which version flies
 
 ![Rev C: the same egg plate in a taller cage of five struts](./tall.png)
+
+## The newest carrier
+
+It is as tall as Rev C, with a wall and six pointed windows instead of struts. It uses 139.4 cm³ of material, which would be 172.8 g if printed solid in PLA.
+
+Four eggs sit in the plate. Foam covers them, and four more eggs go on top. That makes 8 eggs in one carrier.
+
+The lip on top is 3.8 mm high and fits inside the bottom of the next carrier. Two stacked carriers are 329 mm tall and hold 16 eggs, which is 160 points if every egg comes back whole.
+
+The hole for the rod is not in the CAD yet. The one on this page is drawn at the size of the hole in Rev C.
+
+![The newest carrier, a wall with six pointed windows](./newest.png)
+
+PLACEHOLDER: rev letter and date of the newest carrier, foam thickness, rod size, and if it is printed yet
+
+PLACEHOLDER: who made the egg holder CAD I started from, so I can credit them

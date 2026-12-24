@@ -15,10 +15,11 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 - Work: vehicle, arm and egg holder stand on one giant blueprint. Clicking one flies the camera to it like a drone. The picture strips and On the bench now are gone, he asked.
 - Robotic arm page: the arm builds itself part by part (he asked, no scrolling), a click on a part shows its words, then one scroll down sliders move each joint inside the CAD limits.
 - Vehicle page: live since Dec 24 with three runs. He then asked for one animation like the arm page, laid out like his real run, that ends still so you can turn it around.
+- Egg holder page: live, he said yes on Dec 24. The newest carrier loads 8 eggs by itself, a second one stacks on, the rod goes through, then a drag turns it around.
 - About. Tested on the live site at desktop and phone size with no errors on Work and the arm page.
 
 **Not working or not done**
-- Egg holder, CVT, CAD, Notebook and Toolbox pages still have the old brown look. Do not send the site to recruiters until the project pages are done.
+- CVT, CAD, Notebook and Toolbox pages still have the old brown look. Do not send the site to recruiters until the project pages are done.
 - Speed is not confirmed on his own laptop and phone. The test machine has no graphics card.
 - Once, on the preview, the front page arm did not show up on a phone sized test within a minute. The next 11 loads worked. Cause unknown.
 - No Photos tab, he has not sent photos.
@@ -35,13 +36,14 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 | `src/components/WorkMat.astro`, `src/scripts/work-mat.ts` | Blueprint with the projects on the Work page. Spots are in `WIDE` (desktop) and `TALL` (phone) |
 | `src/components/ArmBench.astro`, `src/scripts/arm-bench.ts` | Arm page: the arm builds itself, then sliders |
 | `src/components/DriveStage.astro`, `src/scripts/drive.ts`, `src/scripts/steer.ts` | Vehicle page: the run, turning it around, and the driving math |
+| `src/components/LoadStage.astro`, `src/scripts/load.ts` | Egg holder page: the carrier fills by itself, then turning it around |
 | `src/scripts/clip.ts` | Loads a clip whole, because the host does not send pieces of a file and iPhones need that |
-| `src/pages/work/index.astro`, `src/pages/work/robotic-arm.astro`, `src/pages/work/enes100-otv.astro` | The Work, arm and vehicle pages |
-| `src/pages/work/[slug].astro` | Old look, still used by the egg holder and CVT. Skips `robotic-arm` and `enes100-otv` |
+| `src/pages/work/index.astro`, `src/pages/work/robotic-arm.astro`, `src/pages/work/enes100-otv.astro`, `src/pages/work/egg-holder.astro` | The Work, arm, vehicle and egg holder pages |
+| `src/pages/work/[slug].astro` | Old look, still used by the CVT. Skips the three projects that have their own page |
 | `src/layouts/Base.astro` | Old layout. Delete it once no page uses it |
 | `src/content/projects/<id>/index.md` | Words, numbers and pictures of each project |
-| `tools/check-work-page.cjs`, `tools/check-arm-page.cjs`, `tools/check-otv-page.cjs` | Use every control and print ok or FAIL. Build first, serve `dist` on port 4321 |
-| `tools/render-parts.cjs` | Draws the arm part pictures from the live 3D code |
+| `tools/check-work-page.cjs`, `tools/check-arm-page.cjs`, `tools/check-otv-page.cjs`, `tools/check-egg-page.cjs` | Use every control and print ok or FAIL. Build first, serve `dist` on port 4321 |
+| `tools/render-parts.cjs`, `tools/render-eggs.cjs` | Draw the arm and egg holder pictures from the live 3D code |
 
 ## 4. What changed
 
@@ -73,10 +75,11 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 - Turning every line orange on hover washed out the vehicle. Only the outline changes now.
 - On phones the drawing was measured before the words above it existed, so they covered it. Reserve their space first.
 - Recording at 30 frames a second made smooth motion look choppy. Record at 60.
+- A solid full width strip over the bottom of a 3D picture made Chromium clip the same height off the top. On the egg holder page the strip fades at its edge, which stops it.
 
 ## 6. What comes next
 
-**Next step:** the vehicle page is live (one animation, then turn it around). The egg holder page is next, when he says so.
+**Next step:** swap in his new STL with the rod hole, and offer to put the newest carrier on the Work page (it still shows Rev A).
 
 **After that**
 1. CVT page, in the same look.
@@ -87,6 +90,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 
 **Still waiting on him**
 - Vehicle: did the crane lift the puck on the official run, and what material and thickness is the index?
+- Egg holder: rod size, foam, rev letter and date, printed or not, who made the CAD he started from.
 - Photos for a Photos tab, first CVT CAD.
 - Is the drop smooth on his laptop and phone, and how long does it take to load on cell data?
 - This live line on the arm page is in his voice, but he never confirmed it: "The lower arm link carries the weight of everything above it, so it is the biggest part. If I built it again, I would cut material out of it first."

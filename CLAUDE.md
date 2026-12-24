@@ -85,9 +85,10 @@ both egg holders). Always paint from these, never from `public/models/`.
   "Steering by speed" figure (front wheel drive, two driven ShareGoo wheels, two free mecanum wheels at the back; facts from the
   Team Builders MS9 report and mission code).
 - MA-002 CVT Case Redesign: research stage, no images yet, not featured on home. Has the "How a CVT changes ratio" principle figure.
-- MA-003 Egg Payload Holder: three iterations in muted egg colors (he wants relaxed, not vibrant): Rev A lightweight (quail),
-  Rev B full (robin), Rev C tall cage (chicken, 166.4 mm tall, 61.4 cm³). Material chart, compare wipe between Rev A and Rev B,
-  carousel with all three. Rev C (his design, Nov 19 2026) has a revision entry and CAD page C-013.
+- MA-003 Egg Payload Holder: on its own page in the new look (live since Dec 24 2026). Four versions in muted egg colors
+  (he wants relaxed, not vibrant): Rev A lightweight (quail), Rev B full (robin), Rev C tall cage (chicken, 166.4 mm tall, 61.4 cm³), and the newest
+  ("Egg Holder5", chicken, same height, 139.4 cm³, no rev letter from him yet). He says 4 eggs, foam, 4 more eggs = 8 in a carrier, two stack = 16, and the rod hole
+  is missing in his CAD. `tools/source/egg-5.glb` has that hole added by me at Rev C's 12.7 mm. When he sends the fixed STL, replace it: `tools/stl2glb.py`, `paint-eggs.mjs ... chicken`, `jpeg-textures.mjs`.
 - MA-004 Desktop Robotic Arm: clickable 3D assembly (parts list, explode, isolate, Pose with joint limits from the CAD,
   Build log replay), industrial orange colorway, every part described (the teeth pressure figure is only in the notebook). Home cover is the arm render.
 - Home has an At a glance section for recruiters; SEO, link previews, sitemap and robots.txt are done.
@@ -120,7 +121,10 @@ both egg holders). Always paint from these, never from `public/models/`.
   Check with `node tools/check-steer.mjs` and `node tools/check-otv-page.cjs`. `public/models/otv.glb` is split so the wheels turn, run `tools/split-otv.cjs` on any new export.
   The live host ignores range requests and iPhones need them for video, so clips are fetched whole (`src/scripts/clip.ts`). Use it for every new clip.
   Check the others with `node tools/check-arm-page.cjs` and `node tools/check-work-page.cjs`. `src/styles/site.css` turns the moving figures into blueprints on new pages.
-  Next: egg holder and CVT pages in the same pattern (they still use `[slug].astro`), then CAD, Notebook, Toolbox on `Site.astro`, the CAD page models
+  Egg holder page (`src/pages/work/egg-holder.astro`, `LoadStage.astro`, `src/scripts/load.ts`): his idea, the carrier loads itself. Everything is a function of the time `t`. The front wall goes see through
+  (`seeIn`), because a normal wall hides the eggs. Eggs are set down gently, not dropped. A large egg (57 x 44 mm) only clears the bottom ring blunt end down. Foam, eggs, rod and rod hole are drawn to fit and the page says so.
+  Check with `node tools/check-egg-page.cjs`, redraw its pictures with `node tools/render-eggs.cjs`. The Work page still shows Rev A.
+  Next: CVT page in the same pattern (it still uses `[slug].astro`), then CAD, Notebook, Toolbox on `Site.astro`, the CAD page models
   and `src/assets/cad/` pictures in the new gradient (still the old paint, so they match each other), wire the CMS edit mode, then delete `Base.astro` with the old home parts (AsciiPond, ProfileCard, hero fields in `home.json`).
 - Portfolio PDF for applications (first used for Figure AI): `public/files/muhammad-ali-portfolio.pdf`, unlinked on the site.
   Rebuild: `python3 tools/portfolio-pdf/prep.py`, then `node tools/portfolio-pdf/build.cjs` (warns if a page overflows).
@@ -145,7 +149,8 @@ both egg holders). Always paint from these, never from `public/models/`.
 
 - OTV: did the crane lift the puck on the official run, and what material and thickness is the index? From the report: the red arms are the Index, which he designed and laser cut
   (Sierra made the rest of the OTV CAD); the yellow piece is the 3D printed Index Connection Piece, the battery is a 12 V Kastar NiMH pack.
-- Egg holder: print weights and drop test results. Rev C: why it is taller, which version flies.
+- Egg holder: rod size, foam thickness and what keeps the top four eggs from sliding, rev letter and date of the newest one, is it printed, who made the CAD he started from,
+  print weights and drop test results, which version flies, the new STL with the rod hole.
 - CVT: first CAD and the latch decision.
 - Arm: what drives the shoulder joint.
 - ENME202 MATLAB and Python work on GitHub, then show it with the software viewer.

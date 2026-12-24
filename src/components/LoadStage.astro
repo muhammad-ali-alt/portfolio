@@ -1,0 +1,67 @@
+---
+// The top of the egg holder's page: the title, and the carrier in 3D that fills up by itself. The movement is in src/scripts/load.ts.
+// Without WebGL a picture of the same thing shows.
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props { project: CollectionEntry<'projects'>; carrier: string }
+const { project, carrier } = Astro.props, d = project.data;
+---
+<section class="load" aria-labelledby="title">
+  <canvas data-carrier={carrier} tabindex="0" role="application" aria-label="The egg carrier in 3D on a blueprint. It fills with eggs and a second one stacks on. Arrow keys turn it around."></canvas>
+  <div class="ld-top wrap">
+    <div>
+      <h1 id="title">{d.title}</h1>
+      <p class="ld-lede">One carrier holds 8 eggs. Two stack to hold 16.</p>
+      <p class="ld-note">The eggs, foam, rod and rod hole are drawn to fit.</p>
+    </div>
+  </div>
+  <Image class="ld-still" src={d.cover!} alt={d.coverAlt ?? ''} widths={[600, 1000]} sizes="(max-width: 819px) 90vw, 50vw" loading="lazy" />
+  <div class="ld-foot wrap">
+    <button type="button" class="btn ld-play">Pause</button>
+    <div class="ld-bar"><i><b></b></i><p></p></div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.load');
+  if (root) import('../scripts/load').then((m) => m.startLoad(root)).catch((e) => { console.warn('3D scene unavailable', e); root.classList.add('is-still'); });
+</script>
+
+<style>
+  .load { position: relative; height: 100svh; min-height: 600px; overflow: clip; display: grid; grid-template-rows: auto 1fr auto; background: var(--paper); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity 0.5s; }
+  canvas:active { cursor: grabbing; } canvas:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
+  .load:global(.is-live) canvas { opacity: 1; }
+  /* things come down from behind the menu */
+  .load::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--bar) + 24px); background: linear-gradient(var(--paper) 40%, transparent); pointer-events: none; }
+  .ld-top { position: relative; z-index: 1; padding-top: calc(var(--bar) + 20px); pointer-events: none; }
+  .ld-top > div { width: min(30%, 380px); }
+  .ld-top h1 { font-size: clamp(2rem, 3.4vw, 3.2rem); line-height: 1.04; }
+  .ld-lede { margin: 14px 0 0; font-size: var(--t-1); line-height: 1.4; }
+  .ld-note { margin: 8px 0 0; color: var(--ink-2); font-size: var(--t-0); line-height: 1.4; }
+  .ld-still { display: none; }
+
+  .ld-foot { grid-row: 3; position: relative; z-index: 2; display: flex; align-items: center; gap: var(--s3); padding-top: 14px; padding-bottom: 24px; opacity: 0; transition: opacity 0.25s; }
+  /* fades at the edge on purpose: behind a solid full width strip Chromium clips the same height off the other end of the 3D picture */
+  .ld-foot::before { content: ''; position: absolute; z-index: -1; inset: -8px -50vw 0; background: linear-gradient(transparent, var(--paper) 8px); }
+  .load:global(.is-live) .ld-foot { opacity: 1; }
+  .load:not(:global(.is-live)) .ld-foot { pointer-events: none; }
+  .ld-play { flex: none; min-width: 9rem; }
+  .ld-bar { flex: 1; min-width: 0; }
+  .ld-bar i { display: block; height: 12px; border-radius: 4px; overflow: hidden; background: color-mix(in oklab, var(--paper), var(--ink) 14%); }
+  .ld-bar b { display: block; height: 100%; background: var(--c2); transform: scaleX(0); transform-origin: 0 50%; }
+  .ld-bar p { margin: 8px 0 0; min-height: 1.3em; font-size: var(--t-0); line-height: 1.3; }
+
+  @media (max-width: 819px), (orientation: portrait) {
+    .ld-top { padding-top: calc(var(--bar) + 6px); padding-bottom: 14px; background: linear-gradient(var(--paper) calc(100% - 14px), transparent); }
+    .ld-top > div { width: auto; } .ld-top h1 { font-size: min(8.4vw, 2.6rem); }
+    .ld-lede { margin-top: 6px; } .ld-note { margin-top: 2px; }
+    .ld-foot { gap: 14px; padding-top: 6px; padding-bottom: 12px; } .ld-play { min-width: 0; width: 6.6rem; min-height: 44px; padding: 0 4px; font-size: var(--t-0); }
+    .ld-bar p { min-height: 2.5em; font-size: 0.8125rem; line-height: 1.25; }
+  }
+  /* no WebGL: the words and a picture */
+  .load:global(.is-still) { display: block; height: auto; min-height: 0; }
+  .load:global(.is-still) :is(canvas, .ld-foot) { display: none; }
+  .load:global(.is-still) .ld-still { display: block; width: min(90%, 420px); height: auto; margin: var(--s4) auto 0; }
+</style>

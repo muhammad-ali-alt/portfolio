@@ -1,0 +1,94 @@
+---
+// The egg holder's page, in the same pattern as robotic-arm.astro: it fills by itself on top, then pictures, long notes closed.
+import { render } from 'astro:content';
+import { Image, getImage } from 'astro:assets';
+import Site from '../../layouts/Site.astro';
+import LoadStage from '../../components/LoadStage.astro';
+import seat from '../../content/projects/egg-holder/seat.png';
+import lip from '../../content/projects/egg-holder/lip.png';
+import { getAllProjects, getProjects } from '../../lib/content';
+import { mdInline } from '../../lib/markdown';
+
+const project = (await getAllProjects()).find((p) => p.id === 'egg-holder')!;
+const d = project.data;
+const { Content } = await render(project);
+const listed = await getProjects(), next = listed[(listed.findIndex((p) => p.id === project.id) + 1) % listed.length];
+const ogImage = (await getImage({ src: d.cover as ImageMetadata, width: 1200, format: 'png' })).src;
+// one line for each version, in the order of d.models
+const SAID = ['Two rings and struts. 38.5 cm³ of material.', 'A solid wall. 85.0 cm³.', 'Taller, with a hole for the rod. 61.4 cm³.', 'A wall with windows, and it stacks. 139.4 cm³.'];
+---
+<Site title={d.title} description={d.summary} image={ogImage} type="article">
+  <article>
+    <LoadStage project={project} carrier={d.models.at(-1)!.src} />
+
+    <section class="wrap close">
+      <figure>
+        <Image src={seat} alt="A cut through the plate. An egg sits in its opening with room under it." widths={[480, 900, 1400]} sizes="(max-width: 819px) 92vw, 560px" loading="lazy" />
+        <figcaption><b>The egg sits in the plate</b>Each opening narrows to 43 mm. A large egg is about 44 mm wide.</figcaption>
+      </figure>
+      <figure>
+        <Image src={lip} alt="A cut through two stacked carriers. The lip of the lower one sits inside the upper one." widths={[480, 900, 1400]} sizes="(max-width: 819px) 92vw, 560px" loading="lazy" />
+        <figcaption><b>The lip holds the next carrier</b>It goes 3.8 mm up into the carrier above, shown in orange.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap">
+      <h2>How it changed</h2>
+      <ol class="revs">
+        {d.models.map((m, i) => <li><Image src={m.image as ImageMetadata} alt="" widths={[260, 520]} sizes="(max-width: 819px) 44vw, 270px" loading="lazy" /><b>{m.label.split(',')[0]}</b><span>{SAID[i]}</span></li>)}
+      </ol>
+    </section>
+
+    <section class="wrap now">
+      <h2>Where it stands</h2>
+      <p class="lead">{d.brief!.results}</p>
+      <p>I started from an existing egg holder CAD. <span set:html={mdInline(d.credit!)} /></p>
+      <details>
+        <summary>Read all my notes on this holder</summary>
+        <div class="notes"><Content /></div>
+      </details>
+    </section>
+
+    <nav class="wrap next" aria-label="Next project"><a href={`/work/${next.id}/`}><span>Next project</span><b>{next.data.title}</b></a></nav>
+  </article>
+</Site>
+
+<style>
+  section { margin-top: var(--s6); }
+  .load { margin-top: 0; }
+  section > p { max-width: 56ch; color: var(--ink-2); text-wrap: pretty; }
+  h2 { max-width: 18ch; }
+  figure { margin: 0; }
+
+  .close { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s3); }
+  .close img { display: block; width: 100%; height: auto; border-radius: var(--r); background: var(--panel); }
+  figcaption { margin-top: 12px; color: var(--ink-2); text-wrap: pretty; }
+  figcaption b { display: block; color: var(--ink); font: 800 var(--t-2)/1.15 var(--display); margin-bottom: 4px; }
+
+  .revs { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s3) var(--s2); }
+  .revs li { display: grid; gap: 2px; align-content: start; }
+  .revs img { width: 100%; height: auto; padding: 18px; box-sizing: border-box; background: var(--panel); border-radius: var(--r); margin-bottom: 10px; } /* one camera for all four, so the sizes compare */
+  .revs span { color: var(--ink-2); font-size: var(--t-0); line-height: 1.4; }
+
+  .now .lead { margin: var(--s3) 0 0; font-size: var(--t-2); line-height: 1.4; color: var(--ink); }
+  details { margin-top: var(--s4); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  summary { cursor: pointer; min-height: 56px; display: flex; align-items: center; justify-content: space-between; font: 800 var(--t-1)/1.2 var(--display); }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; font-size: var(--t-2); } details[open] summary::after { content: '−'; }
+  .notes { padding: 0 0 var(--s4); max-width: 72ch; }
+  .notes :global(h2) { font-size: var(--t-3); margin: var(--s4) 0 var(--s2); }
+  .notes :global(img) { width: auto; max-width: 100%; height: auto; max-height: 380px; }
+  .notes :global(table) { width: 100%; border-collapse: collapse; font-size: var(--t-0); display: block; overflow-x: auto; }
+  .notes :global(:is(th, td)) { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+
+  .next { margin-top: var(--s6); }
+  .next a { display: grid; gap: 4px; text-decoration: none; }
+  .next span { color: var(--ink-2); }
+  .next b { font: 800 var(--t-4)/1 var(--display); }
+  .next a:hover b { text-decoration: underline; text-decoration-thickness: 4px; }
+
+  @media (max-width: 819px) {
+    .close { grid-template-columns: minmax(0, 1fr); }
+    .revs { grid-template-columns: 1fr 1fr; }
+  }
+</style>
