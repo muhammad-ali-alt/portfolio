@@ -73,7 +73,7 @@ export async function startPart(root: HTMLElement) {
     W = root.clientWidth; H = root.clientHeight; eye.size(W, H);
     const o = root.getBoundingClientRect(), tall = W < 820 || H > W, y = tall ? top.getBoundingClientRect().bottom - o.top : title.getBoundingClientRect().top - o.top, low = foot.getBoundingClientRect().top - o.top - 8;
     [AZ, POL] = tall ? [18, 50] : [32, 60]; // the camera around and down, in degrees. On a phone a straighter sheet is a bigger one
-    const sheet = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => V((a * w) / 2, 0, (b * d) / 2));
+    const r = Math.hypot(w, d) / 2, sheet = Array.from({ length: 12 }, (_, i) => V(r * Math.sin((i * Math.PI) / 6), 0, r * Math.cos((i * Math.PI) / 6))); // the circle its corners travel, so none is cut off when it is turned
     home = eye.fit([...sheet, ...points], AZ, POL, V(0, size.y * 0.42, 0), tall ? { x: 14, y, w: W - 28, h: low - y } : { x: W * 0.36, y, w: W * 0.6, h: low - y });
     eye.shoot(AZ, home);
     if (!fall || clock < END) {
