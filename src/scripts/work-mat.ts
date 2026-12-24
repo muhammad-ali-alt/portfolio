@@ -11,15 +11,16 @@ import { blueprint, Eye, RAD, UP, type Box, type View } from './blueprint';
 
 // Where each project stands, in meters from the middle of the mat: right, then away from you. `yaw` turns it, `tag` is where its name hangs
 // (right, up, toward you, from the project; on the mat in front of it when left out) and `near` is the camera close up: around, down.
-// The angles, spots and turns are measured from the layout Muhammad picked: desktop 27 degrees above the mat, phone 33.
+// The camera angles and turns are measured from the layout Muhammad picked: desktop 27 degrees above the mat, phone 33. The spots are his too, spread so
+// the gaps are even. A project that moves sideways turns with it (atan of right over 1.6 to 1.9 m), so it still shows him the same side.
 interface Spot { at: [number, number]; yaw: number; near: [number, number]; tag?: [number, number, number] }
 interface Sheet { size: [number, number]; pol: number; aim: number; block: boolean; spots: Record<string, Spot> }
-// a real Arch E1 sheet, and an A1 sheet standing up
-const WIDE: Sheet = { size: [1.067, 0.762], pol: 63, aim: 0.175, block: true, spots: {
-  'enes100-otv': { at: [0.072, -0.062], yaw: -114, near: [-14, 66] }, 'robotic-arm': { at: [0.431, 0.25], yaw: -216, near: [14, 76] }, 'egg-holder': { at: [0.415, -0.163], yaw: -277, near: [-12, 60] },
+// real drawing sheets: Arch E1, and Arch D standing up
+const WIDE: Sheet = { size: [1.067, 0.762], pol: 63, aim: 0.13, block: true, spots: {
+  'enes100-otv': { at: [-0.152, -0.02], yaw: -106, near: [-14, 66] }, 'robotic-arm': { at: [0.262, 0.247], yaw: -211, near: [14, 76] }, 'egg-holder': { at: [0.275, -0.152], yaw: -272, near: [-12, 60] },
 } };
-const TALL: Sheet = { size: [0.594, 0.841], pol: 57, aim: 0.435, block: false, spots: {
-  'enes100-otv': { at: [0, -0.15], yaw: -124, near: [-14, 62] }, 'robotic-arm': { at: [-0.141, 0.205], yaw: -217, near: [-13, 72], tag: [0.235, 0.19, 0] }, 'egg-holder': { at: [0.16, 0.175], yaw: -269, near: [30, 56], tag: [0, 0.095, 0] },
+const TALL: Sheet = { size: [0.61, 0.914], pol: 57, aim: 0.435, block: false, spots: {
+  'enes100-otv': { at: [0, -0.155], yaw: -124, near: [-14, 62] }, 'robotic-arm': { at: [-0.14, 0.24], yaw: -217, near: [-13, 72], tag: [0.235, 0.25, 0] }, 'egg-holder': { at: [0.15, 0.2], yaw: -269, near: [30, 56], tag: [0.01, 0.162, 0] },
 } };
 const FOV = 24;
 
@@ -33,7 +34,7 @@ class Glide {
 /** The outermost points of a model, which is all that framing it needs: the farthest one in each of 306 directions. */
 const WAYS = [...[-1, 1].flatMap((n) => [[n, 0, 0], [0, n, 0], [0, 0, n]]), ...Array.from({ length: 300 }, (_, i) => { const y = 1 - (2 * i + 1) / 300, r = Math.sqrt(1 - y * y), a = i * 2.399963; return [r * Math.cos(a), y, r * Math.sin(a)]; })];
 const shell = (points: T.Vector3[]) => [...new Set(WAYS.map(([x, y, z]) => { let far = points[0], most = -Infinity; for (const p of points) { const d = p.x * x + p.y * y + p.z * z; if (d > most) { most = d; far = p; } } return far; }))];
-interface Item { id: string; holder: T.Group; stand: T.Matrix4; points: T.Vector3[]; room: T.Box3; rims: { value: T.Color }[]; prints: { line: LineSegments2; from: T.Object3D }[]; hop: Spring; top: number; front: T.Vector3; tag: HTMLElement; card: HTMLElement; near: View; az: number; above: boolean }
+interface Item { id: string; holder: T.Group; stand: T.Matrix4; points: T.Vector3[]; room: T.Box3; rims: { value: T.Color }[]; prints: { line: LineSegments2; from: T.Object3D }[]; hop: Spring; top: number; front: T.Vector3; tag: HTMLElement; card: HTMLElement; near: View; az: number; above: boolean; lift: number }
 
 export async function startMat(root: HTMLElement) {
   const canvas = root.querySelector('canvas')!, h1 = root.querySelector('h1')!;
@@ -71,7 +72,7 @@ export async function startMat(root: HTMLElement) {
       scene.add(line);
       return { line, from };
     });
-    return { id: tag.dataset.id!, holder, stand: new T.Matrix4(), points: points.map((q) => q.add(inner.position)), room: new T.Box3(), rims: thing.rims, prints, hop: new Spring(0, 14), top: box.max.y - box.min.y, front: new T.Vector3(), tag, card: cards[i], near: null!, az: 0, above: false };
+    return { id: tag.dataset.id!, holder, stand: new T.Matrix4(), points: points.map((q) => q.add(inner.position)), room: new T.Box3(), rims: thing.rims, prints, hop: new Spring(0, 14), top: box.max.y - box.min.y, front: new T.Vector3(), tag, card: cards[i], near: null!, az: 0, above: false, lift: 1 };
   });
 
   // ── the mat ───────────────────────────────────────────────
@@ -88,14 +89,12 @@ export async function startMat(root: HTMLElement) {
       const across = w > d ? 14 : 8, down = w > d ? 10 : 12, half = (m + f) / 2;
       for (let i = 0; i < across; i++) for (const y of [half, H - half]) { const x = f + ((i + 0.5) * (W - 2 * f)) / across; c.fillText(String(i + 1), x, y); if (i) c.fillRect(f + (i * (W - 2 * f)) / across, y - (f - m) / 2, 0.0008 * k, f - m); }
       for (let i = 0; i < down; i++) for (const x of [half, W - half]) { const y = f + ((i + 0.5) * (H - 2 * f)) / down; c.fillText('ABCDEFGHIJKL'[i], x, y); if (i) c.fillRect(x - (f - m) / 2, f + (i * (H - 2 * f)) / down, f - m, 0.0008 * k); }
-      // title block
-      const rows = root.dataset.block!.split('|');
+      // the title strip along the front
       if (s.block) {
-        type(0.0155, '#fff');
-        const bw = Math.max(...rows.map((row) => c.measureText(row).width)) + 0.024 * k, lh = 0.034 * k, bh = lh * rows.length, bx = f, by = H - f - bh;
-        c.fillStyle = css(NIGHT); c.fillRect(bx, by, bw, bh); c.lineWidth = 0.0012 * k; c.strokeRect(bx, by, bw, bh);
-        c.textAlign = 'left';
-        rows.forEach((row, i) => { type(0.0155, i ? css(CHALK) : '#fff'); c.fillText(row, bx + 0.012 * k, by + lh * (i + 0.53)); if (i) c.fillRect(bx, by + lh * i, bw, 0.0008 * k); });
+        const lh = 0.034 * k, top = H - f - lh, rows = root.dataset.block!.split('|'), pad = 0.014 * k;
+        c.lineWidth = 0.0012 * k; c.strokeRect(f, top, W - 2 * f, lh); type(0.0155, css(CHALK));
+        let x = f;
+        rows.forEach((row, i) => { const end = i === rows.length - 1; c.textAlign = end ? 'right' : 'left'; c.fillText(row, end ? W - f - pad : x + pad, top + lh * 0.53); if (!end) { x += c.measureText(row).width + 2 * pad; c.fillRect(x, top, 0.0012 * k, lh); } });
       }
     });
   }
@@ -112,6 +111,7 @@ export async function startMat(root: HTMLElement) {
   }
 
   // ── layout ────────────────────────────────────────────────
+  const up = new T.Vector3();
   let W = 1, H = 1, tall = false, stale = true, sharp = 1, dirty = true, laid: Sheet | null = null, home: View;
   function layout() {
     W = root.clientWidth; H = root.clientHeight; tall = W < 820 || H > W;
@@ -122,6 +122,8 @@ export async function startMat(root: HTMLElement) {
     // everything on the mat and its four corners
     const seen = [...stand.flat(), ...[[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].map(([a, b]) => new T.Vector3(a * w, 0, b * d))];
     home = eye.fit(seen, 0, s.pol, new T.Vector3(0, 0, -s.aim), { x: tall ? 4 : 12, y: tall ? head + 6 : bar + 16, w: W - (tall ? 8 : 24), h: tall ? H - head - 26 : H - bar - 50 });
+    eye.shoot(0, home);
+    items.forEach((q, i) => { for (q.lift = 0.1; q.lift < 1 && stand[i].some((p) => eye.see(up.copy(p).setY(p.y + q.lift))[1] > 0); ) q.lift += 0.05; });
     items.forEach((q, i) => {
       const sp = s.spots[q.id], world = stand[i], c = q.card;
       const box: Box = tall ? { x: 26, y: bar + 14, w: W - 52, h: c.offsetTop - bar - 34 } : { x: c.offsetLeft + c.offsetWidth + 60, y: bar + 40, w: W - c.offsetLeft - c.offsetWidth - 130, h: H - bar - 100 };
@@ -198,15 +200,17 @@ export async function startMat(root: HTMLElement) {
   });
 
   // ── one frame ─────────────────────────────────────────────
-  let intro = calm ? 1 : 0, last = performance.now(), slow = 0;
+  // each project comes down from above the screen in FALL seconds: lets go gently, lands gently, and never moves far between two frames
+  const START = (i: number) => 0.3 + i * 0.2, FALL = 1.2, END = START(items.length - 1) + FALL, fall = (t: number) => { const x = clamp(t / FALL); return 1 - x * x * x * (x * (x * 6 - 15) + 10); };
+  let clock = END, last = 0, slow = 0;
   function frame(dt: number) {
     if (stale) { stale = false; renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * sharp); renderer.setSize(W, H, false); }
-    if (intro < 1) intro = Math.min(1, intro + dt / 2);
+    clock = Math.min(END, clock + dt);
     aim();
     if (!still) KEYS.forEach((k) => fly[k].to(goal[k], dt));
     const moving = !still && KEYS.some((k) => Math.abs(fly[k].b.x - goal[k]) > (k === 'ox' || k === 'oy' ? 0.2 : k === 'pol' || k === 'az' ? 0.02 : 0.0002) || Math.abs(fly[k].b.v) > 0.01);
     view.look.set(fly.x.b.x, fly.y.b.x, fly.z.b.x);
-    view.dist = Math.exp(fly.dist.b.x) * (1 + (1 - out(intro)) * 0.14); view.x = fly.ox.b.x; view.y = fly.oy.b.x;
+    view.dist = Math.exp(fly.dist.b.x) * (1 + (1 - out(clock / END)) * 0.14); view.x = fly.ox.b.x; view.y = fly.oy.b.x;
     view.pol = clamp(fly.pol.b.x + tiltS.to(tilt, dt), 5, 84);
     const az = fly.az.b.x + swayS.to(sway, dt) + turnS.to(turn, dt);
     // it leans into its turns
@@ -214,11 +218,11 @@ export async function startMat(root: HTMLElement) {
     px.value.set(1.9 / W, 1.9 / H);
     if (probe && !drag) { probe = false; over = pick(); canvas.style.cursor = over >= 0 && over !== at ? 'pointer' : 'grab'; }
 
-    chalk.opacity = 0.85 * ease(clamp(intro / 0.35));
+    chalk.opacity = 0.85 * ease(clamp(clock / 0.6)); sun.shadow.intensity = ease(clamp((clock - 0.3) / 0.8));
     let busy = false;
     items.forEach((q, i) => {
-      const up = over === i && i !== at ? 1 : 0, was = q.holder.position.y, h = q.hop.to(up, dt), drop = clamp((intro - 0.32 - i * 0.12) / 0.38);
-      q.holder.position.y = h * 0.016 + (1 - drop * drop) * 0.4; q.holder.visible = drop > 0;
+      const up = over === i && i !== at ? 1 : 0, was = q.holder.position.y, h = q.hop.to(up, dt);
+      q.holder.position.y = h * 0.016 + (clock < END ? fall(clock - START(i)) * q.lift : 0);
       if (q.holder.position.y !== was) renderer.shadowMap.needsUpdate = true;
       q.rims.forEach((r) => r.value.copy(INK).lerp(HOT, h).convertLinearToSRGB());
       busy ||= q.hop.busy || Math.abs(h - up) > 0.005;
@@ -227,8 +231,8 @@ export async function startMat(root: HTMLElement) {
       q.tag.classList.toggle('is-over', over === i);
     });
     renderer.render(scene, eye.cam);
-    dirty = busy || moving || intro < 1 || swayS.busy || tiltS.busy || turnS.busy || Math.abs(turnS.x - turn) > 0.05 || Math.abs(swayS.x - sway) > 0.02;
-    root.classList.toggle('is-ready', intro === 1);
+    dirty = busy || moving || clock < END || swayS.busy || tiltS.busy || turnS.busy || Math.abs(turnS.x - turn) > 0.05 || Math.abs(swayS.x - sway) > 0.02;
+    root.classList.toggle('is-ready', clock === END);
   }
 
   let seen = true;
@@ -238,8 +242,13 @@ export async function startMat(root: HTMLElement) {
   new ResizeObserver(() => { const s = still; still = at < 0 || s; layout(); still = s; }).observe(root);
   if (read() >= 0) { go(read(), false); }
   land(); still = false;
-  frame(0);
+  // before anyone sees it: send everything to the graphics card, then pick the sharpness it can draw in time. Doing either during the drop makes it stutter.
   await renderer.compileAsync(scene, eye.cam);
+  const gl = renderer.getContext(), pixel = new Uint8Array(4);
+  const cost = () => { const t = performance.now(); renderer.shadowMap.needsUpdate = true; frame(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); return performance.now() - t; };
+  cost();
+  while (cost() > 22 && Math.min(devicePixelRatio, 2) * sharp > 1.2) { sharp -= 0.15; stale = true; }
+  if (!calm) { clock = 0; frame(0); }
   root.classList.add('is-live');
   last = performance.now();
   renderer.setAnimationLoop((t) => {

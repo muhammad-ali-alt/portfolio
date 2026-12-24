@@ -108,8 +108,9 @@ both egg holders). Always paint from these, never from `public/models/`.
   Robotic arm page (`src/pages/work/robotic-arm.astro`, `ArmBench.astro`, `src/scripts/arm-bench.ts`): the parts lie on a blueprint and build the arm as you
   scroll, one short line per part (`step` in the content file), the bar at the bottom is the material used so far, then sliders move the arm inside the CAD
   limits. Pictures and numbers first, long notes closed. `src/scripts/arm-model.ts` loads and paints the arm for both pages.
-  Work page (`WorkMat.astro`, `src/scripts/work-mat.ts`, his idea): the featured projects stand on one giant blueprint at their real size, laid out and seen
-  from the same angle as the mock he sent (measured from it, do not change `WIDE`, `TALL` or `pol` without asking), and clicking one flies the camera to it like a drone.
+  Work page (`WorkMat.astro`, `src/scripts/work-mat.ts`, his idea): the featured projects stand on one giant blueprint at their real size, seen from the
+  same angle as the mock he sent (measured from it, keep `pol`), spread with even gaps inside the frame (he asked), and clicking one flies the camera to it like a drone.
+  They come down smoothly from above the screen. Send models to the graphics card before anything moves, a part that first shows mid animation freezes it.
   A new project needs a spot in both sheets. Cards on phones must not span the full width, Chromium then clips the canvas behind them.
   `src/scripts/blueprint.ts` is the sheet and camera both pages share.
   Check them with `node tools/check-arm-page.cjs` and `node tools/check-work-page.cjs`. `src/styles/site.css` turns the moving figures into blueprints on new pages.

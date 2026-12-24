@@ -10,6 +10,8 @@ const IDS=['enes100-otv','robotic-arm','egg-holder'],NAMES=['Autonomous Over Ter
 const at=(p,id,dy)=>p.evaluate(([id,dy])=>{const r=document.querySelector(`.mt-tag[data-id=${id}]`).getBoundingClientRect();return[r.x+r.width/2,r.y+dy]},[id,dy]);
 await Promise.all([
 (async()=>{const p=await open();await p.waitForSelector('.mat.is-live',{timeout:40000});const tick=(n=300)=>p.evaluate(n=>__tick(n),n);
+// the drop: a name hangs from its project, so its path on the screen is the path of the camera, and `is-ready` marks the end. Everything has to be on the graphics card before it starts.
+say('nothing is sent to the graphics card during the drop',await p.evaluate(()=>{let sent=0;const P=WebGL2RenderingContext.prototype;for(const k of ['linkProgram','texStorage2D']){const o=P[k];P[k]=function(...a){sent++;return o.apply(this,a)}}const big=P.bufferData;P.bufferData=function(t,d,...a){if((d?.byteLength??d)>20000)sent++;return big.call(this,t,d,...a)};__tick(130);return sent})===0);
 await tick();await p.evaluate(()=>__draws());await tick(60);say('draws nothing while idle',await p.evaluate(()=>__draws())===0);
 await p.click(`.mt-tag[data-id=${IDS[0]}]`);await tick();say('a name flies to its project',await on(p)===NAMES[0]&&p.url().endsWith('#'+IDS[0]));
 await p.waitForTimeout(600);say('names and title hide close up',await p.evaluate(()=>[...document.querySelectorAll('.mat h1,.mt-tag')].every(x=>getComputedStyle(x).opacity==='0')));
