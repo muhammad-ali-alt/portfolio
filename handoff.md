@@ -1,0 +1,84 @@
+# Handoff, Dec 24 2026
+
+Read `CLAUDE.md` first, it has the standing rules. This file is only where the redesign stands.
+
+## 1. Goal
+
+Redo the whole front end of the portfolio so it is consistent and not "vibe coded", and helps land a summer 2027 mechanical engineering internship, ideally motorsport or F1. More showing, fewer words, everything interactive.
+
+## 2. Where we are right now
+
+`main` and the preview branch `claude/elegant-clarke-cixaha` had the same site at commit `cdcb9c1`. Live: https://aliworks-umd.pages.dev
+
+**Working, live and approved**
+- Front page: only the 3D arm, which hunts the cursor like a crocodile, then a blueprint section on scroll.
+- Work: vehicle, arm and egg holder stand on one giant blueprint. Clicking one flies the camera to it like a drone. Picture strips below.
+- Robotic arm page: scrolling builds the arm part by part, then sliders move each joint inside the CAD limits.
+- About. Tested on the live site at desktop and phone size with no errors on Work and the arm page.
+
+**Not working or not done**
+- Vehicle, egg holder, CVT, CAD, Notebook and Toolbox pages still have the old brown look. Do not send the site to recruiters until the project pages are done.
+- Speed is not confirmed on his own laptop and phone. The test machine has no graphics card.
+- Once, on the preview, the front page arm did not show up on a phone sized test within a minute. The next 11 loads worked. Cause unknown.
+- No Photos tab, he has not sent photos.
+
+## 3. Files we're working in
+
+| File | What it does |
+|---|---|
+| `src/layouts/Site.astro` | Layout of every new page: menu, footer, © line |
+| `src/styles/site.css` | Colors, type, spacing for the new look. Also turns the moving figures into blueprints |
+| `src/scripts/arm-model.ts` | Loads, paints and outlines the 3D models. Shared by all three scenes |
+| `src/components/ArmStage.astro`, `src/scripts/arm-stage.ts` | Front page arm |
+| `src/scripts/blueprint.ts` | The blueprint sheet and the camera, shared by Work and the arm page |
+| `src/components/WorkMat.astro`, `src/scripts/work-mat.ts` | Blueprint with the projects on the Work page. Spots are in `WIDE` (desktop) and `TALL` (phone) |
+| `src/components/ArmBench.astro`, `src/scripts/arm-bench.ts` | Arm page: build on scroll, then sliders |
+| `src/pages/work/index.astro`, `src/pages/work/robotic-arm.astro` | The Work page and the arm page |
+| `src/pages/work/[slug].astro` | Old look, still used by the vehicle, egg holder and CVT. Skips `robotic-arm` |
+| `src/layouts/Base.astro` | Old layout. Delete it once no page uses it |
+| `src/content/projects/<id>/index.md` | Words, numbers and pictures of each project |
+| `tools/check-work-page.cjs`, `tools/check-arm-page.cjs` | Use every control and print ok or FAIL. Build first, serve `dist` on port 4321 |
+| `tools/render-parts.cjs` | Draws the arm part pictures from the live 3D code |
+
+## 4. What changed
+
+- New front page, Work and About on the new layout. Titles in Cooper Hewitt, warm gray page, arm in one orange gradient.
+- New robotic arm page and new arm pictures. Volume corrected from 578 to 580 cm³ on the site, because 578 counted only one jaw. The resume still says 578 for eight separate parts.
+- New blueprint on the Work page, seen from the same angle as the mock he sent. Vehicle on its wheels, even gaps, smooth drop.
+- New link preview picture (`public/og.jpg`) and two check scripts.
+
+## 5. What we tried that failed
+
+**He rejected**
+- A ring or circle around the arm.
+- A bright white page, and the orange and black arm paint.
+- Description text over the drawing, and Selected work and About on the front page.
+
+**Broke or looked wrong**
+- Arm bending backward to reach the right side looked deformed. It has to turn its body to face the cursor first.
+- Arm winding up a bite while the cursor moved ran 0.30 s behind. It now aims ahead and only chases while the cursor moves.
+- Copying the spots from his mock exactly crowded the right side of the mat, because his mock had text on the left.
+- An A0 sheet on desktop made the models about 17% too small. Arch E1 fits.
+- Hiding each model until its turn to drop froze the page three times, because it reached the graphics card mid fall. Load everything first.
+- A fall that ends at full speed, and a spring fall, both moved too far between frames. A smooth S curve over 1.2 s works.
+- Cards as wide as the phone screen made Chromium clip the 3D picture behind them. Keep a margin on both sides.
+- Clicking only on the exact model missed gaps, like between the index arms. The box around each model counts now.
+- Turning every line orange on hover washed out the vehicle. Only the outline changes now.
+- Recording at 30 frames a second made smooth motion look choppy. Record at 60.
+
+## 6. What comes next
+
+**Next step:** ask him if you can start the vehicle page (he was asked, no answer yet). Build it as `src/pages/work/enes100-otv.astro` on `Site.astro`, and skip `enes100-otv` in `[slug].astro` like `robotic-arm`. Real photos and video come first, three clips (`otv-run`, `otv-index`, `otv-hallway`) and four photos are already in `public/uploads/otv/`. `otv.glb` is one single mesh, so it cannot build part by part like the arm. The layout is a guess until he sees it.
+
+**After that**
+1. Egg holder page, then CVT page, in the same look.
+2. CAD, Notebook and Toolbox on `Site.astro`, with the CAD models and `src/assets/cad/` pictures in the new orange.
+3. Reconnect the CMS edit mode, then delete `Base.astro` and the old home parts.
+
+**Rules for pushing:** show him first and ask before every push, preview or `main`. Leave the old GitHub `redesign` branch alone, 3 commits exist only there.
+
+**Still waiting on him**
+- More OTV videos (he said they are coming), photos for a Photos tab, first CVT CAD.
+- Is the drop smooth on his laptop and phone, and how long does it take to load on cell data?
+- This live line on the arm page is in his voice, but he never confirmed it: "The lower arm link carries the weight of everything above it, so it is the biggest part. If I built it again, I would cut material out of it first."
+- May the old GitHub `redesign` branch be replaced?
