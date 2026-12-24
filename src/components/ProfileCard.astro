@@ -15,7 +15,7 @@ const found = import.meta.glob<{ default: ImageMetadata }>('../assets/portrait.{
 const portrait = Object.values(found)[0]?.default;
 const pic = await photo(about.portrait, '(max-width: 760px) 100vw, 40vw');
 const current = (await getProjects()).filter((p) => p.data.status === 'In progress' && !p.data.sample);
-const subtitle = `${site.role} track · ${site.school}`;
+const subtitle = `${site.role} · ${site.school}`;
 ---
 <div class="pc">
   <button type="button" class="pc-card" aria-haspopup="dialog" aria-label={`Open profile: ${site.name}`}>

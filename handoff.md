@@ -17,7 +17,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 - Vehicle page: live since Dec 24 with three runs. He then asked for one animation like the arm page, laid out like his real run, that ends still so you can turn it around.
 - Egg holder page: live since Dec 24. The newest carrier fills by itself with three layers of four eggs and foam on each, a second full one stacks on (24 eggs, the most that fit with foam, he asked), the rod goes through, then a drag turns it around.
 - CAD library: live in the new look since Dec 24, he said yes. Every part sits on its own small blueprint, then falls onto a drawing with its real size and turns with a drag. Check with `node tools/check-cad-page.cjs`.
-- Rewriting the words page by page with him, he talks and his words go in. Front page is live, he said yes on Dec 24. About is next.
+- Rewriting the words page by page with him, he talks and his words go in. Front page is live, he said yes on Dec 24. About is next. He said take off the word track: done on About and the mechanical resume (not live until he says yes, ask if he is in the major yet). The data resume still says it, there is only a PDF of it here.
 - Notebook and Toolbox: live in the new look since Dec 24, he said yes. Check with `node tools/check-notes-page.cjs`.
 - About. Tested on the live site at desktop and phone size with no errors on Work and the arm page.
 

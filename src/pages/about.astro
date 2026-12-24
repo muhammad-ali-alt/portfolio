@@ -14,14 +14,14 @@ const PAID = ['Job', 'Internship', 'Research'];
 const jobs = experience.filter((e) => PAID.includes(e.type)), groups = experience.filter((e) => !PAID.includes(e.type));
 const lists = [['Learning now', about.learning], ['Into', about.interests], ['Heading toward', about.goals]] as const;
 ---
-<Site title="About" description={`About ${site.name}, mechanical engineering track student at the ${site.school}.`}>
+<Site title="About" description={`About ${site.name}, mechanical engineering student at the ${site.school}.`}>
   <section class="wrap page-top me">
     {about.portrait && <img class="me-pic" {...face} alt={`Portrait of ${site.name}`} decoding="async" />}
     <div>
       <h1>About</h1>
       <p class="me-say" set:html={mdInline(home.statement)} />
       <dl class="facts">
-        {school && <div><dt>School</dt><dd>{school.institution}<span>{school.program} track, {school.field}</span><span>{school.dates}{school.gpa && `, GPA ${school.gpa}`}</span></dd></div>}
+        {school && <div><dt>School</dt><dd>{school.institution}<span>{school.program}, {school.field}</span><span>{school.dates}{school.gpa && `, GPA ${school.gpa}`}</span></dd></div>}
         {teams.length > 0 && <div><dt>Teams</dt><dd>{teams.map((t) => <span>{t.org.split(',')[0]}, {t.role.toLowerCase()}</span>)}</dd></div>}
         {shop && <div><dt>Shop time</dt><dd>{shop.dates}<span>{shop.summary}</span></dd></div>}
         <div><dt>Tools</dt><dd>{tools.join(', ')}</dd></div>
@@ -58,7 +58,7 @@ const lists = [['Learning now', about.learning], ['Into', about.interests], ['He
 
   <section class="wrap part">
     <h2>Education</h2>
-    <ol class="rows">{education.map((e) => <li><span class="when">{e.dates}</span><span><b>{e.institution}</b><span>{[e === school ? `${e.program} track` : e.program, e.field].filter(Boolean).join(', ')}</span></span><div>{e.description}{e.coursework.length > 0 && <details><summary>Classes</summary><ul>{e.coursework.map((c) => <li>{c}</li>)}</ul></details>}</div></li>)}</ol>
+    <ol class="rows">{education.map((e) => <li><span class="when">{e.dates}</span><span><b>{e.institution}</b><span>{[e.program, e.field].filter(Boolean).join(', ')}</span></span><div>{e.description}{e.coursework.length > 0 && <details><summary>Classes</summary><ul>{e.coursework.map((c) => <li>{c}</li>)}</ul></details>}</div></li>)}</ol>
   </section>
 
   {achievements.length > 0 && (

@@ -30,7 +30,7 @@ li::marker {{ font-size: 8pt; }}
 <h2>Education</h2>
 <div class="entry">
 <div class="row"><span><b>University of Maryland,</b> College Park</span><span>Expected May 2029</span></div>
-<div class="row"><span>Bachelor of Science, Mechanical Engineering Track</span><span>GPA: 3.43</span></div>
+<div class="row"><span>Bachelor of Science, Mechanical Engineering</span><span>GPA: 3.43</span></div>
 <div style="margin-top:4pt"><b>Relevant Coursework</b></div>
 <ul><li>Calculus III, Physics II, ENME202 (MATLAB and Python), ENES100 Introduction to Engineering Design</li></ul>
 </div>
