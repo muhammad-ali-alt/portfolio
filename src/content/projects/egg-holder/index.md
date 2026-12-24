@@ -8,9 +8,9 @@ brief:
   results: "The newest carrier holds 12 eggs and stacks. Next come the rod hole, the weights and the drop tests."
   tested: false
 numbers:
+  - { value: "24", label: "eggs in two carriers" }
+  - { value: "12", label: "eggs in one carrier" }
   - { value: "55%", label: "less material, light version" }
-  - { value: "12", label: "eggs in the newest one" }
-  - { value: "24", label: "eggs with two stacked" }
 date: 2026-10-24
 status: In progress
 context: Terps Rockets

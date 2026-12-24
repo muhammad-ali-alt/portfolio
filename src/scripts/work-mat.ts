@@ -18,10 +18,10 @@ interface Spot { at: [number, number]; yaw: number; near: [number, number]; tag?
 interface Sheet { size: [number, number]; pol: number; aim: number; block: boolean; spots: Record<string, Spot> }
 // real drawing sheets: Arch E1, and Arch D standing up
 const WIDE: Sheet = { size: [1.067, 0.762], pol: 63, aim: 0.13, block: true, spots: {
-  'enes100-otv': { at: [-0.152, -0.02], yaw: -106, near: [-14, 66] }, 'robotic-arm': { at: [0.262, 0.247], yaw: -211, near: [14, 76] }, 'egg-holder': { at: [0.275, -0.152], yaw: -272, near: [-12, 60] },
+  'enes100-otv': { at: [-0.152, -0.02], yaw: -106, near: [-14, 66] }, 'robotic-arm': { at: [0.212, 0.247], yaw: -213, near: [14, 76] }, 'egg-holder': { at: [0.365, -0.13], yaw: -269, near: [-12, 60] },
 } };
 const TALL: Sheet = { size: [0.61, 0.914], pol: 57, aim: 0.435, block: false, spots: {
-  'enes100-otv': { at: [0, -0.155], yaw: -124, near: [-14, 62] }, 'robotic-arm': { at: [-0.14, 0.24], yaw: -217, near: [-13, 72], tag: [0.235, 0.25, 0] }, 'egg-holder': { at: [0.15, 0.2], yaw: -269, near: [30, 56], tag: [0.01, 0.162, 0] },
+  'enes100-otv': { at: [0, -0.155], yaw: -124, near: [-14, 62] }, 'robotic-arm': { at: [-0.14, 0.24], yaw: -217, near: [-13, 72], tag: [0.235, 0.3, 0] }, 'egg-holder': { at: [0.15, 0.2], yaw: -269, near: [30, 56], tag: [0, 0.215, 0] },
 } };
 const FOV = 24;
 // how each project hangs when it is let go (degrees around its own x and z) and how much of its speed comes back: rubber tires, a heavy arm, a light print

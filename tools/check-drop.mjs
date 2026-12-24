@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { drop } from '../src/scripts/drop.ts';
 const at = new T.Vector3(), way = new T.Quaternion(), say = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', n, x); if (!ok) process.exitCode = 1; };
-for (const [name, w, h, d, lift, tilt, bounce] of [['vehicle', 0.355, 0.229, 0.233, 0.6, [0.07, 0.16], 0.24], ['arm', 0.16, 0.287, 0.16, 0.6, [0.05, -0.07], 0.12], ['egg holder', 0.1, 0.11, 0.1, 0.6, [-0.2, 0.16], 0.36]]) {
+for (const [name, w, h, d, lift, tilt, bounce] of [['vehicle', 0.355, 0.229, 0.233, 0.6, [0.07, 0.16], 0.24], ['arm', 0.16, 0.287, 0.16, 0.6, [0.05, -0.07], 0.12], ['egg holder', 0.12, 0.166, 0.12, 0.6, [-0.09, 0.14], 0.32]]) {
   const box = [-1, 1].flatMap((a) => [0, 1].flatMap((b) => [-1, 1].map((c) => new T.Vector3(a * w / 2, b * h, c * d / 2))));
   const t0 = performance.now(), f = drop(box, new T.Vector3(0, h * 0.4, 0), lift, tilt, bounce), ms = performance.now() - t0;
   f.pose(f.time, at, way); say(`${name} ends standing on its drawing`, at.length() < 1e-6 && Math.abs(way.w) > 0.999999);

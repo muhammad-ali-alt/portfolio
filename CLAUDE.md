@@ -124,7 +124,7 @@ both egg holders). Always paint from these, never from `public/models/`.
   Egg holder page (`src/pages/work/egg-holder.astro`, `LoadStage.astro`, `src/scripts/load.ts`): his idea, the carrier loads itself. Three layers of four with foam on each (`LAYERS`), the most that fit: `python3 tools/egg-layers.py` works out the heights. A loose pile of 30 without foam also fits, he does not want that.
   Everything is a function of the time `t`. The front wall goes see through
   (`seeIn`), because a normal wall hides the eggs. Eggs are set down gently, not dropped. A large egg (57 x 44 mm) only clears the bottom ring blunt end down. Foam, eggs, rod and rod hole are drawn to fit and the page says so.
-  Check with `node tools/check-egg-page.cjs`, redraw its pictures with `node tools/render-eggs.cjs`. The Work page still shows Rev A.
+  Check with `node tools/check-egg-page.cjs`, redraw its pictures with `node tools/render-eggs.cjs`. The Work page shows the last model in the project's `models` list, so add the newest version at the end.
   Next: CVT page in the same pattern (it still uses `[slug].astro`), then CAD, Notebook, Toolbox on `Site.astro`, the CAD page models
   and `src/assets/cad/` pictures in the new gradient (still the old paint, so they match each other), wire the CMS edit mode, then delete `Base.astro` with the old home parts (AsciiPond, ProfileCard, hero fields in `home.json`).
 - Portfolio PDF for applications (first used for Figure AI): `public/files/muhammad-ali-portfolio.pdf`, unlinked on the site.

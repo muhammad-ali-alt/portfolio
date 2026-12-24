@@ -9,14 +9,15 @@ interface Props { projects: Project[] }
 const { projects } = Astro.props;
 // the arm is drawn by arm-model.ts, so it always loads first
 const ARM = '/models/robotic-arm-assembly.glb';
-const file = (p: Project) => p.data.model ?? p.data.models[0]?.src;
+// a project with several versions shows its newest, which is the last one in its list
+const file = (p: Project) => p.data.model ?? p.data.models.at(-1)?.src;
 const list = projects.filter(file), also = list.map((p) => file(p)!).filter((m) => m !== ARM);
 ---
 <section class="mat" aria-label="Projects" data-block={`${site.name}|Sheet Arch E1, scale 1:1`}>
   <canvas data-src={ARM} data-also={also.join(' ')} aria-hidden="true"></canvas>
   <h1>Work</h1>
   <ul class="mt-tags">
-    {list.map((p) => <li><a class="mt-tag" href={`/work/${p.id}/`} data-id={p.id} data-model={file(p) === ARM ? 0 : also.indexOf(file(p)!) + 1} data-turn={(p.data.model ? p.data.modelOrientation : p.data.models[0].orientation) ?? '0 0 0'}><b>{p.data.title}</b><span>{p.data.numbers[0].value} {p.data.numbers[0].label}</span></a></li>)}
+    {list.map((p) => <li><a class="mt-tag" href={`/work/${p.id}/`} data-id={p.id} data-model={file(p) === ARM ? 0 : also.indexOf(file(p)!) + 1} data-turn={(p.data.model ? p.data.modelOrientation : p.data.models.at(-1)!.orientation) ?? '0 0 0'}><b>{p.data.title}</b><span>{p.data.numbers[0].value} {p.data.numbers[0].label}</span></a></li>)}
   </ul>
   {list.map((p) => (
     <div class="mt-card" tabindex="-1" inert aria-label={p.data.title} role="group">
