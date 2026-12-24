@@ -1,8 +1,9 @@
 ---
-// The notebook index: every published entry, searchable and filterable.
+// The notebook: every published entry, newest first, with its picture.
 // Each entry has its own page at /notebook/<entry>/.
-import Base from '../../layouts/Base.astro';
-import { getNotebook, fmtDay, linkedProject } from '../../lib/content';
+import Site from '../../layouts/Site.astro';
+import Sheet from '../../components/Sheet.astro';
+import { getNotebook, fmtMonth, linkedProject } from '../../lib/content';
 
 const entries = await getNotebook();
 const rows = await Promise.all(entries.map(async (e) => ({ e, project: await linkedProject(e.data.project) })));
@@ -12,11 +13,11 @@ const types = [...new Set(entries.map((e) => e.data.type))].sort();
 const tags = [...new Set(entries.flatMap((e) => e.data.tags))].sort();
 const projects = [...new Map(rows.filter((r) => r.project).map((r) => [r.project!.id, r.project!])).values()];
 ---
-<Base title="Notebook" sheet="03 · Notebook" description="Engineering notebook: experiments, failures, calculations and lessons learned.">
-  <section class="wrap">
-    <header class="page-head" data-edit="/admin/#/collections/notebook/new" data-edit-label="New notebook entry">
+<Site title="Notebook" description="Engineering notebook: experiments, failures, calculations and lessons learned.">
+  <div class="wrap page-top">
+    <header data-edit="/admin/#/collections/notebook/new" data-edit-label="New notebook entry">
       <h1>Notebook</h1>
-      <p>The process behind the work. Experiments, failed attempts, quick calculations and things I learned the hard way.</p>
+      <p class="lede">Experiments, failed attempts and things I learned the hard way.</p>
     </header>
 
     <form class="tools" role="search" onsubmit="return false" hidden={!showFilters}>
@@ -24,24 +25,24 @@ const projects = [...new Map(rows.filter((r) => r.project).map((r) => [r.project
         <span class="visually-hidden">Search the notebook</span>
         <input type="search" id="nb-q" placeholder="Search entries" autocomplete="off" />
       </label>
-      <label><span class="label">Category</span>
+      <label><span>Category</span>
         <select id="nb-type"><option value="">All</option>{types.map((t) => <option>{t}</option>)}</select>
       </label>
       {tags.length > 0 && (
-        <label><span class="label">Tag</span>
+        <label><span>Tag</span>
           <select id="nb-tag"><option value="">All</option>{tags.map((t) => <option>{t}</option>)}</select>
         </label>
       )}
       {projects.length > 0 && (
-        <label><span class="label">Project</span>
+        <label><span>Project</span>
           <select id="nb-proj"><option value="">All</option>{projects.map((p) => <option value={p.id}>{p.data.number} {p.data.title}</option>)}</select>
         </label>
       )}
-      <label><span class="label">Sort</span>
+      <label><span>Sort</span>
         <select id="nb-sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
       </label>
     </form>
-    <p class="count label" aria-live="polite" hidden={!showFilters}><span id="nb-count">{entries.length}</span> of {entries.length} entries</p>
+    <p class="count" aria-live="polite" hidden={!showFilters}><span id="nb-count">{entries.length}</span> of {entries.length} entries</p>
 
     <ol class="log" id="nb-log">
       {rows.map(({ e, project }) => (
@@ -52,23 +53,16 @@ const projects = [...new Map(rows.filter((r) => r.project).map((r) => [r.project
           data-edit={`/admin/#/collections/notebook/entries/${e.id}`} data-edit-label="Edit entry"
         >
           <a href={`/notebook/${e.id}/`}>
-            <span class="mono date">{fmtDay(e.data.date)}</span>
-            <span class="type mono" data-type={e.data.type}>{e.data.type}</span>
-            <span class="t">
-              <strong>{e.data.pinned && <span class="pin" title="Pinned">◆ </span>}{e.data.title}</strong>
-              {e.data.summary && <span class="s">{e.data.summary}</span>}
-              {(project || e.data.tags.length > 0) && (
-                <span class="meta mono">{project && <span>{project.data.number}</span>}{e.data.tags.map((t) => <span>#{t}</span>)}</span>
-              )}
-            </span>
-            <span class="arrow" aria-hidden="true">→</span>
+            <span class="when">{fmtMonth(e.data.date)}</span>
+            <span class="what"><b>{e.data.title}</b>{e.data.summary && <span>{e.data.summary}</span>}{project && <span class="of">{project.data.title}</span>}</span>
+            {e.data.cover && <Sheet shot={e.data.cover} sizes="(max-width: 819px) 30vw, 200px" />}
           </a>
         </li>
       ))}
     </ol>
-    <p class="empty" id="nb-empty" hidden>No entries match. Try a different search or filter.</p>
-  </section>
-</Base>
+    <p id="nb-empty" hidden>No entries match. Try a different search or filter.</p>
+  </div>
+</Site>
 
 <script>
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -106,43 +100,25 @@ const projects = [...new Map(rows.filter((r) => r.project).map((r) => [r.project
 </script>
 
 <style>
-  .page-head { padding-block: clamp(32px, 6vw, 88px) clamp(24px, 4vw, 48px); display: grid; gap: 14px; }
-  .page-head p { color: var(--graphite); max-width: 52ch; margin: 0; }
-  .tools[hidden], .count[hidden] { display: none; }
-  .tools { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; border-top: var(--bw) solid var(--ink); padding-top: 16px; }
-  .tools label { display: grid; gap: 4px; }
-  .tools select, .tools input {
-    font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--paper);
-    border: var(--bw) solid var(--rule); border-radius: var(--radius-btn); padding: 7px 10px;
-  }
-  .search { flex: 1 1 240px; }
-  .search input { width: 100%; }
-  .count { margin: 24px 0 8px; }
-  .log { list-style: none; margin: 0; padding: 0; border-top: var(--bw) solid var(--ink); }
-  .log > li { border-bottom: var(--bw) solid var(--rule); }
-  .log > li[hidden] { display: none; }
-  .log a {
-    display: grid; grid-template-columns: 7rem 9rem minmax(0, 1fr) 24px; gap: 1rem; align-items: baseline;
-    padding: 18px 0; text-decoration: none; transition: background calc(0.2s * var(--speed)), padding calc(0.3s * var(--speed)) var(--ease);
-  }
-  .log a:hover { color: inherit; background: color-mix(in srgb, var(--highlight) 6%, var(--paper-2)); padding-left: calc(5px * var(--hover-k)); }
-  .log a:hover strong { color: var(--accent-ink); }
-  .date { color: var(--graphite); }
-  .type { display: inline-flex; align-items: center; gap: 8px; }
-  .type::before { content: ''; width: 8px; height: 8px; display: inline-block; background: var(--tertiary); border-radius: min(var(--radius-btn), 4px); }
-  .type[data-type='Problem Solving']::before, .type[data-type='Failure']::before { background: var(--accent); }
-  .type[data-type='Experiment']::before, .type[data-type='Design Log']::before { background: var(--secondary); }
-  .type[data-type='Idea']::before { background: transparent; border: var(--bw) solid var(--tertiary); }
-  .t { display: grid; gap: 4px; justify-items: start; }
-  .t strong { font-family: var(--f-heading); font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
-  .pin { color: var(--accent-ink); font-size: 0.8em; }
-  .s { color: var(--graphite); font-size: 0.95rem; }
-  .meta { display: flex; gap: 10px; flex-wrap: wrap; color: var(--graphite); font-size: 0.75rem; }
-  .arrow { color: var(--graphite); }
-  .empty { padding: 32px 0; color: var(--graphite); }
-  @media (max-width: 760px) {
-    .log a { grid-template-columns: 1fr auto; }
-    .t { grid-column: 1 / -1; grid-row: 2; }
-    .type, .arrow { display: none; }
+  h1 { font-size: var(--t-name); }
+  .lede { margin: var(--s2) 0 0; max-width: 60ch; font-size: var(--t-2); line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
+  [hidden] { display: none !important; }
+  .tools { margin-top: var(--s4); display: flex; flex-wrap: wrap; gap: var(--s2); align-items: end; }
+  .tools label { display: grid; gap: 4px; font-size: var(--t-0); } .tools .search { flex: 1 1 240px; }
+  .tools :is(select, input) { min-height: 48px; width: 100%; padding: 0 14px; font: inherit; font-size: var(--t-1); color: var(--ink); background: transparent; border: 1.5px solid var(--rule); border-radius: 12px; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .count { margin: var(--s2) 0 0; color: var(--ink-2); }
+
+  .log { list-style: none; margin: var(--s4) 0 0; padding: 0; border-top: 1px solid var(--rule); }
+  .log li { border-bottom: 1px solid var(--rule); }
+  .log a { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 180px; gap: var(--s2) var(--s4); padding: var(--s3) 0; text-decoration: none; }
+  .log :global(.tl-sheet) { margin: 0; }
+  .what { display: grid; gap: var(--s1); align-content: start; } .what span { max-width: 56ch; }
+  .when, .what span { color: var(--ink-2); } .of { font-size: var(--t-0); }
+  .when { padding-top: 0.5em; }
+  b { font: 800 var(--t-3)/1.05 var(--display); text-wrap: balance; } a:hover b { text-decoration: underline; text-decoration-thickness: 3px; }
+  @media (max-width: 819px) {
+    .log a { grid-template-columns: minmax(0, 1fr) 30%; gap: 6px var(--s2); padding: 20px 0; }
+    .when { grid-column: 1 / -1; padding: 0; font-size: var(--t-0); } b { font-size: 1.5rem; }
   }
 </style>

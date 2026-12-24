@@ -1,67 +1,67 @@
 ---
-import Base from '../layouts/Base.astro';
-import { skills as toolbox } from '../lib/data';
+// The Toolbox: first the tools with a project to show for them, then everything else as short lists.
+import Site from '../layouts/Site.astro';
+import Sheet from '../components/Sheet.astro';
+import { skills } from '../lib/data';
 import { getToolUsage } from '../lib/content';
 
 const usage = await getToolUsage();
-// Tools that appear in projects but are not listed in the Skills editor
-const listed = new Set(toolbox.flatMap((g) => g.items.map((i) => i.name.toLowerCase())));
-const unlisted = [...usage.keys()].filter((k) => !listed.has(k));
-const groups = [
-  ...toolbox,
-  ...(unlisted.length
-    ? [{ group: 'Also used in projects', items: unlisted.map((k) => ({ name: usage.get(k)![0].data.tools.find((t) => t.toLowerCase() === k)!, since: '', note: '' })) }]
-    : []),
-];
+// a project without a picture has nothing to show for the tool yet
+const work = (name: string) => (usage.get(name.toLowerCase()) ?? []).filter((p) => p.data.cover);
+const all = skills.flatMap((g) => g.items), listed = new Set(all.map((t) => t.name.toLowerCase()));
+// tools a project names that the Skills editor does not list
+const extra = [...usage.values()].flatMap((ps) => ps[0].data.tools).filter((t) => !listed.has(t.toLowerCase())).map((name) => ({ name, since: '', note: '' }));
+const shown = [...all, ...new Map(extra.map((t) => [t.name.toLowerCase(), t])).values()].filter((t) => work(t.name).length);
+const rest = skills.map((g) => ({ ...g, items: g.items.filter((t) => !shown.includes(t)) })).filter((g) => g.items.length);
+const TOOLS = ['Design', 'Making', 'Programming and data']; // in these groups the year is when I started
 ---
-<Base title="Toolbox" sheet="04 · Toolbox" description="Software, methods and engineering fundamentals Muhammad Ali uses, each linked to the projects that use it.">
-  <section class="wrap">
-    <header class="page-head" data-edit="/admin/#/collections/records/entries/skills" data-edit-label="Edit skills">
-      <h1>Toolbox</h1>
-      <p>No skill bars. A percentage says nothing about whether someone can design a part. Where I have used a tool on a project, it links to that work.</p>
-    </header>
+<Site title="Toolbox" description="Software, methods and engineering fundamentals Muhammad Ali uses, each linked to the projects that use it.">
+  <div class="wrap page-top" data-edit="/admin/#/collections/records/entries/skills" data-edit-label="Edit skills">
+    <h1>Toolbox</h1>
+    <p class="lede">The tools I use, and the projects I used them on.</p>
 
-    {groups.map((g, gi) => (
-      <section class="group">
-        <div class="section-head"><h2>{g.group}</h2><span class="label">{g.items.length}</span></div>
-        <ul>
-          {g.items.map((t) => {
-            const used = usage.get(t.name.toLowerCase()) ?? [];
-            return (
-              <li>
-                <span class="name">{t.name}</span>
-                <span class="note">{t.note}</span>
-                <span class="mono since">{t.since && `Since ${t.since}`}</span>
-                <span class="used">
-                  {used.map((p) => <a class="mono" href={`/work/${p.id}/`} title={p.data.title}>{p.data.number}</a>)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    ))}
-  </section>
-</Base>
+    <ul class="shown">
+      {shown.map((t) => (
+        <li>
+          <div><h2>{t.name}</h2>{t.note && <p>{t.note}</p>}{t.since && <p>Since {t.since}</p>}</div>
+          {work(t.name).map((p) => <a href={`/work/${p.id}/`}><Sheet shot={p.data.cover} /><b>{p.data.title}</b></a>)}
+        </li>
+      ))}
+    </ul>
+
+    <div class="rest">
+      {rest.map((g) => (
+        <section>
+          <h2>{g.group}</h2>
+          <ul>{g.items.map((t) => <li><b>{t.name}</b><span class="when">{t.since && `${TOOLS.includes(g.group) ? 'Since ' : ''}${t.since}`}</span>{t.note && <span class="note">{t.note}</span>}</li>)}</ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</Site>
 
 <style>
-  .page-head { padding-block: clamp(32px, 6vw, 88px) clamp(24px, 4vw, 48px); display: grid; gap: 14px; }
-  .page-head p { color: var(--graphite); max-width: 52ch; margin: 0; }
-  .group + .group { margin-top: clamp(40px, 6vw, 72px); }
+  h1 { font-size: var(--t-name); }
+  .lede { margin: var(--s2) 0 0; max-width: 60ch; font-size: var(--t-2); line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
   ul { list-style: none; margin: 0; padding: 0; }
-  li {
-    display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) 7rem minmax(0, 3fr);
-    gap: 1rem; align-items: baseline; padding: 14px 0; border-bottom: var(--bw) solid var(--rule);
-  }
-  .name { font-family: var(--f-heading); font-size: 1.3rem; font-weight: 600; letter-spacing: -0.01em; }
-  .note, .since { color: var(--graphite); font-size: 0.95rem; }
-  .used { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-  .used a { text-decoration: none; border: var(--bw) solid var(--rule); border-radius: var(--radius-btn); padding: 2px 7px; }
-  .used a:hover { border-color: var(--accent); }
-  .none { color: var(--graphite); font-size: 0.7rem; }
-  @media (max-width: 760px) {
-    li { grid-template-columns: 1fr auto; gap: 4px 1rem; }
-    .note { grid-column: 1 / -1; grid-row: 2; }
-    .since { display: none; }
+  h2 { font-size: var(--t-3); }
+  p, .when, .note { color: var(--ink-2); }
+
+  .shown { margin-top: var(--s5); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--s5); }
+  .shown li { display: grid; grid: subgrid / 1fr 1fr; grid-row: span 2; gap: var(--s3) var(--s2); }
+  .shown div { grid-column: 1 / -1; }
+  .shown p { margin: var(--s1) 0 0; line-height: 1.4; text-wrap: pretty; } .shown p + p { margin-top: 4px; }
+  .shown a { text-decoration: none; } .shown a:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .shown b { display: block; font: 800 var(--t-1)/1.2 var(--display); }
+
+  .rest { margin-top: var(--s6); columns: 3 300px; column-gap: var(--s5); }
+  .rest section { break-inside: avoid; margin-bottom: var(--s5); }
+  .rest h2 { font-size: var(--t-2); }
+  .rest ul { margin-top: var(--s1); }
+  .rest li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s2); padding: 12px 0; border-bottom: 1px solid var(--rule); line-height: 1.4; }
+  .rest b { font-weight: 650; } .note { grid-column: 1 / -1; font-size: var(--t-0); } .when { font-size: var(--t-0); }
+
+  @media (max-width: 819px) {
+    .shown { gap: var(--s4); } .rest { margin-top: var(--s5); } .rest section { margin-bottom: var(--s4); }
   }
 </style>

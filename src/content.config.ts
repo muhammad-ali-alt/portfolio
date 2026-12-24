@@ -50,7 +50,8 @@ export const STATUSES = ['Idea', 'Planned', 'In progress', 'Complete', 'Paused']
 
 // An image is either a file next to the entry (optimized by Astro) or an
 // upload from the CMS media library, stored as a path like /uploads/photo.jpg.
-const img = (image: () => any) => z.union([image(), z.string().regex(/^(\/|https?:\/\/)/, 'Use an uploaded image')]);
+// The upload is tried first, because image() takes any text and then fails the build when it is not a file.
+const img = (image: () => any) => z.union([z.string().regex(/^(\/|https?:\/\/)/, 'Use an uploaded image'), image()]);
 const fileList = z.array(z.object({ label: z.string(), file: z.string() })).default([]);
 // A link to a project, stored as its folder name. The CMS writes "<folder>/index", so that
 // suffix is removed. Kept as a plain string on purpose: deleting or hiding a project must
@@ -172,7 +173,7 @@ const cad = defineCollection({
 
 const notebook = defineCollection({
   loader: glob({ pattern: '*.md', base: './src/content/notebook' }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
     title: z.string(),
     date: z.coerce.date(),
     type: z.enum(NOTE_TYPES),
@@ -182,6 +183,7 @@ const notebook = defineCollection({
     draft: z.boolean().default(false),
     sample: z.boolean().default(false),
     summary: z.string().optional(),
+    cover: img(image).optional(),
     attachments: fileList,
     figures: z.array(z.string()).default([]),
   }),

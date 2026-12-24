@@ -129,7 +129,10 @@ both egg holders). Always paint from these, never from `public/models/`.
   its own drawing with two real dimensions measured from the model, then a drag turns it. A part of the arm is taken out of the whole arm (`only` in `loadArm`), so it keeps its color. `modelOrientation` in a CAD entry lays a part
   flat, give one to any part that would tip over. The pictures are the ones in the project folders. Check with `node tools/check-cad-page.cjs`, it also compares every drawing with the size in the content file.
   `src/assets/cad/` is not used by anything anymore, he can delete it.
-  Next: CVT page in the same pattern (it still uses `[slug].astro`), then Notebook and Toolbox on `Site.astro`, wire the CMS edit mode, then delete `Base.astro` with the old home parts (AsciiPond, ProfileCard, hero fields in `home.json`).
+  Notebook and Toolbox (`src/pages/notebook/`, `src/pages/toolbox.astro`, `Sheet.astro` is the small blueprint they share with the CAD library): each note can have a picture (`cover`), a note's moving drawing sits beside its words,
+  dates show the month only because some days are approximate. A tool with a project picture shows it, the rest are short lists. Write dollars as `\$` in entries, `$...$` is math. Check with `node tools/check-notes-page.cjs`.
+  After changing a markdown plugin build with `npx astro build --force`, Astro keeps the old rendered text.
+  Next: CVT page in the same pattern (it still uses `[slug].astro`) and the 404 page, wire the CMS edit mode (the edit buttons only work on the old layout), then delete `Base.astro` with the old home parts (AsciiPond, ProfileCard, hero fields in `home.json`).
 - Portfolio PDF for applications (first used for Figure AI): `public/files/muhammad-ali-portfolio.pdf`, unlinked on the site.
   Rebuild: `python3 tools/portfolio-pdf/prep.py`, then `node tools/portfolio-pdf/build.cjs` (warns if a page overflows).
   He still has to confirm: contact email ali.mcrofton@gmail.com, "four years as an assistant mechanic, about 20 vehicles a week",

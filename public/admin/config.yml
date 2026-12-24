@@ -342,6 +342,7 @@ collections:
       - { label: Related project, name: project, widget: relation, collection: projects, value_field: '{{slug}}', search_fields: [title, number], display_fields: ['{{number}} {{title}}'], required: false }
       - { label: Tags, name: tags, widget: list, required: false, hint: 'Comma separated, e.g. 3d-printing, tolerances' }
       - { label: Summary, name: summary, widget: text, required: false }
+      - { label: Picture, name: cover, widget: image, required: false, hint: 'Shown beside the entry.' }
       - { label: Pin to top, name: pinned, widget: boolean, default: false }
       - { label: Hide from the site (draft), name: draft, widget: boolean, default: false }
       - { label: Interactive figures, name: figures, widget: select, multiple: true, required: false, default: [], options: [teeth-press, otv-drive, cvt-principle], hint: 'Moving diagrams built with tools/anatomy (src/figures). Shown after the write up.' }

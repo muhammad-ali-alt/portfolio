@@ -1,70 +1,66 @@
 ---
-// One page per published notebook entry.
+// One notebook entry: the words on one side, its moving drawing or its picture on the other.
 import { render } from 'astro:content';
 import 'katex/dist/katex.min.css';
-import Base from '../../layouts/Base.astro';
+import Site from '../../layouts/Site.astro';
+import Sheet from '../../components/Sheet.astro';
 import IsoFigure from '../../components/IsoFigure.astro';
-import { getNotebook, fmtDay, linkedProject } from '../../lib/content';
+import { getNotebook, fmtMonth, linkedProject } from '../../lib/content';
 
 export async function getStaticPaths() {
   const entries = await getNotebook();
-  return entries.map((e, i) => ({ params: { slug: e.id }, props: { entry: e, newer: entries[i - 1], older: entries[i + 1] } }));
+  return entries.map((e, i) => ({ params: { slug: e.id }, props: { entry: e, next: entries[(i + 1) % entries.length] } }));
 }
-const { entry, newer, older } = Astro.props;
+const { entry, next } = Astro.props;
 const d = entry.data;
 const { Content } = await render(entry);
 const project = await linkedProject(d.project);
-const time = d.date.getUTCHours() || d.date.getUTCMinutes() ? d.date.toISOString().slice(11, 16) + ' UTC' : '';
+const side = d.figures.length ? 'figure' : d.cover ? 'picture' : '';
 ---
-<Base title={d.title} description={d.summary ?? `${d.type} entry from the engineering notebook.`} sheet={`Notebook · ${fmtDay(d.date)}`}>
-  <article class="wrap entry">
-    <header class="head" data-edit={`/admin/#/collections/notebook/entries/${entry.id}`} data-edit-label="Edit entry">
-      <a class="label back" href="/notebook/">← Notebook</a>
-      <p class="mono meta">
-        <span>{fmtDay(d.date)}{time && ` · ${time}`}</span>
-        <span class="type" data-type={d.type}>{d.type}</span>
-        {d.pinned && <span class="pin">Pinned</span>}
-      </p>
+<Site title={d.title} description={d.summary ?? `${d.type} entry from the engineering notebook.`} type="article">
+  <article class:list={['wrap', side]} data-edit={`/admin/#/collections/notebook/entries/${entry.id}`} data-edit-label="Edit entry">
+    <header>
+      <a class="back" href="/notebook/">← Notebook</a>
       <h1>{d.title}</h1>
-      {d.summary && <p class="sum">{d.summary}</p>}
-      {(project || d.tags.length > 0) && (
-        <p class="links mono">
-          {project && <a href={`/work/${project.id}/`}>Project {project.data.number}: {project.data.title} →</a>}
-          {d.tags.map((t) => <a href={`/notebook/?tag=${encodeURIComponent(t)}`}>#{t}</a>)}
-        </p>
-      )}
+      {d.summary && <p class="lead">{d.summary}</p>}
+      <p class="when">{fmtMonth(d.date)}{d.tags.map((t) => <a href={`/notebook/?tag=${encodeURIComponent(t)}`}>#{t}</a>)}</p>
     </header>
-
-    <div class="prose"><Content /></div>
-    {d.figures.map((n) => <IsoFigure name={n} />)}
-
-    {d.attachments.length > 0 && (
-      <section class="att">
-        <h2 class="label">Attachments</h2>
-        <ul>{d.attachments.map((f) => <li><a href={f.file} download>{f.label} ↓</a></li>)}</ul>
-      </section>
-    )}
-
-    <nav class="pager" aria-label="More entries">
-      {newer ? <a href={`/notebook/${newer.id}/`}><span class="label">Newer</span>{newer.data.title}</a> : <span></span>}
-      {older ? <a class="older" href={`/notebook/${older.id}/`}><span class="label">Older</span>{older.data.title}</a> : <span></span>}
-    </nav>
+    {side && <div class="side">{side === 'figure' ? d.figures.map((n) => <IsoFigure name={n} />) : <Sheet shot={d.cover} sizes="(max-width: 819px) 92vw, 50vw" />}</div>}
+    <div class="words">
+      <div class="prose"><Content /></div>
+      {d.attachments.length > 0 && <ul>{d.attachments.map((f) => <li><a href={f.file} download>{f.label}</a></li>)}</ul>}
+      {project && <a class="go" href={`/work/${project.id}/`}><span>Part of</span><b>{project.data.title}</b></a>}
+    </div>
   </article>
-</Base>
+  {next.id !== entry.id && <nav class="wrap next" aria-label="Next note"><a class="go" href={`/notebook/${next.id}/`}><span>Next note</span><b>{next.data.title}</b></a></nav>}
+</Site>
 
 <style>
-  .head { padding-block: clamp(28px, 5vw, 64px) clamp(24px, 3vw, 40px); display: grid; gap: 14px; max-width: 900px; }
-  .back { text-decoration: none; width: fit-content; }
-  .meta { display: flex; gap: 16px; flex-wrap: wrap; color: var(--graphite); margin: 0; }
-  .type { color: var(--accent-ink); }
-  .pin { color: var(--accent-ink); }
-  .head h1 { font-size: calc(var(--t-h1) * 0.75); }
-  .sum { font-size: clamp(1.1rem, 1rem + 0.5vw, 1.35rem); color: var(--graphite); max-width: 52ch; margin: 0; }
-  .links { display: flex; gap: 14px; flex-wrap: wrap; margin: 0; }
-  .att { margin-top: 3rem; max-width: var(--measure); }
-  .att h2 { font-family: var(--f-mono); font-size: var(--t-mono); font-weight: 450; margin-bottom: 8px; }
-  .att ul { list-style: none; padding: 0; margin: 0; font-family: var(--f-mono); font-size: 0.85rem; display: grid; gap: 6px; }
-  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin-top: clamp(48px, 7vw, 90px); border-top: var(--bw) solid var(--ink); }
-  .pager a { display: grid; gap: 4px; padding-top: 14px; text-decoration: none; font-family: var(--f-heading); font-size: 1.1rem; }
-  .older { text-align: right; justify-items: end; }
+  article { padding-top: calc(var(--bar) + 12px); display: grid; gap: var(--s4) var(--s5); }
+  .figure, .picture { grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 7fr); } .side { grid-area: 1 / 2 / span 2; padding-top: 44px; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); font-size: var(--t-0); text-decoration: none; } .back:hover { color: var(--ink); text-decoration: underline; }
+  h1 { font-size: clamp(2.4rem, 4.2vw, 4rem); max-width: 16ch; }
+  .lead { margin: var(--s2) 0 0; font-size: var(--t-2); line-height: 1.4; max-width: 34ch; text-wrap: pretty; }
+  .when { margin: var(--s2) 0 0; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 0 var(--s2); }
+
+  .prose { max-width: 60ch; color: var(--ink-2); }
+  .prose :global(:is(p, ul, ol, table)) { margin: 0 0 var(--s2); text-wrap: pretty; } .prose :global(> :last-child) { margin-bottom: 0; }
+  .prose :global(li + li) { margin-top: var(--s1); } .prose :global(:is(ul, ol)) { padding-left: 1.3em; } .prose :global(strong) { color: var(--ink); }
+  .prose :global(:is(h2, h3)) { color: var(--ink); font-size: var(--t-2); margin: var(--s4) 0 var(--s2); } .prose :global(img) { display: block; height: auto; border-radius: var(--r); }
+  .prose :global(table) { display: block; overflow-x: auto; border-collapse: collapse; font-size: var(--t-0); line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .prose :global(:is(th, td)) { padding: 10px var(--s2) 10px 0; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; } .prose :global(th) { color: var(--ink); }
+  .words ul { margin: var(--s3) 0 0; padding: 0; list-style: none; }
+
+  .side :global(.isx-wrap) { margin: 0; } .side :global(.isx-wrap + .isx-wrap) { margin-top: var(--s4); } .side :global(.iso-caption) { color: var(--ink-2); font-size: var(--t-0); }
+  .side :global(.tl-sheet) { aspect-ratio: 4 / 3; margin: 0; border-radius: var(--r); }
+
+  .go { display: grid; gap: 4px; width: fit-content; text-decoration: none; } .go span { color: var(--ink-2); }
+  .go b { font: 800 var(--t-2)/1.1 var(--display); } .go:hover b { text-decoration: underline; text-decoration-thickness: 3px; }
+  .words .go { margin-top: var(--s4); }
+  .next { margin-top: var(--s6); } .next b { font-size: var(--t-4); line-height: 1; }
+
+  @media (max-width: 819px) {
+    .prose :global(:is(th, td)) { white-space: normal; padding-right: 10px; }
+    article { gap: var(--s3); } .figure, .picture { grid-template: none / minmax(0, 1fr); } .side { grid-area: auto; padding: 0; }
+  }
 </style>

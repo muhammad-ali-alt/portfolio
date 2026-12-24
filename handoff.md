@@ -17,10 +17,11 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 - Vehicle page: live since Dec 24 with three runs. He then asked for one animation like the arm page, laid out like his real run, that ends still so you can turn it around.
 - Egg holder page: live since Dec 24. The newest carrier fills by itself with three layers of four eggs and foam on each, a second full one stacks on (24 eggs, the most that fit with foam, he asked), the rod goes through, then a drag turns it around.
 - CAD library: live in the new look since Dec 24, he said yes. Every part sits on its own small blueprint, then falls onto a drawing with its real size and turns with a drag. Check with `node tools/check-cad-page.cjs`.
+- Notebook and Toolbox: rebuilt in the new look on the session branch, not live until he says yes. Check with `node tools/check-notes-page.cjs`.
 - About. Tested on the live site at desktop and phone size with no errors on Work and the arm page.
 
 **Not working or not done**
-- CVT, Notebook and Toolbox pages still have the old brown look. Do not send the site to recruiters until the project pages are done.
+- The CVT page and the 404 page still have the old brown look. Do not send the site to recruiters until the project pages are done.
 - Speed is not confirmed on his own laptop and phone. The test machine has no graphics card.
 - Once, on the preview, the front page arm did not show up on a phone sized test within a minute. The next 11 loads worked. Cause unknown.
 - No Photos tab, he has not sent photos.
@@ -85,7 +86,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 
 **After that**
 1. CVT page, in the same look.
-2. Notebook and Toolbox on `Site.astro`. `src/assets/cad/` holds the old pictures, nothing uses them, he can delete it.
+2. The 404 page on `Site.astro`. `src/assets/cad/` holds the old pictures, nothing uses them, he can delete it.
 3. Reconnect the CMS edit mode, then delete `Base.astro` and the old home parts.
 
 **Rules for pushing:** show him first and ask before every push, preview or `main`. Leave the old GitHub `redesign` branch alone, 3 commits exist only there.

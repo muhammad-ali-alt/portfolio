@@ -325,7 +325,7 @@ const body = k.plateHtml({
     { mark: 'lit', label: 'Jaw face: where the force meets the block' },
     { mark: 'raised', label: 'Spring: its squeeze is the grip force' },
   ],
-  caption: 'Friction is F = μN, and contact area is not in it: at the same grip force every face gives the same friction. What the teeth change is pressure. The same 10 N on 40 mm² of tooth tips is four times the pressure of the flat face on 160 mm², so the teeth dig in and lock the object. 20 teeth at 20 N give the same pressure as 10 teeth at 10 N. Example dimensions from my notebook, not measured from the part.',
+  caption: 'Example dimensions, not measured from the part.',
   body: `<div class="iso-stage">${svg}</div>${controls}`,
 });
 

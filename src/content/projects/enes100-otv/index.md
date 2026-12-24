@@ -24,7 +24,7 @@ figures: [otv-drive]
 viewer: model
 clips:
   - { src: /uploads/otv/otv-run.mp4, poster: /uploads/otv/otv-run.jpg, caption: "The OTV turning in the start box to find its heading, then driving to the data pylon." }
-cover: ./cover.png
+cover: ./cad.png
 coverAlt: The Over Terrain Vehicle assembly, with mecanum wheels, electronics deck, crane mast and arms
 model: /models/otv.glb
 modelPoster: ./cover.png

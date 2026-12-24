@@ -30,12 +30,12 @@ const labelOnly = (p) => p.children.every((c) => (c.type === 'text' && !c.value.
 function clean(parent) {
   if (!parent.children) return;
   for (const c of parent.children) if (c.type === 'element') {
-    if (['p', 'li', 'td', 'th', 'blockquote'].includes(c.tagName) && text(c).includes(MARK)) cut(c);
+    if (['p', 'li', 'td', 'th', 'blockquote'].includes(c.tagName) && text(c).includes(MARK)) c.wasCut = cut(c);
     clean(c);
   }
   parent.children = parent.children.filter((c) => {
     if (c.type !== 'element') return true;
-    if (c.tagName === 'p' && (empty(c) || (text(c).trim() && labelOnly(c) && c.children.some((x) => x.tagName === 'strong') && !hasMedia(c)))) return !(empty(c) || labelOnly(c));
+    if (c.tagName === 'p' && (empty(c) || (c.wasCut && labelOnly(c)))) return false; // a bold line that never held a note, like F = μN, stays
     if (['li', 'ul', 'ol', 'blockquote'].includes(c.tagName) && empty(c)) return false;
     return true;
   });

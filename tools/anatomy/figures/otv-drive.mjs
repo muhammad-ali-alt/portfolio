@@ -221,7 +221,7 @@ const body = k.plateHtml({
     { mark: 'lit', label: 'Path of the front axle, traced on the floor' },
     { mark: 'raised', label: 'Driven wheels at the front, free mecanum wheels at the back' },
   ],
-  caption: 'Front wheel drive: two 12 V gearmotors turn the front wheels, and the car turns only when their speeds differ (turn rate = speed difference / 15.24 cm track). The two mecanum wheels at the back are not driven; they let the back slide sideways through a turn. Floor tiles are 31 cm, from the 46.5 cm/s measured on video; shown at a third of real speed. The 9% speed gap is worked out from the code (67 and 100 map to 91% and 100% PWM duty), not measured. Drawing simplified from the team CAD, crane and index left off.',
+  caption: 'Floor tiles are 31 cm and the drive is shown at a third of real speed. The 9% speed gap is worked out from the code, not measured. Drawing simplified from the team CAD, with the crane and index left off.',
   body: `<div class="iso-stage">${svg}</div>${controls}`,
 });
 

@@ -4,6 +4,7 @@ date: 2026-11-23
 type: Learning
 project: robotic-arm
 summary: Teeth do not add friction. They raise pressure.
+cover: ../projects/robotic-arm/cover.png
 figures: [teeth-press]
 ---
 

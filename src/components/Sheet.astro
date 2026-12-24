@@ -1,0 +1,22 @@
+---
+// A picture on a small blueprint. A photo fills the sheet instead.
+import { Image } from 'astro:assets';
+import { photo } from '../lib/responsive';
+
+interface Props { shot?: ImageMetadata | string; alt?: string; sizes?: string }
+const { shot, alt = '', sizes = '(max-width: 819px) 45vw, 320px' } = Astro.props;
+---
+<span class:list={['tl-sheet', { 'is-photo': typeof shot === 'string' && /\.jpe?g$/i.test(shot) }]}>{!shot ? null : typeof shot === 'string' ? <img {...await photo(shot, sizes)} alt={alt} loading="lazy" /> : <Image src={shot} alt={alt} widths={[320, 640, 1000]} sizes={sizes} loading="lazy" />}</span>
+
+<style>
+  /* the same paper as the 3D pages: a grid, heavier every fifth line, and a frame */
+  .tl-sheet {
+    --fine: color-mix(in srgb, var(--chalk) 9%, transparent); --bold: color-mix(in srgb, var(--chalk) 18%, transparent);
+    display: block; overflow: clip; position: relative; aspect-ratio: 1; min-width: 0; margin-bottom: 10px; border-radius: 4px;
+    background: linear-gradient(var(--bold) 1px, transparent 1px) 50% 50% / 80px 80px, linear-gradient(90deg, var(--bold) 1px, transparent 1px) 50% 50% / 80px 80px, linear-gradient(var(--fine) 1px, transparent 1px) 50% 50% / 16px 16px, linear-gradient(90deg, var(--fine) 1px, transparent 1px) 50% 50% / 16px 16px, var(--night);
+  }
+  .tl-sheet::after { content: ''; position: absolute; inset: 8px; border: 1px solid color-mix(in srgb, var(--chalk) 60%, transparent); pointer-events: none; }
+  .tl-sheet img { position: absolute; inset: 13%; width: 74%; height: 74%; object-fit: contain; filter: drop-shadow(0 10px 8px rgb(3 11 28 / 0.5)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1); will-change: transform; }
+  :global(a:is(:hover, :focus-visible)) > .tl-sheet img { transform: translateY(-4%) scale(1.05); }
+  .is-photo::after { display: none; } .is-photo img { inset: 0; width: 100%; height: 100%; object-fit: cover; filter: none; } :global(a:is(:hover, :focus-visible)) > .is-photo img { transform: scale(1.05); }
+</style>
