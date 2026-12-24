@@ -80,7 +80,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 
 ## 6. What comes next
 
-**Next step:** the Work page with the newest carrier instead of Rev A (he asked) waits for his yes to push. Then swap in his new STL with the rod hole.
+**Next step:** swap in his new STL with the rod hole. The Work page shows the newest carrier instead of Rev A (live, he said yes).
 
 **After that**
 1. CVT page, in the same look.
