@@ -13,7 +13,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 **Working, live and approved**
 - Front page: only the 3D arm, which hunts the cursor like a crocodile, then a blueprint section on scroll.
 - Work: vehicle, arm and egg holder stand on one giant blueprint. Clicking one flies the camera to it like a drone. The picture strips and On the bench now are gone, he asked.
-- Robotic arm page: scrolling builds the arm part by part, then sliders move each joint inside the CAD limits.
+- Robotic arm page: the arm builds itself part by part (he asked, no scrolling), a click on a part shows its words, then one scroll down sliders move each joint inside the CAD limits.
 - About. Tested on the live site at desktop and phone size with no errors on Work and the arm page.
 
 **Not working or not done**
@@ -32,7 +32,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 | `src/components/ArmStage.astro`, `src/scripts/arm-stage.ts` | Front page arm |
 | `src/scripts/blueprint.ts` | The blueprint sheet and the camera, shared by Work and the arm page |
 | `src/components/WorkMat.astro`, `src/scripts/work-mat.ts` | Blueprint with the projects on the Work page. Spots are in `WIDE` (desktop) and `TALL` (phone) |
-| `src/components/ArmBench.astro`, `src/scripts/arm-bench.ts` | Arm page: build on scroll, then sliders |
+| `src/components/ArmBench.astro`, `src/scripts/arm-bench.ts` | Arm page: the arm builds itself, then sliders |
 | `src/pages/work/index.astro`, `src/pages/work/robotic-arm.astro` | The Work page and the arm page |
 | `src/pages/work/[slug].astro` | Old look, still used by the vehicle, egg holder and CVT. Skips `robotic-arm` |
 | `src/layouts/Base.astro` | Old layout. Delete it once no page uses it |

@@ -105,8 +105,8 @@ both egg holders). Always paint from these, never from `public/models/`.
   anything that moves per frame uses transforms only, no garbage, resize only right before a draw). No ring or circle around the arm, he hates it.
   His references: animejs.com engine, rikoutaku.work, Badge Factory (project pages: parts assemble step by step), ishirgupta.com
   (more pictures, fewer words), daoho.dev (calm first screen), jatin4224.info (clear tabs, © footer), teki.gg (leads the design).
-  Robotic arm page (`src/pages/work/robotic-arm.astro`, `ArmBench.astro`, `src/scripts/arm-bench.ts`): the parts lie on a blueprint and build the arm as you
-  scroll, one short line per part (`step` in the content file), the bar at the bottom is the material used so far, then sliders move the arm inside the CAD
+  Robotic arm page (`src/pages/work/robotic-arm.astro`, `ArmBench.astro`, `src/scripts/arm-bench.ts`): the parts lie on a blueprint and the arm
+  builds itself (his ask, it used to need scrolling, do not bring that back). Clicking a part stops there and shows its line (`step` in the content file), the bar at the bottom is the material used so far, one scroll down sliders move the arm inside the CAD
   limits. Pictures and numbers first, long notes closed. `src/scripts/arm-model.ts` loads and paints the arm for both pages.
   Work page (`WorkMat.astro`, `src/scripts/work-mat.ts`, his idea): the featured projects stand on one giant blueprint at their real size, seen from the
   same angle as the mock he sent (measured from it, keep `pol`), spread with even gaps inside the frame (he asked), and clicking one flies the camera to it like a drone.

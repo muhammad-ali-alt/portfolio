@@ -1,5 +1,5 @@
 ---
-// The top of the robotic arm's page: the title, and the bench where scrolling builds the arm part by part.
+// The top of the robotic arm's page: the title, and the bench where the arm builds itself part by part.
 // The movement is in src/scripts/arm-bench.ts. Without WebGL the picture and every step still show as a list.
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
@@ -17,7 +17,7 @@ let sum = 0;
 const steps = [...d.models].reverse().map((m) => {
   const count = m.node === 'grip' ? 2 : 1, volume = parseFloat(m.volume!) * count;
   sum += volume;
-  return { ...m, count, volume, sum, page: cad.find((c) => c.data.model === m.src) };
+  return { ...m, count, volume, page: cad.find((c) => c.data.model === m.src) };
 });
 const all = Math.round(sum);
 const shade = (k: number) => `color-mix(in oklab, var(--c${4 - Math.floor((k * 3) / steps.length)}), var(--c${Math.max(1, 3 - Math.floor((k * 3) / steps.length))}) ${Math.round((((k * 3) / steps.length) % 1) * 100)}%)`;
@@ -33,7 +33,7 @@ const shade = (k: number) => `color-mix(in oklab, var(--c${4 - Math.floor((k * 3
   </div>
 
   <div class="bn-layer">
-    <canvas data-src={d.model} role="img" aria-label={`The parts of the ${d.title} on a blueprint. Scroll to build it.`}></canvas>
+    <canvas data-src={d.model} role="img" aria-label={`The parts of the ${d.title} on a blueprint, building themselves into the arm.`}></canvas>
     <Image class="bn-still" src={d.cover!} alt={d.coverAlt ?? ''} widths={[600, 1000]} sizes="50vw" loading="lazy" />
     <ol class="bn-steps">
       {steps.map((m, i) => (
@@ -54,8 +54,11 @@ const shade = (k: number) => `color-mix(in oklab, var(--c${4 - Math.floor((k * 3
       </li>
     </ol>
     <div class="bn-foot">
-      <p><span class="bn-total">{steps[0].sum.toFixed(0)}</span> of {all} cm³ of material</p>
-      <div class="bn-segs">{steps.map((m, i) => <button type="button" class="bn-seg" style={`--v:${m.volume};--c:${shade(i)}`} data-sum={m.sum.toFixed(0)} aria-label={`Go to part ${i + 1}, ${m.label}, ${m.volume.toFixed(1)} cm³`}></button>)}</div>
+      <button type="button" class="btn bn-build">Pause</button>
+      <div class="bn-bar">
+        <p><span class="bn-total">0</span> of {all} cm³ of material<b class="bn-name"></b></p>
+        <div class="bn-segs">{steps.map((m, i) => <button type="button" class="bn-seg" style={`--v:${m.volume};--c:${shade(i)}`} data-each={m.volume / m.count} aria-label={`Show part ${i + 1}, ${m.label}, ${m.volume.toFixed(1)} cm³`}></button>)}</div>
+      </div>
     </div>
   </div>
   <div class="bn-tour" aria-hidden="true"></div>
@@ -68,9 +71,11 @@ const shade = (k: number) => `color-mix(in oklab, var(--c${4 - Math.floor((k * 3
 
 <style>
   .bench { position: relative; }
-  .bn-head { position: absolute; inset: 0 0 auto; height: 100svh; min-height: 600px; z-index: 2; display: flex; align-items: center; pointer-events: none; }
+  .bn-head { position: absolute; inset: 0 0 auto; height: 100svh; min-height: 600px; z-index: 2; display: flex; align-items: center; padding-bottom: 88px; pointer-events: none; } /* 88px: the bar at the bottom */
   .bn-copy h1 { line-height: 1.04; }
   .bn-copy { width: min(34%, 460px); padding-top: var(--bar); pointer-events: auto; }
+  .bn-copy { transition: opacity 0.25s, visibility 0.25s; }
+  .bench:has(.bn-card:not(.bn-pose):global(.is-on)) .bn-copy { opacity: 0; visibility: hidden; }
   .bn-lede { margin: var(--s3) 0 0; font-size: var(--t-2); line-height: 1.4; text-wrap: pretty; }
   .bn-nums { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin: var(--s4) 0 0; }
   .bn-nums div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
@@ -80,7 +85,7 @@ const shade = (k: number) => `color-mix(in oklab, var(--c${4 - Math.floor((k * 3
 
   .bn-layer { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: clip; background: var(--paper); }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; display: block; }
-  .bn-tour { height: 760vh; }
+  .bn-tour { height: 130vh; }
   .bn-still { display: none; }
 
   .bn-steps { list-style: none; margin: 0; padding: 0; }
@@ -97,8 +102,10 @@ const shade = (k: number) => `color-mix(in oklab, var(--c${4 - Math.floor((k * 3
   .bn-pose input { width: 100%; accent-color: var(--c3); height: 28px; margin: 0; }
   .bn-do { display: flex; flex-wrap: wrap; gap: 8px; }
 
-  .bn-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter))) 26px; padding-top: 14px; background: var(--paper); opacity: 0; transition: opacity 0.25s; pointer-events: none; }
-  .bn-foot:global(.is-on) { opacity: 1; pointer-events: auto; }
+  .bn-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter))) 26px; padding-top: 14px; display: flex; align-items: center; gap: var(--s3); background: var(--paper); opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+  .bench:global(.is-live) .bn-foot { opacity: 1; pointer-events: auto; }
+  .bn-build { flex: none; min-width: 10.5rem; } .bn-build[hidden] { display: none; } .bn-bar { flex: 1; min-width: 0; }
+  .bn-name { float: right; color: var(--ink); }
   .bn-foot p { margin: 0 0 2px; font-size: var(--t-0); color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .bn-total { font: 800 var(--t-2)/1 var(--display); color: var(--ink); }
   .bn-segs { display: flex; gap: 4px; }
@@ -110,12 +117,11 @@ const shade = (k: number) => `color-mix(in oklab, var(--c${4 - Math.floor((k * 3
   .bn-seg[aria-current]::before { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
 
   @media (max-width: 819px), (orientation: portrait) {
-    .bn-head { align-items: flex-start; }
+    .bn-head { align-items: flex-start; padding-bottom: 0; }
     .bn-copy { width: auto; padding-top: calc(var(--bar) + 12px); }
     .bn-lede { font-size: var(--t-1); margin-top: 10px; }
     .bn-nums { margin-top: var(--s2); gap: var(--s3); } .bn-nums dd { font-size: var(--t-2); }
     .bn-credit { margin-top: var(--s2); }
-    .bn-tour { height: 640vh; }
     .bn-card { top: auto; bottom: calc(100lvh - 100svh + 88px); left: 0; right: 0; width: auto; margin: 0; padding: 12px var(--gutter); border-radius: 0; transform: none; min-height: 190px; }
     .bn-card p { margin-top: 6px; } .bn-card h2 { font-size: var(--t-2); } .bn-card .bn-n { margin: 0; }
     .bn-pose > p:not(.bn-do) { display: none; }
@@ -125,9 +131,18 @@ const shade = (k: number) => `color-mix(in oklab, var(--c${4 - Math.floor((k * 3
     .bn-pose input { grid-row: 2; grid-column: 1 / -1; height: 30px; }
     .bn-card.bn-pose .bn-do { margin: 2px 0 0; }
     .bench:has(.bn-pose:global(.is-on)) .bn-foot { opacity: 0; pointer-events: none; }
+    .bn-segs { gap: 2px; } .bn-seg { min-width: 22px; } .bn-build { min-width: 0; width: 7.4rem; min-height: 44px; padding: 0 4px; white-space: nowrap; font-size: var(--t-0); } .bn-foot { gap: 14px; } .bn-foot p { white-space: nowrap; overflow: hidden; } .bn-name { display: none; }
     .bn-pose .btn { min-height: 44px; font-size: var(--t-0); padding: 0 16px; }
     .bn-foot { padding-top: 6px; padding-bottom: calc(100lvh - 100svh + 14px); }
   }
+
+  /* a short laptop window or a tablet on its side: the words still end above the bar */
+  @media (min-width: 820px) and (orientation: landscape) and (max-height: 760px), (min-width: 820px) and (orientation: landscape) and (max-width: 1100px) {
+    .bn-copy h1 { font-size: var(--t-3); } .bn-lede { font-size: var(--t-1); margin-top: var(--s2); }
+    .bn-nums, .bn-credit { margin-top: var(--s2); }
+  }
+  /* a short phone: the title goes on one line, the arm needs the room */
+  @media (max-width: 819px) and (max-height: 740px) { .bn-copy h1 { font-size: min(9vw, 3rem); } }
 
   /* no WebGL: a picture and the steps as a plain list */
   .bench:global(.is-still) canvas, .bench:global(.is-still) .bn-tour, .bench:global(.is-still) .bn-foot, .bench:global(.is-still) .bn-pose { display: none; }

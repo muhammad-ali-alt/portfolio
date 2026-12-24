@@ -1,13 +1,13 @@
-// The robotic arm's project page: its parts lie on a blueprint, each on its own drawing, and scrolling builds the arm.
+// The robotic arm's project page: its parts lie on a blueprint, each on its own drawing, and the arm builds itself.
 //   1. the drawings appear, then the parts drop onto them
-//   2. every step picks up one part, carries it over and slides it into place
-//   3. at the end the sliders move the finished arm, inside the joint limits measured from the CAD
+//   2. one part after another is picked up, carried over and slid into place. Clicking a part stops there and shows its words
+//   3. one scroll down the sliders move the finished arm, inside the joint limits measured from the CAD
 // The words are in ArmBench.astro, the colors in site.css, the arm itself in arm-model.ts.
 import * as T from 'three';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { loadArm, hinges, links, chain, posed, ORDER, Spring, clamp, mix, ease, out, span, type Part } from './arm-model';
-import { blueprint, Eye, RAD, UP, type View } from './blueprint';
+import { blueprint, Eye, RAD, UP, type Box, type View } from './blueprint';
 
 // Where things lie on the sheet, in meters from the middle: right, then away from you. `lay` turns a part onto its flat side, `yaw` turns it on the paper.
 interface Spot { at: [number, number]; lay?: boolean; yaw?: number }
@@ -28,8 +28,9 @@ interface Piece extends Part { step: number; late: number; local: T.Vector3; at:
 
 export async function startBench(root: HTMLElement) {
   const canvas = root.querySelector('canvas')!, layer = root.querySelector<HTMLElement>('.bn-layer')!, head = root.querySelector<HTMLElement>('.bn-head')!;
-  const copy = root.querySelector<HTMLElement>('.bn-copy')!, tour = root.querySelector<HTMLElement>('.bn-tour')!, foot = root.querySelector<HTMLElement>('.bn-foot')!;
+  const copy = root.querySelector<HTMLElement>('.bn-copy')!, foot = root.querySelector<HTMLElement>('.bn-foot')!;
   const cards = [...root.querySelectorAll<HTMLElement>('.bn-card')], segs = [...root.querySelectorAll<HTMLButtonElement>('.bn-seg')], total = root.querySelector<HTMLElement>('.bn-total')!;
+  const name = root.querySelector<HTMLElement>('.bn-name')!, play = root.querySelector<HTMLButtonElement>('.bn-build')!;
   const sliders = [...root.querySelectorAll<HTMLInputElement>('.bn-pose input')];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const STEPS = segs.length;
@@ -130,34 +131,46 @@ export async function startBench(root: HTMLElement) {
   }
 
   // ── layout ────────────────────────────────────────────────
-  let W = 1, H = 1, tall = false, headH = 1, run = 1, top = 0, stale = true, sharp = 1, spread0: Sheet | null = null;
-  let open: View, mid: View, end: View, show: View;
+  let W = 1, H = 1, tall = false, headH = 1, top = 0, stale = true, sharp = 1, spread0: Sheet | null = null;
+  type Shots = [View, View, View]; // the whole sheet, closer while the arm grows, the arm
+  let wide: Shots, near: Shots, show: View; // beside the title, above a part's words, beside the sliders
   function layout() {
     W = layer.clientWidth; H = layer.clientHeight; tall = W < 820 || innerHeight > innerWidth;
-    headH = head.offsetHeight; top = root.offsetTop; run = Math.max(1, tour.offsetHeight - H);
+    headH = head.offsetHeight; top = root.offsetTop;
     eye.size(W, H);
     const s = tall ? TALL : WIDE;
     if (s !== spread0) { spread0 = s; spread(s); letter(s); }
     const [w, d] = s.size, corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => new T.Vector3((a * w) / 2, 0, (b * d) / 2).applyAxisAngle(UP, AZ * RAD));
-    const armBox = [...corners.map((c) => c.clone().multiplyScalar(tall ? 0.45 : 0.7)), new T.Vector3(0, height + 0.05, 0)];
+    const armBox = (k: number) => [...corners.map((c) => c.clone().multiplyScalar(k)), new T.Vector3(0, height + 0.05, 0)]; // the arm and this much of the sheet
     const text = copy.getBoundingClientRect(), box = root.getBoundingClientRect(), bar = 64, card = Math.max(...cards.map((c) => c.offsetWidth)), low = foot.offsetHeight;
     const above = (list: HTMLElement[]) => Math.min(...list.map((c) => c.offsetTop)); // on a phone the words sit under the bench
-    open = eye.fit(corners, AZ, tall ? 38 : 44, new T.Vector3(), tall
-      ? { x: 14, y: text.bottom - box.top + 12, w: W - 28, h: Math.max(H * 0.36, headH - (text.bottom - box.top) - 26) }
-      : { x: text.right - box.left + 20, y: bar + 10, w: W - (text.right - box.left) - 44, h: headH - bar - 50 });
+    const shots = (b: Box): Shots => [
+      eye.fit(corners, AZ, tall ? 38 : 44, new T.Vector3(), b),
+      eye.fit([...corners, new T.Vector3(0, 0.2, 0)], AZ, tall ? 44 : 52, new T.Vector3(0, 0.03, 0), b),
+      eye.fit(armBox(tall ? 0.45 : 0.95), AZ, 70, new T.Vector3(0, height * 0.45, 0), b),
+    ];
     const stage = (list: HTMLElement[]) => (tall ? { x: 10, y: bar, w: W - 20, h: above(list) - bar - 6 } : { x: card + 90, y: bar + 10, w: W - card - 130, h: H - bar - low - 30 });
-    const building = stage(cards.slice(0, STEPS));
-    mid = eye.fit([...corners, new T.Vector3(0, 0.26, 0)], AZ, tall ? 44 : 52, new T.Vector3(0, 0.03, 0), building);
-    end = eye.fit(armBox, AZ, 70, new T.Vector3(0, height * 0.45, 0), building);
-    show = eye.fit(armBox, AZ, 70, new T.Vector3(0, height * 0.45, 0), stage(cards.slice(STEPS)));
+    const left = Math.max(text.right - box.left + 20, card + 40), under = text.bottom - box.top + 8;
+    wide = shots(tall ? { x: 14, y: under, w: W - 28, h: Math.max(150, headH - under - (low - (H - headH)) - 4) } : { x: left, y: bar + 10, w: W - left - 24, h: headH - bar - low - 20 });
+    near = tall ? shots(stage(cards.slice(0, STEPS))) : wide;
+    show = eye.fit(armBox(tall ? 0.45 : 0.7), AZ, 70, new T.Vector3(0, height * 0.45, 0), stage(cards.slice(STEPS)));
     stale = dirty = true;
   }
 
   // ── input ─────────────────────────────────────────────────
-  let dirty = true, over = -1, probe = false, stepNow = -2, spinTo = 0, drag: { x: number; from: number; far: boolean } | null = null, touring = -1;
+  let dirty = true, over = -1, probe = false, posing = false, spinTo = 0, drag: { x: number; from: number; far: boolean } | null = null, touring = -1;
   const spin = new Spring(0, 9), scroll = new Spring(0, 11), mouse = new T.Vector2(), ray = new T.Raycaster();
-  const START = () => headH * 0.55;
-  const jump = (k: number) => scrollTo({ top: top + START() + ((k + 0.86) / (STEPS + 1)) * (headH + run - START()), behavior: calm ? 'auto' : 'smooth' });
+  // made: how many parts are on the arm, 2.5 is halfway through the third. It runs by itself, or to the part that was picked
+  let made = calm ? STEPS : 0, playing = !calm, picked = -1;
+  const words = new Spring(0, 9);
+  const jump = (k: number) => {
+    if (k === picked) return build(); // the same part again puts its words away
+    picked = k; playing = false; dirty = true; if (posing) scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
+  };
+  /** Put the words away and go on building, from the start if the arm is finished. */
+  const build = () => { picked = -1; if (calm) made = STEPS; else playing = true; dirty = true; };
+  play.addEventListener('click', () => { if (playing) playing = false; else { if (made >= STEPS) made = 0; build(); } dirty = true; });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && picked >= 0) build(); });
   const pick = () => {
     ray.setFromCamera(mouse, cam);
     let o: T.Object3D | null = ray.intersectObject(assembly, true)[0]?.object ?? null;
@@ -173,7 +186,7 @@ export async function startBench(root: HTMLElement) {
     const r = canvas.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / W) * 2 - 1, 1 - ((e.clientY - r.top) / H) * 2);
     if (e.button === 0) { drag = { x: e.clientX, from: spinTo, far: false }; canvas.setPointerCapture(e.pointerId); }
   });
-  canvas.addEventListener('pointerup', () => { if (drag && !drag.far) { const k = pick(); if (k >= 0 && stepNow < STEPS) jump(k); } drag = null; });
+  canvas.addEventListener('pointerup', () => { if (drag && !drag.far) { const k = pick(); if (k >= 0 && !posing) jump(k); } drag = null; });
   canvas.addEventListener('pointercancel', () => { drag = null; });
   canvas.addEventListener('pointerleave', () => { over = -1; dirty = true; });
   segs.forEach((b, k) => {
@@ -181,6 +194,8 @@ export async function startBench(root: HTMLElement) {
     b.addEventListener('pointerenter', () => { over = k; dirty = true; });
     b.addEventListener('pointerleave', () => { over = -1; dirty = true; });
   });
+
+  const write = (e: HTMLElement, text: string) => { if (e.textContent !== text) e.textContent = text; };
 
   // the finished arm: one slider per joint
   const say = (s: HTMLInputElement) => { s.nextElementSibling!.textContent = s.dataset.joint ? `${s.value}°` : Number(s.value) > 60 ? 'open' : Number(s.value) < 20 ? 'closed' : 'half open'; };
@@ -204,16 +219,22 @@ export async function startBench(root: HTMLElement) {
     if (stale) { stale = false; renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * sharp); renderer.setSize(W, H, false); }
     const page = scrollY - top, y = calm ? page : scroll.to(page, dt);
     if (intro < 1) intro = Math.min(1, intro + dt / 1.9);
-    const s = clamp((y - START()) / (headH + run - START())) * (STEPS + 1); // 0 to 8 builds, 8 to 9 is the finished arm
-    const step = s <= 0 ? -1 : Math.min(STEPS, Math.floor(s));
-    if (step !== stepNow) {
-      stepNow = step;
-      cards.forEach((c, k) => c.classList.toggle('is-on', k === step));
-      segs.forEach((b, k) => { b.classList.toggle('is-done', k <= step); b.toggleAttribute('aria-current', k === step); });
-      foot.classList.toggle('is-on', step >= 0);
-      total.textContent = segs[clamp(step, 0, STEPS - 1)].dataset.sum!;
-      if (step < STEPS) { touring = -1; if (Object.values(goal).some((g) => g)) rest(); }
+    const pose = y > headH * 0.62;
+    if (pose !== posing) {
+      posing = pose; picked = -1; if (pose) playing = false;
+      if (!pose) { touring = -1; if (Object.values(goal).some((g) => g)) rest(); }
+      cards[STEPS].classList.toggle('is-on', pose);
     }
+    // one part takes 0.8 seconds. Going to a part, or scrolling on before the arm is done, is faster the farther it is
+    const aimAt = posing ? STEPS : picked >= 0 ? picked + 1 : playing ? STEPS : made, away = aimAt - made;
+    if (calm) made = aimAt; else if (intro === 1 || !playing) made += Math.sign(away) * Math.min(Math.abs(away), dt * (playing ? 1.25 : 1.6 + Math.abs(away) * 2.4));
+    if (made >= STEPS) playing = false;
+    const s = made, busyWith = picked >= 0 ? picked : made < STEPS ? Math.ceil(made) - 1 : -1;
+    cards.forEach((c, k) => { if (k < STEPS) c.classList.toggle('is-on', k === picked); });
+    segs.forEach((b, k) => { b.classList.toggle('is-done', made >= k + 0.86); b.toggleAttribute('aria-current', k === picked); });
+    write(name, busyWith >= 0 ? cards[busyWith].dataset.name! : made >= STEPS && !posing ? 'Click a part to read about it' : '');
+    write(play, playing ? 'Pause' : made >= STEPS ? 'Build it again' : 'Keep building');
+    play.hidden = calm && picked < 0; // nothing to play without motion
     if (touring >= 0) {
       touring += dt;
       const k = Math.floor(touring / 0.85);
@@ -221,26 +242,28 @@ export async function startBench(root: HTMLElement) {
     }
 
     // camera: the whole sheet, then closer and lower while the arm grows
-    const a = ease(clamp(y / (headH * 0.8))), b = span(s, 2.4, STEPS - 0.6), c = span(s, STEPS - 0.15, STEPS + 0.3), mixV = (f: (o: View) => number) => mix(mix(mix(f(open), f(mid), a), f(end), b), f(show), c);
+    const a = span(s, 0, 1.4), b = span(s, 2.2, STEPS - 0.4), c = span(y, headH * 0.2, headH * 0.8), w = words.to(picked >= 0 ? 1 : 0, dt);
+    const shot = (o: Shots, f: (v: View) => number) => mix(mix(f(o[0]), f(o[1]), a), f(o[2]), b), mixV = (f: (o: View) => number) => mix(mix(shot(wide, f), shot(near, f), w), f(show), c);
     view.pol = mixV((o) => o.pol); view.dist = mixV((o) => o.dist) * (1 + (1 - out(intro)) * 0.12); view.x = mixV((o) => o.x); view.y = mixV((o) => o.y);
-    view.look.copy(open.look).lerp(mid.look, a).lerp(end.look, b);
+    view.look.copy(wide[0].look).lerp(wide[1].look, a).lerp(wide[2].look, b);
     const az = AZ - spin.to(spinTo, dt);
     eye.shoot(az, view);
     sun.position.set(-0.35, 1, 0.25).applyAxisAngle(UP, AZ * RAD); sun.target.position.set(0, 0, 0);
     px.value.set(1.9 / W, 1.9 / H);
 
-    if (probe && !drag) { probe = false; over = pick(); canvas.style.cursor = over >= 0 && step < STEPS ? 'pointer' : 'grab'; }
+    if (probe && !drag) { probe = false; over = pick(); canvas.style.cursor = over >= 0 && !posing ? 'pointer' : 'grab'; }
     for (const h of hinges) angle[h.id] = swing[h.id].to(goal[h.id], dt);
     chain(angle, now);
     const grip = claw.to(clawGoal, dt);
 
     ink2.opacity = 0.85 * ease(clamp(intro / 0.4));
     ink2.linewidth = 1.1;
-    let busy = false;
+    let busy = false, used = 0;
     pieces.forEach((q) => {
-      let t = clamp((s - q.step - 0.06 - q.late) / 0.66);
+      let t = clamp((s - q.step - 0.02 - q.late) / 0.84);
       if (calm) t = t > 0 ? 1 : 0;
       if (t === 1 && q.t < 1 && !calm) q.hit = 1; // it just clicked in
+      if (t === 1) used += Number(segs[q.step].dataset.each);
       q.t = t; q.hit = Math.max(0, q.hit - dt * 2.2);
       q.hop.to(over === q.step && t === 0 ? 1 : 0, dt);
       const m = q.node.matrix;
@@ -253,9 +276,10 @@ export async function startBench(root: HTMLElement) {
       q.lines.color.copy(INK).lerp(HOT, q.hit); q.lines.opacity = 0.5 + q.hit * 0.5;
       busy ||= q.hit > 0 || q.hop.busy || Math.abs(q.hop.x - (over === q.step && t === 0 ? 1 : 0)) > 0.01;
     });
+    write(total, used.toFixed(0));
     assembly.updateMatrixWorld(true);
     renderer.render(scene, cam);
-    dirty = busy || intro < 1 || touring >= 0 || Math.abs(page - y) > 0.3 || spin.busy || claw.busy || Object.values(swing).some((g) => g.busy) || hinges.some((h) => Math.abs(angle[h.id] - goal[h.id]) > 0.05);
+    dirty = busy || intro < 1 || playing || Math.abs(aimAt - made) > 1e-6 || words.busy || Math.abs(w - (picked >= 0 ? 1 : 0)) > 0.005 || touring >= 0 || Math.abs(page - y) > 0.3 || spin.busy || claw.busy || Object.values(swing).some((g) => g.busy) || hinges.some((h) => Math.abs(angle[h.id] - goal[h.id]) > 0.05);
   }
 
   let seen = true;
@@ -266,8 +290,13 @@ export async function startBench(root: HTMLElement) {
   rest(); claw.x = clawGoal;
   layout();
   scroll.x = scrollY - top;
-  frame(0);
+  // before anyone sees it: draw everything once and pick the sharpness this machine can keep up with, so nothing loads in the middle of the build
   await renderer.compileAsync(scene, cam);
+  const from = intro, gl = renderer.getContext(), pixel = new Uint8Array(4);
+  const cost = () => { const t = performance.now(); frame(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); return performance.now() - t; };
+  intro = 1; cost();
+  while (cost() > 22 && Math.min(devicePixelRatio, 2) * sharp > 1.2) { sharp -= 0.15; stale = true; }
+  intro = from; frame(0);
   root.classList.add('is-live');
   last = performance.now();
   renderer.setAnimationLoop((t) => {
