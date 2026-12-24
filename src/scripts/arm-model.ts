@@ -41,8 +41,8 @@ export const ORDER = ['Base', 'Lower Arm Link', 'Upper Arm Link', 'Shoulder Driv
 // Every finish in the CAD becomes a shade of the one arm color: how far it moves from the gradient, and toward the dark or the light end
 const FINISH: Record<string, [number, number]> = { orange: [0, 0], red: [0, 0], slate: [0.72, 0], deep: [0.9, 0], cyan: [0.85, 1], steel: [0.45, 1], brass: [0.5, 1] };
 
-/** Opens the scene and loads the arm. `root` holds the colors (site.css). */
-export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement) {
+/** Opens the scene and loads the arm. `root` holds the colors (site.css), `also` is other models to load and draw in the same style. */
+export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also: string[] = []) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = T.NeutralToneMapping;
   const scene = new T.Scene();
@@ -53,7 +53,7 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement) {
   scene.add(sun, sun.target);
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const { scene: model } = await loader.loadAsync(canvas.dataset.src!);
+  const [model, ...rest] = (await Promise.all([canvas.dataset.src!, ...also].map((url) => loader.loadAsync(url)))).map((g) => g.scene);
   scene.add(model);
   model.updateMatrixWorld(true);
 
@@ -94,32 +94,19 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement) {
     return m;
   }
 
-  // ── parts ─────────────────────────────────────────────────
-  const parts: Part[] = [];
-  const assembly = model.getObjectByName('grip-1')!.parent!;
-  const TALL = new T.Box3().setFromObject(assembly).max.y;
-  for (const node of [...assembly.children]) {
-    const name = node.name.replace(/-\d$/, '').replace(/_/g, ' ');
-    await new Promise((go) => setTimeout(go)); // one part at a time, so the page never freezes while the arm loads
-    const gray = { value: 0 }, rim = { value: new T.Color() };
-    const pos: number[] = [], verts: T.Vector3[] = [], done = new Map<string, T.Material>();
-    const inv = node.matrixWorld.clone().invert(), v = new T.Vector3();
+  /** Draws a model's edges and outline on top of it. `least` leaves out edges shorter than this many millimeters (threads, tiny fillets). */
+  function trace(node: T.Object3D, least = 0) {
+    const pos: number[] = [], inv = node.matrixWorld.clone().invert(), v = new T.Vector3(), rim = { value: new T.Color() };
     node.traverse((o) => {
       const mesh = o as T.Mesh;
       if (!mesh.isMesh) return;
-      const src = mesh.material as T.MeshStandardMaterial;
-      if (!done.has(src.name)) done.set(src.name, surface(src, gray));
-      mesh.material = done.get(src.name)!;
-      mesh.frustumCulled = false;
-      const p = mesh.geometry.attributes.position, ix = mesh.geometry.index!, local = inv.clone().multiply(mesh.matrixWorld);
+      const p = mesh.geometry.attributes.position, ix = mesh.geometry.index, local = inv.clone().multiply(mesh.matrixWorld);
       // edges are found in millimeters: at meter scale the tiny triangles round to nothing
-      for (let i = 0; i < ix.count; i++) { v.fromBufferAttribute(p, ix.getX(i)).applyMatrix4(local).multiplyScalar(1000); pos.push(v.x, v.y, v.z); }
-      // where each point sits on the gradient: its height in the assembled arm, so a part keeps its color when it moves
-      mesh.geometry = mesh.geometry.clone().setAttribute('tone', new T.Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld).y / TALL), 1));
-      for (let i = 0; i < p.count; i += 4) verts.push(v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld).clone());
+      for (let i = 0, n = ix?.count ?? p.count; i < n; i++) { v.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(local).multiplyScalar(1000); pos.push(v.x, v.y, v.z); }
     });
     const soup = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-    const edges = new T.EdgesGeometry(soup, 30).attributes.position.array as Float32Array;
+    let edges = [...(new T.EdgesGeometry(soup, 30).attributes.position.array as Float32Array)];
+    if (least) edges = edges.filter((_, i) => { const k = i - (i % 6); return Math.hypot(edges[k] - edges[k + 3], edges[k + 1] - edges[k + 4], edges[k + 2] - edges[k + 5]) > least; });
     const lines = new LineMaterial({ color: DRAFT, linewidth: 1, transparent: true });
     lines.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { uInk: ink, uScan: scan, uChalk: chalk });
@@ -153,13 +140,54 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement) {
     drawing.frustumCulled = false;
     drawing.raycast = () => {};
     node.add(drawing);
+    return { rim, lines, drawn };
+  }
+
+  // ── parts ─────────────────────────────────────────────────
+  const parts: Part[] = [];
+  const assembly = model.getObjectByName('grip-1')!.parent!;
+  const TALL = new T.Box3().setFromObject(assembly).max.y;
+  for (const node of [...assembly.children]) {
+    const name = node.name.replace(/-\d$/, '').replace(/_/g, ' ');
+    await new Promise((go) => setTimeout(go)); // one part at a time, so the page never freezes while the arm loads
+    const gray = { value: 0 };
+    const verts: T.Vector3[] = [], done = new Map<string, T.Material>();
+    const v = new T.Vector3();
+    node.traverse((o) => {
+      const mesh = o as T.Mesh;
+      if (!mesh.isMesh) return;
+      const src = mesh.material as T.MeshStandardMaterial;
+      if (!done.has(src.name)) done.set(src.name, surface(src, gray));
+      mesh.material = done.get(src.name)!;
+      mesh.frustumCulled = false;
+      const p = mesh.geometry.attributes.position;
+      // where each point sits on the gradient: its height in the assembled arm, so a part keeps its color when it moves
+      mesh.geometry = mesh.geometry.clone().setAttribute('tone', new T.Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld).y / TALL), 1));
+      for (let i = 0; i < p.count; i += 4) verts.push(v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld).clone());
+    });
+    const { rim, lines, drawn } = trace(node);
     node.matrixAutoUpdate = false;
     node.updateMatrix();
     const box = new T.Box3().setFromPoints(verts), center = box.getCenter(new T.Vector3());
     parts.push({ name: node.name.replace(/_/g, ' '), node, rest: node.matrix.clone(), center, order: ORDER.indexOf(name), depth: rig.joints.filter((j) => j.moves.includes(node.name.replace(/_/g, ' '))).length, gray, rim, lines, edges: drawn, verts, half: Math.min(box.max.x - box.min.x, box.max.z - box.min.z) / 2 });
   }
 
-  return { renderer, scene, sun, assembly, parts, height: TALL, pen, INK, DRAFT, GHOST, scan, fill, ink, px };
+  // the other models keep their own colors
+  const others = rest.map((node) => {
+    const verts: T.Vector3[] = [], v = new T.Vector3();
+    scene.add(node); node.updateMatrixWorld(true);
+    node.traverse((o) => {
+      const mesh = o as T.Mesh;
+      if (!mesh.isMesh) return;
+      const m = mesh.material as T.MeshStandardMaterial, p = mesh.geometry.attributes.position;
+      m.metalness *= 0.5; m.roughness = Math.max(0.42, m.roughness); m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = 1;
+      mesh.frustumCulled = false;
+      for (let i = 0; i < p.count; i += 4) verts.push(v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld).clone());
+    });
+    return { node, verts, ...trace(node, 7) };
+  });
+
+  return { renderer, scene, sun, model, others, assembly, parts, height: TALL, pen, INK, DRAFT, GHOST, scan, fill, ink, px };
 }
 
 // ── joints ──────────────────────────────────────────────────

@@ -1,7 +1,8 @@
 ---
-// The Work tab: every project as a strip of pictures and clips, words second.
+// The Work tab: the projects in 3D on one giant mat, then every project as a strip of pictures and clips, words second.
 import { Image } from 'astro:assets';
 import Site from '../../layouts/Site.astro';
+import WorkMat from '../../components/WorkMat.astro';
 import { site } from '../../lib/data';
 import { getProjects, getFeatured, type Project } from '../../lib/content';
 import { photo } from '../../lib/responsive';
@@ -24,7 +25,7 @@ async function shots({ data: p }: Project): Promise<Shot[]> {
 const work = await Promise.all(featured.map(async (p) => ({ p, shots: await shots(p), chart: p.data.charts?.find((c) => c.kind === 'bar') })));
 ---
 <Site title="Work" description={`Engineering projects by ${site.name}: CAD, robotics, motorsport and aerospace.`}>
-  <div class="wrap page-top"><h1>Work</h1></div>
+  <WorkMat projects={featured} />
   {work.map(({ p, shots, chart }) => (
     <article class="job">
       <div class="wrap job-top">

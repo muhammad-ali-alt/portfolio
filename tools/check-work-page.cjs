@@ -1,0 +1,30 @@
+// Uses every control on the Work page's blueprint like a person would, and prints ok or FAIL. Build first and serve dist on port 4321.
+const {chromium}=require('playwright');const U='http://localhost:4321/work/';const say=(n,ok,x='')=>console.log(ok?'ok  ':'FAIL',n,x);
+const clock=()=>{let now=0,id=0,q=new Map();performance.now=()=>now;window.requestAnimationFrame=f=>{q.set(++id,f);return id};window.cancelAnimationFrame=i=>q.delete(i);let draws=0;const P=WebGL2RenderingContext.prototype;for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])P[k]=()=>{draws++};window.__draws=()=>{const d=draws;draws=0;return d};window.__tick=n=>{for(let i=0;i<n;i++){now+=1000/60;const r=[...q.values()];q.clear();r.forEach(f=>f(now))}}};
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const open=async(o={},init=clock,hash='')=>{const c=await b.newContext({viewport:{width:1440,height:800},...o}),p=await c.newPage();p.er=[];p.on('pageerror',x=>p.er.push(String(x)));p.on('console',x=>x.type()==='error'&&p.er.push(x.text()));if(init)await p.addInitScript(init);await p.goto(U+hash);return p};
+const on=p=>p.evaluate(()=>document.querySelector('.mt-card.is-on h2')?.textContent??'');
+const side=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+const IDS=['enes100-otv','robotic-arm','egg-holder'],NAMES=['Autonomous Over Terrain Vehicle','Desktop Robotic Arm','Egg Payload Holder'];
+// a canvas point that belongs to a project: just above or below its name
+const at=(p,id,dy)=>p.evaluate(([id,dy])=>{const r=document.querySelector(`.mt-tag[data-id=${id}]`).getBoundingClientRect();return[r.x+r.width/2,r.y+dy]},[id,dy]);
+await Promise.all([
+(async()=>{const p=await open();await p.waitForSelector('.mat.is-live',{timeout:40000});const tick=(n=300)=>p.evaluate(n=>__tick(n),n);
+await tick();await p.evaluate(()=>__draws());await tick(60);say('draws nothing while idle',await p.evaluate(()=>__draws())===0);
+await p.click(`.mt-tag[data-id=${IDS[0]}]`);await tick();say('a name flies to its project',await on(p)===NAMES[0]&&p.url().endsWith('#'+IDS[0]));
+await p.waitForTimeout(600);say('names and title hide close up',await p.evaluate(()=>[...document.querySelectorAll('.mat h1,.mt-tag')].every(x=>getComputedStyle(x).opacity==='0')));
+for(const n of [1,2,0]){await p.click('.mt-card.is-on [data-fly=next]');await tick();say('Next goes to '+NAMES[n],await on(p)===NAMES[n]&&p.url().endsWith('#'+IDS[n]))}
+await p.goBack();await tick();say('the back button flies back up',await on(p)===''&&p.url()===U,p.url());await p.waitForTimeout(1300);say('and they come back',await p.evaluate(()=>[...document.querySelectorAll('.mat h1,.mt-tag')].every(x=>getComputedStyle(x).opacity==='1')));
+for(const [i,dy] of [[0,-70],[1,-40],[2,-30]]){const [x,y]=await at(p,IDS[i],dy);await p.mouse.move(x,y);await tick(20);const hot=await p.evaluate(()=>document.querySelector('.mt-tag.is-over')?.dataset.id);await p.mouse.click(x,y);await tick();say('clicking the model of '+NAMES[i],hot===IDS[i]&&await on(p)===NAMES[i],hot);await p.click('.mt-card.is-on [data-fly=up]');await p.waitForTimeout(100);await tick();say('All projects goes back up',await on(p)==='')}
+await p.focus(`.mt-tag[data-id=${IDS[2]}]`);await p.keyboard.press('Enter');await tick();const inCard=await p.evaluate(()=>document.activeElement.className.includes('mt-card'));await p.keyboard.press('Escape');await p.waitForTimeout(100);await tick();say('keyboard: Enter opens, Escape closes, focus follows',inCard&&await on(p)===''&&await p.evaluate(()=>document.activeElement.dataset.id)===IDS[2]);
+await p.click(`.mt-tag[data-id=${IDS[1]}]`);await tick();await p.mouse.move(900,740);await p.mouse.down();await p.mouse.move(1000,740,{steps:4});await p.mouse.up();await tick();say('dragging looks around and stays',await on(p)===NAMES[1]);
+await p.setViewportSize({width:900,height:700});await p.waitForTimeout(200);await tick();say('resize keeps the project, no side scroll',await on(p)===NAMES[1]&&await side(p));
+await p.setViewportSize({width:700,height:900});await p.waitForTimeout(300);await tick();say('turning a tablet, no side scroll',await on(p)===NAMES[1]&&await side(p));
+say('no errors',!p.er.length,p.er.join('|'));await p.click('.mt-card.is-on .btn');await p.waitForURL('**/work/robotic-arm/');say('Open project opens its page',true);})(),
+(async()=>{const p=await open({viewport:{width:390,height:664},isMobile:true,hasTouch:true},clock,'#egg-holder');await p.waitForSelector('.mat.is-live',{timeout:40000});await p.evaluate(()=>__tick(300));say('phone: a link to one project opens on it',await on(p)===NAMES[2]);
+await p.tap('.mt-card.is-on [data-fly=up]');await p.waitForTimeout(100);await p.evaluate(()=>__tick(300));say('phone: back up from a link',await on(p)===''&&p.url()===U,p.url());
+say('phone: names are inside the screen',await p.evaluate(()=>[...document.querySelectorAll('.mt-tag')].every(t=>{const r=t.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<innerHeight})));
+await p.tap(`.mt-tag[data-id=${IDS[0]}]`);await p.evaluate(()=>__tick(300));say('phone: tap flies, no side scroll',await on(p)===NAMES[0]&&await side(p));say('phone: no errors',!p.er.length,p.er.join('|'))})(),
+(async()=>{const p=await open({reducedMotion:'reduce'},null);await p.waitForSelector('.mat.is-ready',{timeout:40000});await p.click(`.mt-tag[data-id=${IDS[1]}]`);await p.waitForTimeout(500);say('reduced motion jumps straight there',await on(p)===NAMES[1]&&!p.er.length,p.er.join('|'))})(),
+(async()=>{const p=await open({},()=>{HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)});await p.waitForSelector('.mat.is-flat',{timeout:30000});say('no 3D: title and project links stay',await p.isVisible('h1')&&await p.evaluate(ids=>ids.every(i=>[...document.querySelectorAll(`main a[href="/work/${i}/"]`)].some(a=>a.offsetHeight)),IDS))})(),
+]);await b.close()})().catch(e=>{console.log('FATAL',String(e).slice(0,400));process.exit(1)})

@@ -97,7 +97,7 @@ both egg holders). Always paint from these, never from `public/models/`.
 
 - Redesign status (Dec 24 2026): lives on branch `claude/elegant-clarke-cixaha`, preview https://claude-elegant-clarke-cixaha.aliworks-umd.pages.dev.
   The front page, Work and About tabs are approved and live on `main` (Dec 24 2026). Show him and ask before every new push, and merge to `main` only when he says so.
-  Leave the old GitHub `redesign` branch alone (3 commits exist only there). Done on the new `Site.astro` layout: front page, Work, About. Built and waiting for his approval: the robotic arm project page.
+  Leave the old GitHub `redesign` branch alone (3 commits exist only there). Done on the new `Site.astro` layout: front page, Work, About. Built and waiting for his approval: the robotic arm project page and the blueprint on the Work page.
   Look he picked: warm gray page (white was too bright), the arm in one orange gradient (light gripper, dark base), and the scroll section
   as a real blueprint (blue sheet, grid, zones, title block, scale bar). Titles in Cooper Hewitt 800 (his pick). Tokens are in `src/styles/site.css`.
   Front page is only the arm: Selected work and About live in their own tabs, no description text over the drawing. 3D scene:
@@ -108,7 +108,11 @@ both egg holders). Always paint from these, never from `public/models/`.
   Robotic arm page (`src/pages/work/robotic-arm.astro`, `ArmBench.astro`, `src/scripts/arm-bench.ts`): the parts lie on a blueprint and build the arm as you
   scroll, one short line per part (`step` in the content file), the bar at the bottom is the material used so far, then sliders move the arm inside the CAD
   limits. Pictures and numbers first, long notes closed. `src/scripts/arm-model.ts` loads and paints the arm for both pages.
-  Check it with `node tools/check-arm-page.cjs`. `src/styles/site.css` turns the moving figures into blueprints on new pages.
+  Work page (`WorkMat.astro`, `src/scripts/work-mat.ts`, his idea): the featured projects stand on one giant blueprint at their real size, laid out and seen
+  from the same angle as the mock he sent (measured from it, do not change `WIDE`, `TALL` or `pol` without asking), and clicking one flies the camera to it like a drone.
+  A new project needs a spot in both sheets. Cards on phones must not span the full width, Chromium then clips the canvas behind them.
+  `src/scripts/blueprint.ts` is the sheet and camera both pages share.
+  Check them with `node tools/check-arm-page.cjs` and `node tools/check-work-page.cjs`. `src/styles/site.css` turns the moving figures into blueprints on new pages.
   Next: OTV, egg holder and CVT pages in the same pattern (they still use `[slug].astro`), then CAD, Notebook, Toolbox on `Site.astro`, the CAD page models
   and `src/assets/cad/` pictures in the new gradient (still the old paint, so they match each other), wire the CMS edit mode, then delete `Base.astro` with the old home parts (AsciiPond, ProfileCard, hero fields in `home.json`).
 - Portfolio PDF for applications (first used for Figure AI): `public/files/muhammad-ali-portfolio.pdf`, unlinked on the site.

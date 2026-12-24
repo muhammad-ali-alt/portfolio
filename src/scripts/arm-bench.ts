@@ -7,6 +7,7 @@ import * as T from 'three';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { loadArm, hinges, links, chain, posed, ORDER, Spring, clamp, mix, ease, out, span, type Part } from './arm-model';
+import { blueprint, Eye, RAD, UP, type View } from './blueprint';
 
 // Where things lie on the sheet, in meters from the middle: right, then away from you. `lay` turns a part onto its flat side, `yaw` turns it on the paper.
 interface Spot { at: [number, number]; lay?: boolean; yaw?: number }
@@ -21,8 +22,7 @@ const TALL: Sheet = { size: [0.5, 0.57], title: false, letter: 0.017, spots: {
   'Shoulder Drive Unit': { at: [0.075, 0.235], yaw: 90 }, 'Rotary Yoke Joint': { at: [0.187, 0.235] }, 'Wrist Modul': { at: [0.075, 0.143] }, 'Gripper Actuator': { at: [0.187, 0.143] },
   'grip-1': { at: [0.112, 0.055] }, 'grip-2': { at: [0.187, 0.055] },
 } };
-const AZ = 62, FOV = 24, TAN = Math.tan((FOV * Math.PI) / 360), RAD = Math.PI / 180;
-const UP = new T.Vector3(0, 1, 0);
+const AZ = 62, FOV = 24;
 
 interface Piece extends Part { step: number; late: number; local: T.Vector3; at: T.Vector3; lie: T.Quaternion; seat: T.Quaternion; slide: T.Vector3; print: LineSegments2; hop: Spring; t: number; hit: number }
 
@@ -36,7 +36,7 @@ export async function startBench(root: HTMLElement) {
 
   const { renderer, scene, sun, assembly, parts, height, pen, INK, scan, fill, ink, px } = await loadArm(canvas, root);
   await document.fonts.load('800 40px "Cooper Hewitt"');
-  const cam = new T.PerspectiveCamera(FOV, 1, 0.05, 20);
+  const cam = new T.PerspectiveCamera(FOV, 1, 0.05, 20), eye = new Eye(cam);
   scan.value.set(-9, -9); fill.value = ink.value = 99;
   renderer.shadowMap.enabled = true;
   sun.castShadow = true;
@@ -44,7 +44,7 @@ export async function startBench(root: HTMLElement) {
   Object.assign(sun.shadow.camera, { left: -0.5, right: 0.5, top: 0.5, bottom: -0.5, near: 0.1, far: 2.5 });
 
   // ── the pieces ────────────────────────────────────────────
-  const NIGHT = pen('--night'), CHALK = pen('--chalk'), HOT = pen('--c1');
+  const CHALK = pen('--chalk'), HOT = pen('--c1');
   const ink2 = new LineMaterial({ color: CHALK, linewidth: 1, transparent: true, opacity: 0 });
   const scale = new T.Vector3();
   const pieces: Piece[] = parts.map((q) => {
@@ -65,55 +65,29 @@ export async function startBench(root: HTMLElement) {
   const flat = new T.Group();
   flat.rotation.y = AZ * RAD;
   scene.add(flat);
-  const paper = document.createElement('canvas'), dim = document.createElement('canvas');
-  const paperMap = new T.CanvasTexture(paper), dimMap = new T.CanvasTexture(dim);
-  paperMap.colorSpace = T.SRGBColorSpace; paperMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const floor = (material: T.Material, y: number, order: number) => {
-    const m = new T.Mesh(new T.PlaneGeometry(1, 1), material);
-    m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = order; m.raycast = () => {};
-    flat.add(m);
-    return m;
-  };
-  const under = floor(new T.MeshBasicMaterial({ map: dimMap, transparent: true, depthWrite: false, toneMapped: false }), -0.003, -3);
-  const sheet = floor(new T.MeshBasicMaterial({ map: paperMap, toneMapped: false }), -0.001, -2);
-  const cast = floor(new T.ShadowMaterial({ color: 0x030b1c, opacity: 0.5 }), 0, -1);
-  cast.receiveShadow = true;
+  const draw = blueprint(flat, renderer, pen);
 
   function letter(s: Sheet) {
-    const [w, d] = s.size, k = 2560 / Math.max(w, d), c = paper.getContext('2d')!;
-    paper.width = Math.round(w * k); paper.height = Math.round(d * k);
-    const css = (x: T.Color, a = 1) => { const [r, g, b] = x.clone().convertLinearToSRGB().toArray().map((n) => Math.round(n * 255)); return `rgba(${r},${g},${b},${a})`; };
-    const X = (u: number) => (u + w / 2) * k, Y = (v: number) => (d / 2 - v) * k;
-    c.fillStyle = css(NIGHT); c.fillRect(0, 0, paper.width, paper.height);
-    // 10 mm grid, heavier every 50 mm, counted from the middle where the arm stands
-    for (const [vertical, half] of [[true, w / 2], [false, d / 2]] as const) for (let n = -Math.floor(half * 100); n <= half * 100; n++) {
-      c.fillStyle = css(CHALK, n % 5 ? 0.1 : 0.24);
-      if (vertical) c.fillRect(X(n / 100) - 1, 0, 2, paper.height); else c.fillRect(0, Y(n / 100) - 1, paper.width, 2);
-    }
-    const m = 0.013 * k;
-    c.strokeStyle = css(CHALK); c.lineWidth = 0.0016 * k; c.strokeRect(m, m, paper.width - 2 * m, paper.height - 2 * m);
-    c.font = `800 ${s.letter * k}px "Cooper Hewitt"`; c.textAlign = 'center'; c.textBaseline = 'top';
-    pieces.forEach((q) => {
-      const box = new T.Box3().setFromPoints(q.verts.map((p) => p.clone().applyMatrix4(q.rest.clone().invert()).applyQuaternion(turned(s.spots[spotOf(s, q)])))), sp = s.spots[spotOf(s, q)];
-      const name = cards[q.step].dataset.name!, y = Y(sp.at[1] - (box.max.z - box.min.z) / 2 - 0.007);
-      const text = s.title ? `${q.step + 1}  ${name}` : String(q.step + 1), wide = c.measureText(text).width + s.letter * k * 0.7;
-      c.fillStyle = css(NIGHT); c.fillRect(X(sp.at[0]) - wide / 2, y - s.letter * k * 0.2, wide, s.letter * k * 1.3);
-      c.fillStyle = '#fff'; c.fillText(text, X(sp.at[0]), y);
+    const [w, d] = s.size;
+    draw(w, d, 2560, ({ c, k, X, Y, css, NIGHT, CHALK }) => {
+      const m = 0.013 * k;
+      c.strokeStyle = css(CHALK); c.lineWidth = 0.0016 * k; c.strokeRect(m, m, c.canvas.width - 2 * m, c.canvas.height - 2 * m);
+      c.font = `800 ${s.letter * k}px "Cooper Hewitt"`; c.textAlign = 'center'; c.textBaseline = 'top';
+      pieces.forEach((q) => {
+        const box = new T.Box3().setFromPoints(q.verts.map((p) => p.clone().applyMatrix4(q.rest.clone().invert()).applyQuaternion(turned(s.spots[spotOf(s, q)])))), sp = s.spots[spotOf(s, q)];
+        const name = cards[q.step].dataset.name!, y = Y(sp.at[1] - (box.max.z - box.min.z) / 2 - 0.007);
+        const text = s.title ? `${q.step + 1}  ${name}` : String(q.step + 1), wide = c.measureText(text).width + s.letter * k * 0.7;
+        c.fillStyle = css(NIGHT); c.fillRect(X(sp.at[0]) - wide / 2, y - s.letter * k * 0.2, wide, s.letter * k * 1.3);
+        c.fillStyle = '#fff'; c.fillText(text, X(sp.at[0]), y);
+      });
+      if (s.title) { // title block, in front of the arm like on a real sheet
+        const bw = 0.2 * k, bh = 0.062 * k, bx = X(0) - bw / 2, by = c.canvas.height - m - bh;
+        c.fillStyle = css(NIGHT); c.fillRect(bx, by, bw, bh); c.strokeRect(bx, by, bw, bh + 2);
+        c.beginPath(); c.moveTo(bx, by + bh * 0.56); c.lineTo(bx + bw, by + bh * 0.56); c.stroke();
+        c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = `800 ${0.0155 * k}px "Cooper Hewitt"`; c.fillText(root.dataset.title!, bx + 0.008 * k, by + 0.01 * k);
+        c.font = `800 ${0.0098 * k}px "Cooper Hewitt"`; c.fillStyle = css(CHALK); c.fillText(`${root.dataset.number}   ${root.dataset.by}`, bx + 0.008 * k, by + bh * 0.56 + 0.009 * k);
+      }
     });
-    if (s.title) { // title block, in front of the arm like on a real sheet
-      const bw = 0.2 * k, bh = 0.062 * k, bx = X(0) - bw / 2, by = paper.height - m - bh;
-      c.fillStyle = css(NIGHT); c.fillRect(bx, by, bw, bh); c.strokeRect(bx, by, bw, bh + 2);
-      c.beginPath(); c.moveTo(bx, by + bh * 0.56); c.lineTo(bx + bw, by + bh * 0.56); c.stroke();
-      c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = `800 ${0.0155 * k}px "Cooper Hewitt"`; c.fillText(root.dataset.title!, bx + 0.008 * k, by + 0.01 * k);
-      c.font = `800 ${0.0098 * k}px "Cooper Hewitt"`; c.fillStyle = css(CHALK); c.fillText(`${root.dataset.number}   ${root.dataset.by}`, bx + 0.008 * k, by + bh * 0.56 + 0.009 * k);
-    }
-    paperMap.dispose(); paperMap.needsUpdate = true;
-    // a soft dark edge, so the paper lies on the page
-    const e = dim.getContext('2d')!; dim.width = 512; dim.height = Math.round((512 * (d + 0.1)) / (w + 0.1));
-    const mx = (0.05 * 512) / (w + 0.1);
-    e.shadowColor = 'rgba(28,20,12,.55)'; e.shadowBlur = mx * 0.8; e.shadowOffsetY = mx * 0.25; e.fillStyle = '#1c140c'; e.fillRect(mx, mx, 512 - 2 * mx, dim.height - 2 * mx);
-    dimMap.dispose(); dimMap.needsUpdate = true;
-    sheet.scale.set(w, d, 1); cast.scale.set(w, d, 1); under.scale.set(w + 0.1, d + 0.1, 1);
   }
   const spotOf = (s: Sheet, q: Piece) => (s.spots[q.name] ? q.name : ORDER[q.step]);
   const turned = (s: Spot) => new T.Quaternion().setFromAxisAngle(UP, (s.yaw ?? 0) * RAD).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), s.lay ? -Math.PI / 2 : 0));
@@ -157,47 +131,25 @@ export async function startBench(root: HTMLElement) {
 
   // ── layout ────────────────────────────────────────────────
   let W = 1, H = 1, tall = false, headH = 1, run = 1, top = 0, stale = true, sharp = 1, spread0: Sheet | null = null;
-  type View = { pol: number; look: T.Vector3; dist: number; x: number; y: number };
   let open: View, mid: View, end: View, show: View;
-  const dirOf = (az: number, pol: number, to: T.Vector3) => to.set(Math.sin(pol * RAD) * Math.sin(az * RAD), Math.cos(pol * RAD), Math.sin(pol * RAD) * Math.cos(az * RAD));
-  function shoot(az: number, o: View) {
-    cam.position.copy(o.look).addScaledVector(dirOf(az, o.pol, v), o.dist);
-    cam.lookAt(o.look);
-    cam.setViewOffset(W, H, -o.x, -o.y, W, H);
-    cam.updateMatrixWorld(true);
-  }
-  /** The camera distance and shift that fit these points into a box on the screen. */
-  function fit(points: T.Vector3[], pol: number, look: T.Vector3, box: { x: number; y: number; w: number; h: number }): View {
-    const view = { pol, look, dist: 1, x: 0, y: 0 };
-    let near = 0.3, far = 8, b = [0, 0, 0, 0];
-    for (let i = 0; i < 24; i++) {
-      view.dist = (near + far) / 2;
-      shoot(AZ, view);
-      const s = points.map((p) => { v.copy(p).project(cam); return [(v.x + 1) * 0.5 * W, (1 - v.y) * 0.5 * H]; });
-      b = [Math.min(...s.map((p) => p[0])), Math.max(...s.map((p) => p[0])), Math.min(...s.map((p) => p[1])), Math.max(...s.map((p) => p[1]))];
-      if (b[1] - b[0] > box.w || b[3] - b[2] > box.h) near = view.dist; else far = view.dist;
-    }
-    view.x = box.x + box.w / 2 - (b[0] + b[1]) / 2; view.y = box.y + box.h / 2 - (b[2] + b[3]) / 2;
-    return view;
-  }
   function layout() {
     W = layer.clientWidth; H = layer.clientHeight; tall = W < 820 || innerHeight > innerWidth;
     headH = head.offsetHeight; top = root.offsetTop; run = Math.max(1, tour.offsetHeight - H);
-    cam.aspect = W / H; cam.updateProjectionMatrix();
+    eye.size(W, H);
     const s = tall ? TALL : WIDE;
     if (s !== spread0) { spread0 = s; spread(s); letter(s); }
     const [w, d] = s.size, corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => new T.Vector3((a * w) / 2, 0, (b * d) / 2).applyAxisAngle(UP, AZ * RAD));
     const armBox = [...corners.map((c) => c.clone().multiplyScalar(tall ? 0.45 : 0.7)), new T.Vector3(0, height + 0.05, 0)];
     const text = copy.getBoundingClientRect(), box = root.getBoundingClientRect(), bar = 64, card = Math.max(...cards.map((c) => c.offsetWidth)), low = foot.offsetHeight;
     const above = (list: HTMLElement[]) => Math.min(...list.map((c) => c.offsetTop)); // on a phone the words sit under the bench
-    open = fit(corners, tall ? 38 : 44, new T.Vector3(), tall
+    open = eye.fit(corners, AZ, tall ? 38 : 44, new T.Vector3(), tall
       ? { x: 14, y: text.bottom - box.top + 12, w: W - 28, h: Math.max(H * 0.36, headH - (text.bottom - box.top) - 26) }
       : { x: text.right - box.left + 20, y: bar + 10, w: W - (text.right - box.left) - 44, h: headH - bar - 50 });
     const stage = (list: HTMLElement[]) => (tall ? { x: 10, y: bar, w: W - 20, h: above(list) - bar - 6 } : { x: card + 90, y: bar + 10, w: W - card - 130, h: H - bar - low - 30 });
     const building = stage(cards.slice(0, STEPS));
-    mid = fit([...corners, new T.Vector3(0, 0.26, 0)], tall ? 44 : 52, new T.Vector3(0, 0.03, 0), building);
-    end = fit(armBox, 70, new T.Vector3(0, height * 0.45, 0), building);
-    show = fit(armBox, 70, new T.Vector3(0, height * 0.45, 0), stage(cards.slice(STEPS)));
+    mid = eye.fit([...corners, new T.Vector3(0, 0.26, 0)], AZ, tall ? 44 : 52, new T.Vector3(0, 0.03, 0), building);
+    end = eye.fit(armBox, AZ, 70, new T.Vector3(0, height * 0.45, 0), building);
+    show = eye.fit(armBox, AZ, 70, new T.Vector3(0, height * 0.45, 0), stage(cards.slice(STEPS)));
     stale = dirty = true;
   }
 
@@ -273,7 +225,7 @@ export async function startBench(root: HTMLElement) {
     view.pol = mixV((o) => o.pol); view.dist = mixV((o) => o.dist) * (1 + (1 - out(intro)) * 0.12); view.x = mixV((o) => o.x); view.y = mixV((o) => o.y);
     view.look.copy(open.look).lerp(mid.look, a).lerp(end.look, b);
     const az = AZ - spin.to(spinTo, dt);
-    shoot(az, view);
+    eye.shoot(az, view);
     sun.position.set(-0.35, 1, 0.25).applyAxisAngle(UP, AZ * RAD); sun.target.position.set(0, 0, 0);
     px.value.set(1.9 / W, 1.9 / H);
 

@@ -1,0 +1,82 @@
+---
+// The top of the Work page: every featured project in 3D on one giant blueprint. Clicking one flies the camera to it.
+// The movement is in src/scripts/work-mat.ts. Without WebGL the title and plain links to the projects stay.
+import type { Project } from '../lib/content';
+import { site } from '../lib/data';
+import { mdInline } from '../lib/markdown';
+
+interface Props { projects: Project[] }
+const { projects } = Astro.props;
+// the arm is drawn by arm-model.ts, so it always loads first
+const ARM = '/models/robotic-arm-assembly.glb';
+const file = (p: Project) => p.data.model ?? p.data.models[0]?.src;
+const list = projects.filter(file), also = list.map((p) => file(p)!).filter((m) => m !== ARM);
+---
+<section class="mat" aria-label="Projects" data-block={`${site.name}|Sheet Arch E1, scale 1:1|Vehicle CAD by Sierra Stamper, index by ${site.name}`}>
+  <canvas data-src={ARM} data-also={also.join(' ')} aria-hidden="true"></canvas>
+  <h1>Work</h1>
+  <ul class="mt-tags">
+    {list.map((p) => <li><a class="mt-tag" href={`/work/${p.id}/`} data-id={p.id} data-model={file(p) === ARM ? 0 : also.indexOf(file(p)!) + 1} data-turn={(p.data.model ? p.data.modelOrientation : p.data.models[0].orientation) ?? '0 0 0'}><b>{p.data.title}</b><span>{p.data.numbers[0].value} {p.data.numbers[0].label}</span></a></li>)}
+  </ul>
+  {list.map((p) => (
+    <div class="mt-card" tabindex="-1" inert aria-label={p.data.title} role="group">
+      <button class="mt-up" type="button" data-fly="up">← All projects</button>
+      <h2>{p.data.title}</h2>
+      <p class="mt-what">{p.data.brief?.what ?? p.data.summary}</p>
+      <dl>{p.data.numbers.map((n) => <div><dt>{n.label}</dt><dd>{n.value}</dd></div>)}</dl>
+      <p class="mt-do"><a class="btn" href={`/work/${p.id}/`}>Open project</a><button class="btn btn-line" type="button" data-fly="next">Next</button></p>
+      {p.data.credit && <p class="mt-credit" set:html={mdInline(p.data.credit)} />}
+    </div>
+  ))}
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.mat');
+  if (root) import('../scripts/work-mat').then((m) => m.startMat(root)).catch((e) => { console.warn('3D scene unavailable', e); root.classList.add('is-flat'); });
+</script>
+
+<style>
+  .mat { position: relative; height: 100svh; min-height: 560px; overflow: clip; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; opacity: 0; transition: opacity 0.4s; }
+  h1 { position: absolute; z-index: 1; pointer-events: none; transition: opacity 0.25s 0.7s; font-size: var(--t-name); left: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter))); top: calc(var(--bar) + var(--s4)); }
+  .mat:global(.is-live) canvas { opacity: 1; }
+
+  .mt-tags { list-style: none; margin: 0; padding: 0; }
+  .mt-tag { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 2px; padding: 8px 12px 12px; color: #fff; text-align: center; text-decoration: none; white-space: nowrap; opacity: 0; transition: opacity 0.25s 0.3s; will-change: transform; }
+  .mt-tag b { font: 800 var(--t-1)/1.15 var(--display); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .mt-tag span { color: var(--chalk); font-size: var(--t-0); line-height: 1.3; }
+  .mt-tag:global(.is-over) b { color: var(--c1); }
+  .mt-tag:focus-visible { outline: 3px solid #fff; outline-offset: -2px; border-radius: 8px; }
+  .mat:global(.is-ready) .mt-tag { opacity: 1; }
+  .mat:global(.is-in) :is(h1, .mt-tag) { opacity: 0; pointer-events: none; transition-delay: 0s; }
+
+  .mt-card { position: absolute; left: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter))); top: calc(50% + var(--bar) / 2); width: min(34%, 420px); transform: translateY(-50%); padding: 18px 28px 26px; background: var(--paper); border-radius: var(--r); opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; outline: none; }
+  .mt-card:global(.is-on) { opacity: 1; visibility: visible; transition-delay: 0.55s; }
+  .mt-up { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--t-0); cursor: pointer; }
+  .mt-up:hover { color: var(--ink); text-decoration: underline; }
+  .mt-card h2 { font-size: var(--t-3); line-height: 1.06; }
+  .mt-what { margin: 12px 0 0; color: var(--ink-2); text-wrap: pretty; }
+  dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: var(--s2) var(--s3); margin: var(--s3) 0 0; }
+  dl div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+  dd { margin: 0; font: 800 var(--t-2)/1 var(--display); white-space: nowrap; }
+  dt { margin-top: 6px; color: var(--ink-2); font-size: var(--t-0); line-height: 1.3; }
+  .mt-do { display: flex; gap: 8px; margin: var(--s3) 0 0; }
+  .mt-credit { margin: var(--s2) 0 0; color: var(--ink-2); font-size: 0.8rem; line-height: 1.45; }
+
+  @media (max-width: 819px), (orientation: portrait) {
+    h1 { top: calc(var(--bar) + 10px); }
+    /* only the names, on a piece of the page so they read over anything */
+    .mt-tag { padding: 5px 10px 8px; background: var(--paper); color: var(--ink); border-radius: 8px; }
+    .mt-tag::after { content: ''; position: absolute; inset: -8px; } .mt-tag span { display: none; } .mt-tag b { font-size: 0.95rem; } .mt-tag:global(.is-over) b { color: inherit; }
+    /* never the full width: Chromium then clips the canvas behind it */
+    .mt-card { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; transform: none; padding: 4px calc(var(--gutter) - 8px) 14px; }
+    .mt-card h2 { font-size: var(--t-2); } .mt-what { margin-top: 6px; font-size: var(--t-0); }
+    dl { margin-top: 14px; } dd { font-size: 1.25rem; } dt { font-size: 0.8rem; margin-top: 4px; }
+    .mt-do { margin-top: 14px; } .mt-credit { margin-top: 12px; font-size: 0.75rem; }
+  }
+
+  /* no WebGL: the title and the links */
+  .mat:global(.is-flat) { height: auto; min-height: 0; padding: calc(var(--bar) + var(--s4)) max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter))) 0; }
+  .mat:global(.is-flat) h1 { position: static; }
+  .mat:global(.is-flat) :is(canvas, .mt-tags, .mt-card) { display: none; }
+</style>
