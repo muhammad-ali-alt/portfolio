@@ -89,7 +89,7 @@ both egg holders). Always paint from these, never from `public/models/`.
   Rev B full (robin), Rev C tall cage (chicken, 166.4 mm tall, 61.4 cm³). Material chart, compare wipe between Rev A and Rev B,
   carousel with all three. Rev C (his design, Nov 19 2026) has a revision entry and CAD page C-013.
 - MA-004 Desktop Robotic Arm: clickable 3D assembly (parts list, explode, isolate, Pose with joint limits from the CAD,
-  Build log replay), industrial orange colorway, every part described, teeth pressure figure. Home cover is the arm render.
+  Build log replay), industrial orange colorway, every part described (the teeth pressure figure is only in the notebook). Home cover is the arm render.
 - Home has an At a glance section for recruiters; SEO, link previews, sitemap and robots.txt are done.
 - Both resumes are on the site (mechanical is primary).
 
@@ -107,7 +107,7 @@ both egg holders). Always paint from these, never from `public/models/`.
   (more pictures, fewer words), daoho.dev (calm first screen), jatin4224.info (clear tabs, © footer), teki.gg (leads the design).
   Robotic arm page (`src/pages/work/robotic-arm.astro`, `ArmBench.astro`, `src/scripts/arm-bench.ts`): the parts lie on a blueprint and the arm
   builds itself (his ask, it used to need scrolling, do not bring that back). Clicking a part stops there and shows its line (`step` in the content file), the bar at the bottom is the material used so far, one scroll down sliders move the arm inside the CAD
-  limits. Pictures and numbers first, long notes closed. `src/scripts/arm-model.ts` loads and paints the arm for both pages.
+  limits. Pictures first, long notes closed. He had the material chart and the jaw teeth figure removed, do not bring them back. `src/scripts/arm-model.ts` loads and paints the arm for both pages.
   Work page (`WorkMat.astro`, `src/scripts/work-mat.ts`, his idea): the featured projects stand on one giant blueprint at their real size, seen from the
   same angle as the mock he sent (measured from it, keep `pol`), spread with even gaps inside the frame (he asked), and clicking one flies the camera to it like a drone.
   They fall for real (his ask): `src/scripts/drop.ts` works out gravity, a crooked landing, bounce and friction before anything moves, then plays it back. `LET_GO` in `work-mat.ts`

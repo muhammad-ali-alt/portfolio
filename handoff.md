@@ -58,6 +58,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 - Description text over the drawing, and Selected work and About on the front page.
 
 - Three runs on the vehicle page (Real run, Ghost laps, Your turn). He kept only the last one.
+- The material chart and the jaw teeth figure on the arm page. He said they were not necessary. The teeth figure stays in the notebook.
 
 **Broke or looked wrong**
 - Arm bending backward to reach the right side looked deformed. It has to turn its body to face the cursor first.
@@ -74,7 +75,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 
 ## 6. What comes next
 
-**Next step:** the new vehicle page (one animation, then turn it around) is committed on the work branch. Show him, and push only when he says yes. Then the egg holder page.
+**Next step:** the vehicle page is live (one animation, then turn it around). The egg holder page is next, when he says so.
 
 **After that**
 1. CVT page, in the same look.

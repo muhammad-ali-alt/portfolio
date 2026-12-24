@@ -4,9 +4,8 @@ import { render } from 'astro:content';
 import { Image, getImage } from 'astro:assets';
 import Site from '../../layouts/Site.astro';
 import ArmBench from '../../components/ArmBench.astro';
-import IsoFigure from '../../components/IsoFigure.astro';
 import { getAllProjects, getProjects, fmtDay } from '../../lib/content';
-import { md, mdInline } from '../../lib/markdown';
+import { mdInline } from '../../lib/markdown';
 
 const project = (await getAllProjects()).find((p) => p.id === 'robotic-arm')!;
 const d = project.data;
@@ -14,8 +13,6 @@ const { Content } = await render(project);
 const listed = await getProjects(), next = listed[(listed.findIndex((p) => p.id === project.id) + 1) % listed.length];
 const ogImage = (await getImage({ src: d.cover as ImageMetadata, width: 1200, format: 'png' })).src;
 
-const parts = d.models.map((m) => ({ ...m, count: m.node === 'grip' ? 2 : 1, volume: parseFloat(m.volume!) })).map((m) => ({ ...m, used: m.volume * m.count })).sort((a, b) => b.used - a.used);
-const all = parts.reduce((a, m) => a + m.used, 0), most = parts[0].used;
 // the build log, each entry with the picture of what was modeled that day
 const log = d.revisions.map((r) => {
   const m = d.models.find((x) => r.note.startsWith(x.label));
@@ -25,32 +22,6 @@ const log = d.revisions.map((r) => {
 <Site title={d.title} description={d.summary} image={ogImage} type="article">
   <article>
     <ArmBench project={project} />
-
-    <section class="wrap part-use">
-      <div>
-        <h2>One part is a third of the whole arm.</h2>
-        <p>{d.takeaway}</p>
-      </div>
-      <figure>
-        <dl class="use">
-          {parts.map((m) => <div><dt>{m.label}{m.count > 1 && ` × ${m.count}`}</dt><dd style={`--w:${(m.used / most) * 100}%`}><i></i><b>{m.used.toFixed(1)}</b></dd></div>)}
-        </dl>
-        <figcaption>Material in each part, in cm³, measured from the CAD. {all.toFixed(0)} cm³ in total.</figcaption>
-      </figure>
-    </section>
-
-    {d.figures.length > 0 && (
-      <section class="wrap teeth">
-        <div>
-          <h2>Why the jaws have teeth</h2>
-          <div class="say" set:html={md(d.learned[0])} />
-        </div>
-        <figure>
-          {d.figures.map((n) => <IsoFigure name={n} />)}
-          <figcaption>Example dimensions from my notebook, not measured from the part.</figcaption>
-        </figure>
-      </section>
-    )}
 
     <section class="log">
       <div class="wrap"><h2>Modeled one at a time</h2></div>
@@ -76,23 +47,8 @@ const log = d.revisions.map((r) => {
 <style>
   section { margin-top: var(--s6); }
   .bench { margin-top: 0; }
-  section > p, .say, .part-use p { max-width: 56ch; color: var(--ink-2); text-wrap: pretty; }
+  section > p { max-width: 56ch; color: var(--ink-2); text-wrap: pretty; }
   h2 { max-width: 18ch; }
-
-  .part-use, .teeth { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s4) var(--s5); align-items: start; }
-  .part-use p, .say :global(p) { margin: var(--s3) 0 0; }
-  figure { margin: 0; }
-  .use { margin: 0; display: grid; gap: 10px; }
-  .use div { display: grid; grid-template-columns: 11rem 1fr; align-items: center; gap: var(--s2); }
-  .use dt { font-weight: 600; }
-  .use dd { margin: 0; display: flex; align-items: center; gap: 12px; }
-  .use i { width: calc(var(--w) * 0.86); min-width: 3px; height: 30px; border-radius: 6px; background: var(--ink); }
-  .use div:first-child i { background: var(--accent); }
-  .use b { font: 800 var(--t-1)/1 var(--display); font-variant-numeric: tabular-nums; }
-  figcaption { margin-top: var(--s3); color: var(--ink-2); font-size: var(--t-0); }
-
-  .teeth :global(.isx-wrap) { margin: 0; }
-  .teeth :global(.iso-caption) { display: none; } /* the words beside it already say this */
 
   .strip {
     --edge: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter)));
@@ -120,8 +76,6 @@ const log = d.revisions.map((r) => {
   .next a:hover b { text-decoration: underline; text-decoration-thickness: 4px; }
 
   @media (max-width: 819px) {
-    .part-use, .teeth { grid-template-columns: minmax(0, 1fr); }
-    .use div { grid-template-columns: 1fr; gap: 4px; } .use i { height: 20px; }
     .strip li { width: 180px; } .strip img { height: 180px; padding: 18px; }
   }
 </style>

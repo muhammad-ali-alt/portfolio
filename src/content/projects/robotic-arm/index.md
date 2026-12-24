@@ -11,7 +11,6 @@ numbers:
   - { value: "8", label: "parts modeled" }
   - { value: "6", label: "axes" }
   - { value: "206°", label: "of wrist tilt" }
-takeaway: "The lower arm link carries the weight of everything above it, so it is the biggest part. If I built it again, I would cut material out of it first."
 date: 2026-11-01
 status: In progress
 context: Personal
@@ -44,7 +43,6 @@ contributions:
   - Measured each part's envelope and material volume from the STL exports
 credit: Based on the [CADelics 6 axis robotic arm series](https://www.youtube.com/playlist?list=PLZ_tR6vSrEUxeC8R52mZiqgnymwje6BQU) on YouTube.
 revisionKind: build
-figures: [teeth-press]
 progress: { label: Parts, value: 8/8 }
 revisions:
   - rev: A
