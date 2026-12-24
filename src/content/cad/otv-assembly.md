@@ -23,4 +23,4 @@ stats:
 
 CAD by Sierra Stamper. I printed the parts and cut the chassis.
 
-185 part instances built from 72 unique parts. The web version was compressed from 17.4 MB to under 400 KB.
+185 part instances built from 72 unique parts. The web version was compressed from 17.4 MB to about 400 KB.

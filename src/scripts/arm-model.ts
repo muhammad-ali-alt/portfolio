@@ -1,4 +1,4 @@
-// The robotic arm in 3D, shared by the front page (arm-stage.ts) and its project page (arm-bench.ts):
+// The robotic arm in 3D, shared by the front page (arm-stage.ts), its project page (arm-bench.ts) and the Work page (work-mat.ts):
 // loads the CAD model, paints every part in one color from the gripper down to the base, draws its outlines,
 // and moves its joints about the pivots measured from the CAD.
 import * as T from 'three';
@@ -35,14 +35,22 @@ export class Spring {
   }
   get busy() { return Math.abs(this.v) > 0.02; }
 }
+/** Two springs in a row: leaves gently, arrives gently, and can change its mind halfway without a jerk. */
+export class Glide {
+  a: Spring; b: Spring;
+  constructor(speed: number) { this.a = new Spring(0, speed); this.b = new Spring(0, speed); }
+  to(goal: number, dt: number) { return this.b.to(this.a.to(goal, dt), dt); }
+  jump(x: number) { this.a.x = this.b.x = x; this.a.v = this.b.v = 0; }
+}
 
 // Base first: the order the parts line up in when the arm is apart
 export const ORDER = ['Base', 'Lower Arm Link', 'Upper Arm Link', 'Shoulder Drive Unit', 'Rotary Yoke Joint', 'Wrist Modul', 'Gripper Actuator', 'grip'];
 // Every finish in the CAD becomes a shade of the one arm color: how far it moves from the gradient, and toward the dark or the light end
 const FINISH: Record<string, [number, number]> = { orange: [0, 0], red: [0, 0], slate: [0.72, 0], deep: [0.9, 0], cyan: [0.85, 1], steel: [0.45, 1], brass: [0.5, 1] };
 
-/** Opens the scene and loads the arm. `root` holds the colors (site.css), `also` is other models to load and draw in the same style. */
-export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also: string[] = []) {
+/** Opens the scene and loads the arm. `root` holds the colors (site.css), `also` is other models to load and draw in the same style.
+ *  A canvas without data-src gets no arm (the vehicle page). `apart` gives every piece of the other models its own entry, so it can move. */
+export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also: string[] = [], apart = false) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = T.NeutralToneMapping;
   const scene = new T.Scene();
@@ -53,7 +61,8 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also
   scene.add(sun, sun.target);
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const [model, ...rest] = (await Promise.all([canvas.dataset.src!, ...also].map((url) => loader.loadAsync(url)))).map((g) => g.scene);
+  const src = canvas.dataset.src, rest = (await Promise.all([...(src ? [src] : []), ...also].map((url) => loader.loadAsync(url)))).map((g) => g.scene);
+  const model = src ? rest.shift()! : new T.Group();
   scene.add(model);
   model.updateMatrixWorld(true);
 
@@ -145,7 +154,7 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also
 
   // ── parts ─────────────────────────────────────────────────
   const parts: Part[] = [];
-  const assembly = model.getObjectByName('grip-1')!.parent!;
+  const assembly = model.getObjectByName('grip-1')?.parent ?? model;
   const TALL = new T.Box3().setFromObject(assembly).max.y;
   for (const node of [...assembly.children]) {
     const name = node.name.replace(/-\d$/, '').replace(/_/g, ' ');
@@ -173,14 +182,15 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also
   }
 
   // the other models keep their own colors
-  const others = rest.map((node) => {
+  const own = new Set<T.Material>(), pieces: T.Object3D[] = apart ? rest.flatMap((g) => [...g.children].map((c) => { const node = new T.Group(); node.name = c.name; return node.add(c); })) : rest;
+  const others = pieces.map((node) => {
     const verts: T.Vector3[] = [], v = new T.Vector3();
     scene.add(node); node.updateMatrixWorld(true);
     node.traverse((o) => {
       const mesh = o as T.Mesh;
       if (!mesh.isMesh) return;
       const m = mesh.material as T.MeshStandardMaterial, p = mesh.geometry.attributes.position;
-      m.metalness *= 0.5; m.roughness = Math.max(0.42, m.roughness); m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = 1;
+      if (!own.has(m)) { own.add(m); m.metalness *= 0.5; m.roughness = Math.max(0.42, m.roughness); m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = 1; }
       mesh.frustumCulled = false;
       for (let i = 0; i < p.count; i += 4) verts.push(v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld).clone());
     });

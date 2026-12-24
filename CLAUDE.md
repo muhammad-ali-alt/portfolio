@@ -81,7 +81,7 @@ both egg holders). Always paint from these, never from `public/models/`.
 
 ## Current state (update this when things change)
 
-- MA-001 Autonomous Over Terrain Vehicle: complete. 3D model, real photos with 6 callouts, gallery, motor check, and the
+- MA-001 Autonomous Over Terrain Vehicle: complete, on its own page in the new look. 3D model, three real clips, photos with 7 callouts, motor check, and the
   "Steering by speed" figure (front wheel drive, two driven ShareGoo wheels, two free mecanum wheels at the back; facts from the
   Team Builders MS9 report and mission code).
 - MA-002 CVT Case Redesign: research stage, no images yet, not featured on home. Has the "How a CVT changes ratio" principle figure.
@@ -114,15 +114,20 @@ both egg holders). Always paint from these, never from `public/models/`.
   sets how crooked and how bouncy each project is. Check it with `node tools/check-drop.mjs`. He had the credit line taken off the sheet, the credit stays on the project card and page. He also had the picture strips and On the bench now removed, so the Work page is only the blueprint. The CVT is not on it until it is featured. Send models to the graphics card before anything moves, a part that first shows mid animation freezes it.
   A new project needs a spot in both sheets. Cards on phones must not span the full width, Chromium then clips the canvas behind them.
   `src/scripts/blueprint.ts` is the sheet and camera both pages share.
-  Check them with `node tools/check-arm-page.cjs` and `node tools/check-work-page.cjs`. `src/styles/site.css` turns the moving figures into blueprints on new pages.
-  Next: OTV, egg holder and CVT pages in the same pattern (they still use `[slug].astro`), then CAD, Notebook, Toolbox on `Site.astro`, the CAD page models
+  Vehicle page (`src/pages/work/enes100-otv.astro`, `DriveStage.astro`, `src/scripts/drive.ts`, he picked all three ideas): one vehicle, three runs that play by themselves.
+  Real run: his clip and the model make the same moves, from `src/data/otv-run.json`, read off the marker in the clip by `tools/otv-run/track.py`. While the marker is out of the picture the page says ?, never a guess.
+  Ghost laps: runs 1 and 2 are drawn from his notes and the page says so. He fixed the drift himself, so it says "I". 46.5 cm/s is 6 tiles in 4 s from another video, the course clip is only about 0.23 m/s, so never put 46.5 on it.
+  Your turn: put the pylon anywhere and the vehicle fetches it (`src/scripts/steer.ts`, simplified, not the mission code). Check with `node tools/check-steer.mjs` and `node tools/check-otv-page.cjs`.
+  `public/models/otv.glb` is split so the wheels turn, run `tools/split-otv.cjs` on any new export. The live host ignores range requests, so the run clip is fetched whole before it can seek.
+  Check the others with `node tools/check-arm-page.cjs` and `node tools/check-work-page.cjs`. `src/styles/site.css` turns the moving figures into blueprints on new pages.
+  Next: egg holder and CVT pages in the same pattern (they still use `[slug].astro`), then CAD, Notebook, Toolbox on `Site.astro`, the CAD page models
   and `src/assets/cad/` pictures in the new gradient (still the old paint, so they match each other), wire the CMS edit mode, then delete `Base.astro` with the old home parts (AsciiPond, ProfileCard, hero fields in `home.json`).
 - Portfolio PDF for applications (first used for Figure AI): `public/files/muhammad-ali-portfolio.pdf`, unlinked on the site.
   Rebuild: `python3 tools/portfolio-pdf/prep.py`, then `node tools/portfolio-pdf/build.cjs` (warns if a page overflows).
   He still has to confirm: contact email ali.mcrofton@gmail.com, "four years as an assistant mechanic, about 20 vehicles a week",
   and the egg holder date order (Rev C Nov 19 vs Rev A/B Nov 24).
 - LinkedIn rebuild, 10 steps, middle ground (only what is needed): 1 to 3 done, 4 About and top skills in progress
-  (needs his "done", whether the OTV drift fix is "I" or "we", and whether he is still Dunkin' shift manager), then
+  (the OTV drift fix is "I", he confirmed; needs his "done" and whether he is still Dunkin' shift manager), then
   5 Featured, 6 Experience (Terps Racing, Terps Rockets, Sunoco mechanic, Dunkin', Reddix), 7 Education (courses and clubs line),
   8 Projects (OTV, egg, arm), 9 Skills tied to real work, 10 Certifications (Excel and Tableau, Global Career Accelerator).
 - Facts still to confirm for LinkedIn and resume: Terps Rockets subteam (Payload, or Liquids and air brakes), University Senate
@@ -138,7 +143,7 @@ both egg holders). Always paint from these, never from `public/models/`.
 
 ## Waiting on him
 
-- OTV: videos coming (compress, mute or crop faces if needed). From the report: the red arms are the Index, which he designed and laser cut
+- OTV: did the crane lift the puck on the official run, and what material and thickness is the index? From the report: the red arms are the Index, which he designed and laser cut
   (Sierra made the rest of the OTV CAD); the yellow piece is the 3D printed Index Connection Piece, the battery is a 12 V Kastar NiMH pack.
 - Egg holder: print weights and drop test results. Rev C: why it is taller, which version flies.
 - CVT: first CAD and the latch decision.

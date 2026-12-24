@@ -1,4 +1,4 @@
-// The blueprint the 3D scenes stand on and the camera above it, shared by the Work page (work-mat.ts) and the arm page (arm-bench.ts).
+// The blueprint the 3D scenes stand on and the camera above it, shared by the Work page (work-mat.ts), the arm page (arm-bench.ts) and the vehicle page (drive.ts).
 import * as T from 'three';
 
 export const RAD = Math.PI / 180, UP = new T.Vector3(0, 1, 0);
@@ -25,7 +25,7 @@ export class Eye {
   /** The camera distance and shift that fit these points into a box on the screen. */
   fit(points: T.Vector3[], az: number, pol: number, look: T.Vector3, box: Box): View {
     const view = { pol, look, dist: 1, x: 0, y: 0 };
-    let near = 0.3, far = 8, b = [0, 0, 0, 0];
+    let near = 0.3, far = 14, b = [0, 0, 0, 0];
     for (let i = 0; i < 24; i++) {
       view.dist = (near + far) / 2;
       this.shoot(az, view);

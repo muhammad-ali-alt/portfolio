@@ -6,7 +6,7 @@
 import * as T from 'three';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
-import { loadArm, Spring, clamp, ease, mix, out } from './arm-model';
+import { loadArm, Glide, Spring, clamp, ease, mix, out } from './arm-model';
 import { blueprint, Eye, RAD, UP, type Box, type View } from './blueprint';
 import { drop, type Fall } from './drop';
 
@@ -29,13 +29,6 @@ const LET_GO: Record<string, { tilt: [number, number]; bounce: number }> = {
   'enes100-otv': { tilt: [3, -2], bounce: 0.24 }, 'robotic-arm': { tilt: [-9, 4], bounce: 0.15 }, 'egg-holder': { tilt: [-5, 8], bounce: 0.32 },
 };
 
-/** Two springs in a row: leaves gently, arrives gently, and can change its mind halfway without a jerk. */
-class Glide {
-  a: Spring; b: Spring;
-  constructor(speed: number) { this.a = new Spring(0, speed); this.b = new Spring(0, speed); }
-  to(goal: number, dt: number) { return this.b.to(this.a.to(goal, dt), dt); }
-  jump(x: number) { this.a.x = this.b.x = x; this.a.v = this.b.v = 0; }
-}
 /** The outermost points of a model, which is all that framing it needs: the farthest one in each of 306 directions. */
 const WAYS = [...[-1, 1].flatMap((n) => [[n, 0, 0], [0, n, 0], [0, 0, n]]), ...Array.from({ length: 300 }, (_, i) => { const y = 1 - (2 * i + 1) / 300, r = Math.sqrt(1 - y * y), a = i * 2.399963; return [r * Math.cos(a), y, r * Math.sin(a)]; })];
 const shell = (points: T.Vector3[]) => [...new Set(WAYS.map(([x, y, z]) => { let far = points[0], most = -Infinity; for (const p of points) { const d = p.x * x + p.y * y + p.z * z; if (d > most) { most = d; far = p; } } return far; }))];

@@ -30,6 +30,7 @@ model: /models/otv.glb
 modelPoster: ./cover.png
 hotspotsImage: /uploads/otv/otv-closeup.jpg
 hotspots:
+  - { x: 0.45, y: 0.7, label: My index, body: "I designed and laser cut it. It holds the data pylon steady while the crane lowers into it." }
   - { x: 0.71, y: 0.27, label: Mecanum wheels, body: "Free rolling mecanum wheels at the back. They let the back slide sideways while the front wheels steer by changing speed." }
   - { x: 0.28, y: 0.56, label: Ultrasonic sensor, body: "Measures the distance to obstacles so the vehicle can find its way through the course on its own." }
   - { x: 0.47, y: 0.42, label: Motor drivers, body: "Boards that take signals from the microcontroller and power the drive motors." }

@@ -14,10 +14,11 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 - Front page: only the 3D arm, which hunts the cursor like a crocodile, then a blueprint section on scroll.
 - Work: vehicle, arm and egg holder stand on one giant blueprint. Clicking one flies the camera to it like a drone. The picture strips and On the bench now are gone, he asked.
 - Robotic arm page: the arm builds itself part by part (he asked, no scrolling), a click on a part shows its words, then one scroll down sliders move each joint inside the CAD limits.
+- Vehicle page: three runs that play by themselves (Real run, Ghost laps, Your turn), he picked all three. Built and checked, not approved yet.
 - About. Tested on the live site at desktop and phone size with no errors on Work and the arm page.
 
 **Not working or not done**
-- Vehicle, egg holder, CVT, CAD, Notebook and Toolbox pages still have the old brown look. Do not send the site to recruiters until the project pages are done.
+- Egg holder, CVT, CAD, Notebook and Toolbox pages still have the old brown look. Do not send the site to recruiters until the project pages are done.
 - Speed is not confirmed on his own laptop and phone. The test machine has no graphics card.
 - Once, on the preview, the front page arm did not show up on a phone sized test within a minute. The next 11 loads worked. Cause unknown.
 - No Photos tab, he has not sent photos.
@@ -33,11 +34,13 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 | `src/scripts/blueprint.ts` | The blueprint sheet and the camera, shared by Work and the arm page |
 | `src/components/WorkMat.astro`, `src/scripts/work-mat.ts` | Blueprint with the projects on the Work page. Spots are in `WIDE` (desktop) and `TALL` (phone) |
 | `src/components/ArmBench.astro`, `src/scripts/arm-bench.ts` | Arm page: the arm builds itself, then sliders |
-| `src/pages/work/index.astro`, `src/pages/work/robotic-arm.astro` | The Work page and the arm page |
-| `src/pages/work/[slug].astro` | Old look, still used by the vehicle, egg holder and CVT. Skips `robotic-arm` |
+| `src/components/DriveStage.astro`, `src/scripts/drive.ts`, `src/scripts/steer.ts` | Vehicle page: the three runs, and the driving math |
+| `src/data/otv-run.json`, `tools/otv-run/track.py` | The real path of the vehicle, read from the marker in his clip |
+| `src/pages/work/index.astro`, `src/pages/work/robotic-arm.astro`, `src/pages/work/enes100-otv.astro` | The Work, arm and vehicle pages |
+| `src/pages/work/[slug].astro` | Old look, still used by the egg holder and CVT. Skips `robotic-arm` and `enes100-otv` |
 | `src/layouts/Base.astro` | Old layout. Delete it once no page uses it |
 | `src/content/projects/<id>/index.md` | Words, numbers and pictures of each project |
-| `tools/check-work-page.cjs`, `tools/check-arm-page.cjs` | Use every control and print ok or FAIL. Build first, serve `dist` on port 4321 |
+| `tools/check-work-page.cjs`, `tools/check-arm-page.cjs`, `tools/check-otv-page.cjs` | Use every control and print ok or FAIL. Build first, serve `dist` on port 4321 |
 | `tools/render-parts.cjs` | Draws the arm part pictures from the live 3D code |
 
 ## 4. What changed
@@ -64,21 +67,23 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 - Cards as wide as the phone screen made Chromium clip the 3D picture behind them. Keep a margin on both sides.
 - Clicking only on the exact model missed gaps, like between the index arms. The box around each model counts now.
 - Turning every line orange on hover washed out the vehicle. Only the outline changes now.
+- On phones the drawing was measured before the words above it existed, so they covered it. Reserve their space first.
 - Recording at 30 frames a second made smooth motion look choppy. Record at 60.
 
 ## 6. What comes next
 
-**Next step:** ask him if you can start the vehicle page (he was asked, no answer yet). Build it as `src/pages/work/enes100-otv.astro` on `Site.astro`, and skip `enes100-otv` in `[slug].astro` like `robotic-arm`. Real photos and video come first, three clips (`otv-run`, `otv-index`, `otv-hallway`) and four photos are already in `public/uploads/otv/`. `otv.glb` is one single mesh, so it cannot build part by part like the arm. The layout is a guess until he sees it.
+**Next step:** the vehicle page is built and committed on the work branch. Show him, and push only when he says yes. Then the egg holder page.
 
 **After that**
-1. Egg holder page, then CVT page, in the same look.
+1. CVT page, in the same look.
 2. CAD, Notebook and Toolbox on `Site.astro`, with the CAD models and `src/assets/cad/` pictures in the new orange.
 3. Reconnect the CMS edit mode, then delete `Base.astro` and the old home parts.
 
 **Rules for pushing:** show him first and ask before every push, preview or `main`. Leave the old GitHub `redesign` branch alone, 3 commits exist only there.
 
 **Still waiting on him**
-- More OTV videos (he said they are coming), photos for a Photos tab, first CVT CAD.
+- Vehicle: did the crane lift the puck on the official run, and what material and thickness is the index?
+- Photos for a Photos tab, first CVT CAD.
 - Is the drop smooth on his laptop and phone, and how long does it take to load on cell data?
 - This live line on the arm page is in his voice, but he never confirmed it: "The lower arm link carries the weight of everything above it, so it is the biggest part. If I built it again, I would cut material out of it first."
 - May the old GitHub `redesign` branch be replaced?
