@@ -25,7 +25,7 @@ const links = [
       <h1 id="name">{site.name.split(' ').map((w) => <span>{w}</span>)}</h1>
       <p class="st-lede">{home.lede}</p>
       <p class="st-seek">{site.cta}</p>
-      <p class="st-cta"><a class="btn" href="/work/">See my work</a><a class="btn btn-line" href="#contact">Contact me</a></p>
+      <p class="st-cta"><a class="btn" href="#contact">Contact me</a></p>
     </div>
   </div>
 
@@ -80,7 +80,7 @@ const links = [
   h1 span { display: block; }
   .st-lede { margin: var(--s3) 0 0; font-size: var(--t-2); line-height: 1.4; max-width: 30ch; text-wrap: pretty; }
   .st-seek { margin: var(--s2) 0 0; font-weight: 700; max-width: 34ch; text-wrap: balance; }
-  .st-cta { display: flex; flex-wrap: wrap; gap: 12px; margin: var(--s4) 0 0; }
+  .st-cta { margin: var(--s4) 0 0; }
 
   .st-layer { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: clip; z-index: 1; --menu: 0; background: var(--paper); }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; display: block; }

@@ -170,7 +170,7 @@ export async function startStage(root: HTMLElement) {
     for (const g of groups) {
       const s = anchor(g, front.right), side = Number(g.link.dataset.side), cx = W / 2 + heroView.x;
       const far = tall ? W * 0.32 : area.w * 0.36, edge = tall ? 14 : 40, wide = g.link.offsetWidth;
-      g.x = side > 0 ? Math.min(cx + far, W - edge - wide) : Math.max(cx - far, edge + wide);
+      g.x = side > 0 ? Math.min(cx + far, W - edge - wide) : Math.max(cx - far, (tall ? edge : area.x + 14) + wide); // never on top of the words
       g.y = s.y + Number(g.link.dataset.lift) * (tall ? 0.6 : 1);
       g.link.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) translate(${side < 0 ? '-100%' : '0'}, -50%)`;
     }
