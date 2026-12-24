@@ -15,8 +15,7 @@ const { Content } = await render(project);
 const listed = await getProjects(), next = listed[(listed.findIndex((p) => p.id === project.id) + 1) % listed.length];
 const ogImage = (await getImage({ src: d.cover as ImageMetadata, width: 1200, format: 'png' })).src;
 const close = await photo(d.hotspotsImage, '(max-width: 819px) 100vw, 58vw');
-// the index clip already plays at the top of the page
-const shots = await Promise.all(d.gallery.filter((g) => !g.src.includes('otv-index')).map(async (g) => ({ ...g, img: await photo(g.src, '(max-width: 819px) 80vw, 560px') })));
+const shots = await Promise.all(d.gallery.map(async (g) => ({ ...g, img: await photo(g.src, '(max-width: 819px) 80vw, 560px') })));
 const SPEED = [{ name: 'Measured', value: 46.5 }, { name: 'Target', value: 20 }];
 ---
 <Site title={d.title} description={d.summary} image={ogImage} type="article">
@@ -37,7 +36,7 @@ const SPEED = [{ name: 'Measured', value: 46.5 }, { name: 'Target', value: 20 }]
     <section class="wrap pair">
       <div>
         <h2>More than twice the target speed</h2>
-        <p>The motors are rated 140 RPM with no load, and each wheel only needed about 1.96 N·cm.</p>
+        <p>It crossed 6 floor tiles in 4 seconds on video. The motors are rated 140 RPM with no load, and each wheel only needed about 1.96 N·cm.</p>
       </div>
       <dl class="use">{SPEED.map((s) => <div><dt>{s.name}</dt><dd style={`--w:${(s.value / SPEED[0].value) * 100}%`}><i></i><b>{s.value}</b></dd></div>)}<p>cm/s</p></dl>
     </section>
@@ -60,8 +59,8 @@ const SPEED = [{ name: 'Measured', value: 46.5 }, { name: 'Target', value: 20 }]
 
     <section class="shots">
       <div class="wrap"><h2>The real thing</h2></div>
-      <ul class="strip" tabindex="0" aria-label="Photos and a clip of the vehicle">
-        {shots.map((g) => <li>{g.kind === 'Video' ? <video src={g.src} poster={g.src.replace('.mp4', '.jpg')} muted loop playsinline controls preload="none" aria-label={g.caption}></video> : <img {...g.img} alt="" loading="lazy" />}<span>{g.caption}</span></li>)}
+      <ul class="strip" tabindex="0" aria-label="Photos and clips of the vehicle">
+        {shots.map((g) => <li>{g.kind === 'Video' ? <video data-src={g.src} poster={g.src.replace('.mp4', '.jpg')} muted loop playsinline controls preload="none" aria-label={g.caption}></video> : <img {...g.img} alt="" loading="lazy" />}<span>{g.caption}</span></li>)}
       </ul>
     </section>
 
@@ -80,6 +79,10 @@ const SPEED = [{ name: 'Measured', value: 46.5 }, { name: 'Target', value: 20 }]
 </Site>
 
 <script>
+  import { loadClip } from '../../scripts/clip';
+  const near = new IntersectionObserver((list) => list.forEach((e) => { if (e.isIntersecting) { near.unobserve(e.target); loadClip(e.target as HTMLVideoElement); } }), { rootMargin: '400px' });
+  document.querySelectorAll('.strip video').forEach((v) => near.observe(v));
+
   // one line under the photo at a time: point at a number, click it or tab to it
   const dots = [...document.querySelectorAll<HTMLButtonElement>('.spots button')], told = [...document.querySelectorAll('.told li')];
   dots.forEach((b, i) => ['pointerenter', 'focus', 'click'].forEach((on) => b.addEventListener(on, () => { dots.forEach((x, k) => x.setAttribute('aria-expanded', String(k === i))); told.forEach((x, k) => x.classList.toggle('is-on', k === i)); })));
@@ -124,7 +127,7 @@ const SPEED = [{ name: 'Measured', value: 46.5 }, { name: 'Target', value: 20 }]
   }
   .strip li { flex: none; scroll-snap-align: start; display: grid; grid-template-columns: min-content; gap: 10px; align-content: start; }
   .strip :is(img, video) { display: block; height: min(56svh, 460px); width: auto; max-width: none; border-radius: var(--r); background: var(--panel); }
-  .strip video { aspect-ratio: 9 / 16; }
+  .strip video { aspect-ratio: 4 / 3; object-fit: cover; } .strip video[data-src*='hallway'] { aspect-ratio: 9 / 16; }
   .strip span { color: var(--ink-2); font-size: var(--t-0); }
 
   .now .lead { margin: var(--s3) 0 0; font-size: var(--t-2); line-height: 1.4; color: var(--ink); }

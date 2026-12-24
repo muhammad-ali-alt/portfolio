@@ -5,26 +5,12 @@ export interface Pose { x: number; y: number; z: number; a: number }
 export const HOLD = 0.105;  // from the front axle to the middle of the index, from the CAD
 export const REACH = 0.203; // from the front axle to the tips of the index
 export const PYLON = 0.043; // radius of the pylon, a close fit in the index
-export const HALF = 0.102;  // from the middle of the vehicle to a front wheel
 const ROOM = { x: 0.57, z: 0.27 }; // the pylon stays this close to the middle of the sheet, so the vehicle never drives off it
 
 /** Speeds up, holds its speed, slows down. */
 export function cruise(d: number, speed: number, push: number) {
   const top = Math.min(speed, Math.sqrt(d * push)), up = top / push, T = d ? d / top + up : 0;
   return { T, at: (t: number) => (t >= T ? d : t < up ? (push * t * t) / 2 : t < T - up ? top * (t - up / 2) : d - (push * (T - t) ** 2) / 2) };
-}
-
-/** Where it is after `s` meters of a path made of pieces: [meters, degrees it turns on the way]. */
-export function along(from: Pose, pieces: [number, number][], s: number, out: Pose) {
-  let { x, z, a } = from;
-  for (const [len, deg] of pieces) {
-    const d = Math.min(s, len), k = (deg * Math.PI) / 180 / len, b = a + k * d;
-    if (k) { x += (Math.sin(b) - Math.sin(a)) / k; z += (Math.cos(b) - Math.cos(a)) / k; } else { x += Math.cos(a) * d; z -= Math.sin(a) * d; }
-    a = b; s -= d;
-    if (s <= 0) break;
-  }
-  out.x = x; out.y = 0; out.z = z; out.a = a;
-  return out;
 }
 
 export interface Leg { turn: boolean; T: number; at: (t: number) => number }
@@ -65,7 +51,7 @@ export function fetchIt(halt: Plan, x: number, z: number, speed: number): Plan {
   const at = follow(halt, halt.T, { x: 0, y: 0, z: 0, a: 0 }), dx = x - at.x, dz = z - at.z;
   let turn = Math.atan2(-dz, dx) - at.a;
   turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // the short way around
-  const spin = cruise(Math.abs(turn), 2.6, 9), go = cruise(Math.max(0, Math.hypot(dx, dz) - HOLD), speed, 1.1), way = Math.sign(turn);
+  const spin = cruise(Math.abs(turn), 1.7, 4), go = cruise(Math.max(0, Math.hypot(dx, dz) - HOLD), speed, 1.1), way = Math.sign(turn);
   const legs = [...halt.legs, wait(0.4), { turn: true, T: spin.T, at: (t: number) => way * spin.at(t) }, wait(0.12), { turn: false, T: go.T, at: go.at }];
   return { from: halt.from, legs, T: legs.reduce((a, l) => a + l.T, 0) };
 }

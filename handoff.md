@@ -14,7 +14,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 - Front page: only the 3D arm, which hunts the cursor like a crocodile, then a blueprint section on scroll.
 - Work: vehicle, arm and egg holder stand on one giant blueprint. Clicking one flies the camera to it like a drone. The picture strips and On the bench now are gone, he asked.
 - Robotic arm page: the arm builds itself part by part (he asked, no scrolling), a click on a part shows its words, then one scroll down sliders move each joint inside the CAD limits.
-- Vehicle page: three runs that play by themselves (Real run, Ghost laps, Your turn), he picked all three. Built and checked, not approved yet.
+- Vehicle page: live since Dec 24 with three runs. He then asked for one animation like the arm page, laid out like his real run, that ends still so you can turn it around.
 - About. Tested on the live site at desktop and phone size with no errors on Work and the arm page.
 
 **Not working or not done**
@@ -34,8 +34,8 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 | `src/scripts/blueprint.ts` | The blueprint sheet and the camera, shared by Work and the arm page |
 | `src/components/WorkMat.astro`, `src/scripts/work-mat.ts` | Blueprint with the projects on the Work page. Spots are in `WIDE` (desktop) and `TALL` (phone) |
 | `src/components/ArmBench.astro`, `src/scripts/arm-bench.ts` | Arm page: the arm builds itself, then sliders |
-| `src/components/DriveStage.astro`, `src/scripts/drive.ts`, `src/scripts/steer.ts` | Vehicle page: the three runs, and the driving math |
-| `src/data/otv-run.json`, `tools/otv-run/track.py` | The real path of the vehicle, read from the marker in his clip |
+| `src/components/DriveStage.astro`, `src/scripts/drive.ts`, `src/scripts/steer.ts` | Vehicle page: the run, turning it around, and the driving math |
+| `src/scripts/clip.ts` | Loads a clip whole, because the host does not send pieces of a file and iPhones need that |
 | `src/pages/work/index.astro`, `src/pages/work/robotic-arm.astro`, `src/pages/work/enes100-otv.astro` | The Work, arm and vehicle pages |
 | `src/pages/work/[slug].astro` | Old look, still used by the egg holder and CVT. Skips `robotic-arm` and `enes100-otv` |
 | `src/layouts/Base.astro` | Old layout. Delete it once no page uses it |
@@ -57,6 +57,8 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 - A bright white page, and the orange and black arm paint.
 - Description text over the drawing, and Selected work and About on the front page.
 
+- Three runs on the vehicle page (Real run, Ghost laps, Your turn). He kept only the last one.
+
 **Broke or looked wrong**
 - Arm bending backward to reach the right side looked deformed. It has to turn its body to face the cursor first.
 - Arm winding up a bite while the cursor moved ran 0.30 s behind. It now aims ahead and only chases while the cursor moves.
@@ -72,7 +74,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 
 ## 6. What comes next
 
-**Next step:** the vehicle page is built and committed on the work branch. Show him, and push only when he says yes. Then the egg holder page.
+**Next step:** the new vehicle page (one animation, then turn it around) is committed on the work branch. Show him, and push only when he says yes. Then the egg holder page.
 
 **After that**
 1. CVT page, in the same look.

@@ -1,197 +1,105 @@
 ---
-// The top of the vehicle's page: the title, and one vehicle that drives three runs by itself. The movement is in src/scripts/drive.ts.
-// Without WebGL the clips and the words still show, one under the other.
+// The top of the vehicle's page: the title, the real clip, and the vehicle in 3D that does the same run by itself. The movement is in src/scripts/drive.ts.
+// Without WebGL the clip and the words still show, one under the other.
 import type { CollectionEntry } from 'astro:content';
-import run from '../data/otv-run.json';
 
 interface Props { project: CollectionEntry<'projects'> }
-const { project } = Astro.props;
-const d = project.data;
-const number = (label: string) => d.numbers.find((n) => n.label === label)!.value;
-const TABS = ['Real run', 'Ghost laps', 'Your turn'];
-const LANES = [
-  { name: 'Blocked motor', text: 'It dragged one wheel and pulled the vehicle into right angle turns. I redesigned the motor mount and the wheel to shaft connection.' },
-  { name: 'Uneven motors', text: 'Same setting, but the right motor ran slower, so it still drifted. I trimmed the speeds in code.' },
-  { name: number('measured speed'), text: 'Now it drives straight. 6 floor tiles in 4 seconds, timed on another video. The target was 20.' },
-];
-// the graph: heading over time, with a hole where the marker is out of the picture
-const X = (t: number) => (t / run.length) * 1000, Y = (a: number) => 100 - ((a + 10) / 175) * 92;
-const gap = run.heading.findIndex(([t], i) => i > 0 && t - run.heading[i - 1][0] > 1);
-const line = (list: number[][]) => list.map(([t, a], i) => `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(a).toFixed(1)}`).join('');
-const hole = [run.heading[gap - 1][0], run.heading[gap][0]].map((t) => (t / run.length) * 100);
+const d = Astro.props.project.data, clip = d.clips[0];
 ---
-<section class="drive" data-mode="0" aria-labelledby="title">
-  <canvas data-car={d.model} role="img" aria-label="The vehicle in 3D on a blueprint, driving."></canvas>
+<section class="drive" aria-labelledby="title">
+  <canvas data-car={d.model} tabindex="0" role="application" aria-label="The vehicle in 3D on a blueprint. It turns, drives to the pylon and holds it. Arrow keys turn it around."></canvas>
   <div class="dv-top wrap">
     <h1 id="title">{d.title}</h1>
     <p>Vehicle CAD by Sierra Stamper. I designed the index.</p>
   </div>
 
-  <div class="dv-run dv-real wrap">
-    <div class="dv-clip"><video class="dv-film" data-src="/uploads/otv/otv-run-seek.mp4" poster="/uploads/otv/otv-run-seek.jpg" width="1024" height="576" muted playsinline aria-label={d.clips[0].caption}></video></div>
-    <div class="dv-view"></div>
-    <div class="dv-trace">
-      <p><b class="dv-angle">{Math.round(run.heading[0][1])}°</b><span>off the line, read from the marker in this clip</span></p>
-      <div class="dv-graph">
-        <svg viewBox="0 0 1000 108" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="1000" y1={Y(0)} y2={Y(0)} /><path d={line(run.heading.slice(0, gap))} /><path d={line(run.heading.slice(gap))} /></svg>
-        <em style={`left:${hole[0]}%;width:${hole[1] - hole[0]}%`}>marker out of the picture</em>
-        <div class="dv-now"></div>
-        <input type="range" min="0" max={run.length} step="0.01" value="0" aria-label="Move through the clip" />
-      </div>
-    </div>
-  </div>
-
-  <div class="dv-run dv-laps wrap">
-    <ol>
-      {LANES.map((l, i) => <li><button type="button" class="dv-lane"><b>{i + 1}</b><span><strong>{l.name}</strong><span>{l.text}</span></span></button></li>)}
-      <li class="dv-note">Runs 1 and 2 are drawn from my notes, not recorded.</li>
-    </ol>
-    <div class="dv-view"></div>
-  </div>
-
-  <div class="dv-run dv-turn wrap">
+  <div class="dv-run wrap">
     <div class="dv-say">
-      <h2>Put the pylon anywhere.</h2>
-      <p>The vehicle turns, drives over at its real speed and holds it with my index.</p>
+      <h2>It turns, drives and holds the pylon.</h2>
       <figure>
-        <video class="dv-hold" src="/uploads/otv/otv-index.mp4" poster="/uploads/otv/otv-index.jpg" width="1280" height="576" muted loop playsinline preload="none" aria-label="The red index holding the data pylon steady under the crane."></video>
-        <figcaption>The real one. I designed and laser cut the index.</figcaption>
+        <video class="dv-film" data-src={clip.src} poster={clip.poster} width="1280" height="720" autoplay muted playsinline aria-label={clip.caption}></video>
+        <figcaption>My real run. The 3D one is set up the same way.</figcaption>
       </figure>
-      <p class="dv-note">The steering here is simplified. It is not the mission code.</p>
+      <p class="dv-note">The 3D steering is simplified. It is not the mission code.</p>
     </div>
     <div class="dv-view"></div>
   </div>
-  <button type="button" class="dv-pylon" aria-label="The pylon. Drag it, or move it with the arrow keys."></button>
+  <button type="button" class="dv-pylon" aria-label="The pylon. Move it with the arrow keys and the vehicle goes there."></button>
 
   <div class="dv-foot wrap">
     <button type="button" class="btn dv-play">Pause</button>
-    <div class="dv-tabs">{TABS.map((t) => <button type="button" class="dv-tab"><i><b></b></i>{t}</button>)}</div>
+    <div class="dv-bar"><i><b></b></i><p>Drag to turn it around. Tap the sheet to move the pylon.</p></div>
   </div>
 </section>
 
 <script>
+  import { loadClip } from '../scripts/clip';
   const root = document.querySelector<HTMLElement>('.drive');
   if (root) {
-    const film = root.querySelector<HTMLVideoElement>('.dv-film')!, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // The whole clip is loaded first: the host does not serve pieces of a file, and without that a browser can not jump around in it
-    fetch(film.dataset.src!).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((b) => URL.createObjectURL(b)).catch(() => film.dataset.src!).then((src) => { film.src = src; if (!calm) film.play().catch(() => {}); });
-    import('../scripts/drive').then((m) => m.startDrive(root)).catch((e) => { console.warn('3D scene unavailable', e); root.classList.add('is-still'); root.querySelectorAll('video').forEach((v) => { v.controls = true; }); });
+    const film = root.querySelector<HTMLVideoElement>('.dv-film')!;
+    film.autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches; film.controls = !film.autoplay;
+    // the clip comes after the vehicle, so it does not slow it down
+    import('../scripts/drive').then((m) => m.startDrive(root)).catch((e) => { console.warn('3D scene unavailable', e); root.classList.add('is-still'); film.controls = true; }).then(() => loadClip(film));
   }
 </script>
 
 <style>
   .drive { position: relative; height: 100svh; min-height: 600px; overflow: clip; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--paper); }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; opacity: 0; transition: opacity 0.5s; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity 0.5s; }
+  canvas:active { cursor: grabbing; } canvas:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
   .drive:global(.is-live) canvas { opacity: 1; }
   .dv-top { position: relative; padding-top: calc(var(--bar) + 20px); pointer-events: none; }
   .dv-top h1 { font-size: clamp(2rem, 3.4vw, 3.2rem); line-height: 1.04; }
+  .dv-top p { margin: 10px 0 0; color: var(--ink-2); font-size: var(--t-0); }
   /* close up, the sheet runs under the words: it fades out before it gets there */
   .dv-top::before { content: ''; position: absolute; inset: 0 -50vw -28px; background: linear-gradient(var(--paper) calc(100% - 28px), transparent); }
   .dv-top > * { position: relative; z-index: 2; }
-  :is(.dv-laps, .dv-turn)::before { content: ''; position: absolute; z-index: -1; inset: -40px auto 0 -50vw; width: calc(50vw + 30% + 56px); background: linear-gradient(90deg, var(--paper) calc(100% - 64px), transparent); }
-  .dv-top p { margin: 10px 0 0; color: var(--ink-2); font-size: var(--t-0); }
+  .dv-run::before { content: ''; position: absolute; z-index: -1; inset: -40px auto 0 -50vw; width: calc(50vw + 30% + 88px); background: linear-gradient(90deg, var(--paper) calc(100% - 64px), transparent); }
 
-  .dv-run { grid-area: 2 / 1; position: relative; z-index: 1; min-height: 0; display: grid; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0.35s; }
-  .drive[data-mode='0'] .dv-real, .drive[data-mode='1'] .dv-laps, .drive[data-mode='2'] .dv-turn { opacity: 1; visibility: visible; }
-  .dv-run :is(button, input, video) { pointer-events: auto; }
-  video { display: block; border-radius: var(--r); object-fit: cover; background: var(--panel); }
-
-  .dv-real { grid-template: minmax(0, 1fr) auto / 1fr 1fr; gap: var(--s2) var(--s3); padding-top: var(--s3); }
-  .dv-clip { container-type: size; min-width: 0; display: grid; align-items: center; }
-  .dv-film { width: min(100cqw, 177.78cqh); height: auto; aspect-ratio: 16 / 9; }
-  .dv-trace { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s3); padding-bottom: 6px; }
-  .dv-trace p { flex: none; width: 190px; margin: 0; }
-  .dv-angle { display: block; font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; }
-  .dv-trace span { display: block; margin-top: 4px; color: var(--ink-2); font-size: var(--t-0); line-height: 1.3; }
-  .dv-graph { position: relative; flex: 1; min-width: 0; height: clamp(84px, 14svh, 132px); }
-  svg { display: block; width: 100%; height: 100%; overflow: visible; }
-  path { fill: none; stroke: var(--c2); stroke-width: 4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-  line { stroke: var(--ink); opacity: 0.3; vector-effect: non-scaling-stroke; }
-  em { position: absolute; bottom: 34%; text-align: center; font-style: normal; font-size: var(--t-0); line-height: 1.2; color: var(--ink-2); }
-  .dv-now { position: absolute; inset: 0; pointer-events: none; }
-  .dv-now::before { content: ''; position: absolute; inset: 0 auto 0 -1.5px; width: 3px; border-radius: 2px; background: var(--ink); }
-  input { position: absolute; inset: 0 -8px; width: calc(100% + 16px); height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; } /* the thumb is 16 px wide, so its middle runs along the graph */
-  input::-webkit-slider-thumb { width: 16px; } input::-moz-range-thumb { width: 16px; border: 0; }
-  .dv-graph:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 6px; border-radius: 6px; }
-
-  .dv-laps, .dv-turn { grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); gap: var(--s4); align-items: center; }
-  .dv-laps .dv-view, .dv-turn .dv-view { height: 100%; margin-right: calc(var(--gutter) * -0.5); }
-  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
-  .dv-lane { width: calc(100% + 32px); margin-left: -16px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; gap: 14px; text-align: left; font: inherit; color: var(--ink-2); background: none; border: 0; border-radius: var(--r); cursor: pointer; transition: background-color 0.25s, color 0.25s; }
-  .dv-lane > b { font: 800 var(--t-3)/1 var(--display); width: 1ch; }
-  .dv-lane strong { display: block; white-space: nowrap; font: 800 var(--t-2)/1.1 var(--display); padding-top: 3px; }
-  .dv-lane span span { display: none; margin-top: 6px; line-height: 1.45; text-wrap: pretty; }
-  .dv-lane:hover { color: var(--ink); }
-  .dv-lane[aria-current] { background: var(--panel); color: var(--ink); }
-  .dv-lane[aria-current] > b { color: var(--c3); }
-  .dv-lane[aria-current] span span { display: block; }
-  li:nth-child(3) .dv-lane[aria-current] strong { font-size: var(--t-4); line-height: 1; padding: 0; }
-  .dv-note { color: var(--ink-2); font-size: var(--t-0); line-height: 1.4; }
-
+  .dv-run { grid-area: 2 / 1; position: relative; z-index: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); gap: var(--s4); align-items: center; pointer-events: none; }
+  .dv-view { height: 100%; margin-right: calc(var(--gutter) * -0.5); }
   .dv-say h2 { font-size: var(--t-3); }
-  .dv-say p { margin: 12px 0 0; text-wrap: pretty; }
   figure { margin: var(--s3) 0 0; }
-  .dv-hold { width: 100%; height: auto; aspect-ratio: 20 / 9; }
+  .dv-film { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r); background: var(--panel); pointer-events: auto; }
   figcaption { margin-top: 8px; font-size: var(--t-0); }
-  .dv-pylon { position: absolute; z-index: 2; left: 0; top: 0; width: 72px; height: 88px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; visibility: hidden; }
-  .dv-pylon:active { cursor: grabbing; }
-  .drive:global(.is-live)[data-mode='2'] .dv-pylon { visibility: visible; }
+  .dv-note { margin: 12px 0 0; color: var(--ink-2); font-size: var(--t-0); line-height: 1.4; }
+  .dv-pylon { position: absolute; z-index: 2; left: 0; top: 0; width: 72px; height: 88px; padding: 0; border: 0; border-radius: 12px; background: none; pointer-events: none; visibility: hidden; } /* for the keyboard */
+  .drive:global(.is-live) .dv-pylon { visibility: visible; }
 
-  .dv-foot::before { content: ''; position: absolute; z-index: -1; inset: 0 -50vw; background: var(--paper); }
   .dv-foot { grid-area: 3 / 1; position: relative; z-index: 2; display: flex; align-items: center; gap: var(--s3); padding-top: 14px; padding-bottom: 24px; opacity: 0; transition: opacity 0.25s; }
+  .dv-foot::before { content: ''; position: absolute; z-index: -1; inset: 0 -50vw; background: var(--paper); }
   .drive:global(.is-live) .dv-foot { opacity: 1; }
   .drive:not(:global(.is-live)) .dv-foot { pointer-events: none; }
   .dv-play { flex: none; min-width: 9rem; }
-  .dv-tabs { flex: 1; min-width: 0; display: flex; gap: 6px; }
-  .dv-tab { flex: 1; min-width: 0; min-height: 48px; padding: 8px 0 0; border: 0; background: none; font: 500 var(--t-0)/1.2 var(--body); color: var(--ink-2); text-align: left; cursor: pointer; white-space: nowrap; }
-  .dv-tab i { display: block; height: 12px; margin-bottom: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in oklab, var(--paper), var(--ink) 14%); }
-  .dv-tab i b { display: block; height: 100%; background: var(--c2); transform: scaleX(0); transform-origin: 0 50%; }
-  .dv-tab:hover { color: var(--ink); } .dv-tab:hover i { background: color-mix(in oklab, var(--paper), var(--ink) 26%); }
-  .dv-tab[aria-current] { color: var(--ink); font-weight: 700; }
+  .dv-bar { flex: 1; min-width: 0; }
+  .dv-bar i { display: block; height: 12px; border-radius: 4px; overflow: hidden; background: color-mix(in oklab, var(--paper), var(--ink) 14%); }
+  .dv-bar b { display: block; height: 100%; background: var(--c2); transform: scaleX(0); transform-origin: 0 50%; }
+  .dv-bar p { margin: 8px 0 0; font-size: var(--t-0); line-height: 1.3; }
 
   @media (max-width: 819px), (orientation: portrait) {
     .dv-top { padding-top: calc(var(--bar) + 6px); } .dv-top h1 { font-size: 1.9rem; } .dv-top p { margin-top: 6px; }
-    .dv-real { grid-template: min(56.25vw - 1.125 * var(--gutter), 27svh) minmax(0, 1fr) auto / minmax(0, 1fr); gap: 10px; padding-top: 12px; }
-    .dv-clip { justify-items: center; }
-    .dv-real .dv-view { margin-inline: calc(var(--gutter) * -0.6); }
-    .dv-trace { gap: 14px; } .dv-trace p { width: 104px; } .dv-angle { font-size: 2rem; } .dv-trace span { font-size: 0.8125rem; line-height: 1.2; } .dv-graph { height: 76px; }
-    em { font-size: 0.75rem; }
-    .dv-laps, .dv-turn { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; padding-top: 12px; align-items: stretch; }
-    .dv-laps .dv-view, .dv-turn .dv-view { height: auto; margin: 0 calc(var(--gutter) * -0.6); }
-    :is(.dv-laps, .dv-turn)::before { display: none; } ol, .dv-say { background: var(--paper); box-shadow: 0 0 8px 6px var(--paper); }
-    ol { grid-template: 44px minmax(100px, auto) / repeat(3, auto) 1fr; gap: 6px; align-content: start; } /* room for the words before a lane is picked, the drawing is measured once */
-    li:nth-child(-n + 3) { display: contents; }
-    .dv-lane { display: contents; }
-    .dv-lane > b { width: 48px; height: 44px; display: grid; place-items: center; font-size: var(--t-2); border-radius: 12px; background: color-mix(in oklab, var(--paper), var(--ink) 8%); grid-row: 1; }
-    .dv-lane[aria-current] > b { background: var(--ink); color: var(--paper); }
-    .dv-lane > span { display: none; } .dv-lane[aria-current] > span { display: block; grid-area: 2 / 1 / 3 / -1; }
-    .dv-lane strong, li:nth-child(3) .dv-lane[aria-current] strong { font-size: var(--t-2); } .dv-lane span span { margin-top: 2px; font-size: var(--t-0); line-height: 1.35; }
-    .dv-laps .dv-note { grid-row: 1; grid-column: 4; align-self: center; font-size: 0.75rem; line-height: 1.25; padding-left: 6px; }
-    .dv-say { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: start; }
-    .dv-say h2 { grid-column: 1 / -1; font-size: var(--t-2); } .dv-say p { margin-top: 6px; font-size: var(--t-0); line-height: 1.35; }
-    figure { margin: 8px 0 0; grid-area: 2 / 2 / 4 / 3; } figcaption { margin-top: 4px; font-size: 0.75rem; line-height: 1.25; } .dv-say .dv-note { font-size: 0.75rem; line-height: 1.25; }
+    .dv-run { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; padding-top: 12px; align-items: stretch; }
+    .dv-run::before { display: none; }
+    .dv-view { height: auto; margin: 0 calc(var(--gutter) * -0.6); }
+    .dv-say { display: grid; grid-template-columns: 2fr 3fr; gap: 0 14px; align-items: start; position: relative; }
+    .dv-say::before { content: ''; position: absolute; z-index: -1; inset: -20px -50vw -4px; background: var(--paper); box-shadow: 0 0 10px 8px var(--paper); }
+    .dv-say h2 { font-size: var(--t-2); } .dv-note { margin: 8px 0 0; font-size: 0.75rem; line-height: 1.25; }
+    figure { margin: 0; grid-area: 1 / 2 / 3 / 3; } figcaption { margin-top: 4px; font-size: 0.75rem; line-height: 1.25; }
     .dv-foot { gap: 14px; padding-top: 6px; padding-bottom: 12px; } .dv-play { min-width: 0; width: 6.6rem; min-height: 44px; padding: 0 4px; font-size: var(--t-0); }
-    .dv-tab { font-size: 0.8125rem; }
+    .dv-bar p { font-size: 0.8125rem; line-height: 1.25; }
   }
-  /* a short laptop window or a tablet on its side: the words still end above the bar */
-  @media (min-width: 820px) and (orientation: landscape) and (max-height: 760px), (min-width: 820px) and (orientation: landscape) and (max-width: 1100px) {
-    li:nth-child(3) .dv-lane[aria-current] strong { font-size: var(--t-3); }
-  }
+  /* a short laptop window: the words still end above the bar */
   @media (min-width: 820px) and (orientation: landscape) and (max-height: 760px) {
     .dv-top { padding-top: calc(var(--bar) + 6px); } .dv-top h1 { font-size: 2.2rem; } .dv-top p { margin-top: 4px; }
-    .dv-real { padding-top: var(--s2); }
-    ol { gap: 0; } .dv-lane { padding-block: 9px; } .dv-lane span span { margin-top: 2px; font-size: var(--t-0); line-height: 1.35; }
-    .dv-say h2 { font-size: var(--t-2); } .dv-say p { margin-top: 6px; font-size: var(--t-0); line-height: 1.4; } figure { margin-top: 10px; } .dv-hold { width: min(100%, 38svh); } figcaption { margin-top: 4px; }
+    .dv-say h2 { font-size: var(--t-2); } figure { margin-top: 10px; } .dv-film { width: min(100%, 60svh); } figcaption { margin-top: 4px; }
     .dv-foot { padding-top: 6px; padding-bottom: 12px; }
   }
   @media (max-width: 819px) and (max-height: 740px) { .dv-top h1 { font-size: min(5.9vw, 1.9rem); } }
   @media (max-width: 819px) and (min-height: 741px) { .dv-top h1 { max-width: 9em; } }
 
-  /* no WebGL: the clips and the words, one under the other */
+  /* no WebGL: the words and the clip */
   .drive:global(.is-still) { display: block; height: auto; min-height: 0; }
-  .drive:global(.is-still) :is(canvas, .dv-view, .dv-foot, .dv-pylon, .dv-trace, .dv-note, .dv-say > h2, .dv-say > p), .drive:global(.is-still) :is(.dv-top, .dv-laps, .dv-turn)::before { display: none; }
-  .drive:global(.is-still) .dv-run { display: block; opacity: 1; visibility: visible; padding-top: var(--s4); }
-  .drive:global(.is-still) .dv-clip { container-type: normal; } .drive:global(.is-still) .dv-film { width: min(100%, 760px); }
-  .drive:global(.is-still) :is(ol, .dv-say) { display: block; max-width: 60ch; } .drive:global(.is-still) :is(li:not(.dv-note), .dv-lane, .dv-lane > span, .dv-lane span span) { display: block; }
-  .drive:global(.is-still) .dv-lane { pointer-events: none; }
+  .drive:global(.is-still) :is(canvas, .dv-view, .dv-foot, .dv-pylon, .dv-note, figcaption), .drive:global(.is-still) :is(.dv-top, .dv-run, .dv-say)::before { display: none; }
+  .drive:global(.is-still) :is(.dv-run, .dv-say) { display: block; padding-top: var(--s3); }
+  .drive:global(.is-still) .dv-film { margin-top: var(--s3); width: min(100%, 760px); }
 </style>

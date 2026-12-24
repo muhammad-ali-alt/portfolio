@@ -114,11 +114,11 @@ both egg holders). Always paint from these, never from `public/models/`.
   sets how crooked and how bouncy each project is. Check it with `node tools/check-drop.mjs`. He had the credit line taken off the sheet, the credit stays on the project card and page. He also had the picture strips and On the bench now removed, so the Work page is only the blueprint. The CVT is not on it until it is featured. Send models to the graphics card before anything moves, a part that first shows mid animation freezes it.
   A new project needs a spot in both sheets. Cards on phones must not span the full width, Chromium then clips the canvas behind them.
   `src/scripts/blueprint.ts` is the sheet and camera both pages share.
-  Vehicle page (`src/pages/work/enes100-otv.astro`, `DriveStage.astro`, `src/scripts/drive.ts`, he picked all three ideas): one vehicle, three runs that play by themselves.
-  Real run: his clip and the model make the same moves, from `src/data/otv-run.json`, read off the marker in the clip by `tools/otv-run/track.py`. While the marker is out of the picture the page says ?, never a guess.
-  Ghost laps: runs 1 and 2 are drawn from his notes and the page says so. He fixed the drift himself, so it says "I". 46.5 cm/s is 6 tiles in 4 s from another video, the course clip is only about 0.23 m/s, so never put 46.5 on it.
-  Your turn: put the pylon anywhere and the vehicle fetches it (`src/scripts/steer.ts`, simplified, not the mission code). Check with `node tools/check-steer.mjs` and `node tools/check-otv-page.cjs`.
-  `public/models/otv.glb` is split so the wheels turn, run `tools/split-otv.cjs` on any new export. The live host ignores range requests, so the run clip is fetched whole before it can seek.
+  Vehicle page (`src/pages/work/enes100-otv.astro`, `DriveStage.astro`, `src/scripts/drive.ts`): same format as the arm page (his ask). One animation, laid out like his real run in the clip
+  (pylon left, start box right, starts turned away, turns, drives left, holds the pylon). Then it stands still and a drag turns it around. A tap on the sheet moves the pylon (`src/scripts/steer.ts`, simplified, not the mission code).
+  He had Real run and Ghost laps removed, do not bring them back. He fixed the drift himself, so it says "I". 46.5 cm/s is 6 tiles in 4 s from another video, the course clip is only about 0.23 m/s, so never put 46.5 on it.
+  Check with `node tools/check-steer.mjs` and `node tools/check-otv-page.cjs`. `public/models/otv.glb` is split so the wheels turn, run `tools/split-otv.cjs` on any new export.
+  The live host ignores range requests and iPhones need them for video, so clips are fetched whole (`src/scripts/clip.ts`). Use it for every new clip.
   Check the others with `node tools/check-arm-page.cjs` and `node tools/check-work-page.cjs`. `src/styles/site.css` turns the moving figures into blueprints on new pages.
   Next: egg holder and CVT pages in the same pattern (they still use `[slug].astro`), then CAD, Notebook, Toolbox on `Site.astro`, the CAD page models
   and `src/assets/cad/` pictures in the new gradient (still the old paint, so they match each other), wire the CMS edit mode, then delete `Base.astro` with the old home parts (AsciiPond, ProfileCard, hero fields in `home.json`).
