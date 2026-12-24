@@ -1,16 +1,16 @@
 ---
 title: Egg Payload Holder
 number: MA-003
-summary: An egg carrier for the Terps Rockets FAR-OUT 2026-27 payload. One carrier holds 8 eggs, four in the plate, foam, and four more on top. Two carriers stack to hold 16.
+summary: An egg carrier for the Terps Rockets FAR-OUT 2026-27 payload. One carrier holds 12 eggs in three layers with foam between them. Two carriers stack to hold 24.
 brief:
-  what: "An egg carrier for the Terps Rockets FAR-OUT 2026-27 payload. The newest version holds 8 eggs, and two stack to hold 16."
+  what: "An egg carrier for the Terps Rockets FAR-OUT 2026-27 payload. The newest version holds 12 eggs, and two stack to hold 24."
   how: "I started from an existing egg holder CAD, made a light version and a solid wall version, printed a PLA prototype, then drew a taller cage and a carrier that stacks."
-  results: "The newest carrier holds 8 eggs and stacks. Next come the rod hole, the weights and the drop tests."
+  results: "The newest carrier holds 12 eggs and stacks. Next come the rod hole, the weights and the drop tests."
   tested: false
 numbers:
   - { value: "55%", label: "less material, light version" }
-  - { value: "8", label: "eggs in the newest one" }
-  - { value: "16", label: "eggs with two stacked" }
+  - { value: "12", label: "eggs in the newest one" }
+  - { value: "24", label: "eggs with two stacked" }
 date: 2026-10-24
 status: In progress
 context: Terps Rockets
@@ -24,7 +24,7 @@ models:
   - { src: /models/egg-holder-full.glb, label: 'Rev B, full', image: ./full.png, note: '85.0 cm³ of material', orbit: 35deg 62deg 100% }
   - { src: /models/egg-holder-tall.glb, label: 'Rev C, tall cage', image: ./tall.png, note: '61.4 cm³ of material', orbit: 35deg 68deg 105% }
   - { src: /models/egg-holder-5.glb, label: 'Newest', image: ./newest.png, note: '139.4 cm³ of material', orbit: 35deg 68deg 105% }
-coverAlt: The newest egg carrier with its front wall cut away, four eggs in the plate, foam on top of them and four more eggs on the foam
+coverAlt: The newest egg carrier with its front wall cut away, three layers of four eggs with foam on each layer
 charts:
   - title: Material per iteration
     kind: bar
@@ -37,7 +37,7 @@ charts:
           - { x: Rev A lightweight, y: 38.5 }
           - { x: Rev B full, y: 85.0 }
           - { x: Rev C tall cage, y: 61.4 }
-overview: FAR-OUT 2026-27 awards payload points for eggs that are launched and returned unbroken, 10 points per egg and up to 500 points. The newest carrier holds 8 eggs and two stack to hold 16. The first two iterations answer one question. Is the extra stiffness of a solid wall worth more than double the mass?
+overview: FAR-OUT 2026-27 awards payload points for eggs that are launched and returned unbroken, 10 points per egg and up to 500 points. The newest carrier holds 12 eggs and two stack to hold 24. The first two iterations answer one question. Is the extra stiffness of a solid wall worth more than double the mass?
 role: Modified the existing egg holder CAD through several iterations, tuned the print settings and 3D printed a PLA prototype.
 challenges:
   - challenge: Trade stiffness against mass inside a fixed envelope.
@@ -48,7 +48,7 @@ learned:
   - An egg breaks when force concentrates on a small area of the shell, so a holder should spread the load and keep the pressure low. That is the opposite job from a gripper's serrated teeth.
 specs:
   - { label: Envelope, value: "120.6 × 63.5 × 120.7 mm (Rev A and B), 120.6 × 166.4 × 120.7 mm (Rev C and the newest)" }
-  - { label: Capacity, value: 8 eggs in the newest carrier and 16 with two stacked }
+  - { label: Capacity, value: 12 eggs in the newest carrier and 24 with two stacked }
 revisions:
   - rev: A
     date: 2026-11-24
@@ -118,9 +118,11 @@ PLACEHOLDER: which version flies
 
 It is as tall as Rev C, with a wall and six pointed windows instead of struts. It uses 139.4 cm³ of material, which would be 172.8 g if printed solid in PLA.
 
-Four eggs sit in the plate. Foam covers them, and four more eggs go on top. That makes 8 eggs in one carrier.
+Four eggs sit in the plate and foam covers them. Then come four more eggs, more foam, four more eggs and the last foam. That makes 12 eggs in one carrier.
 
-The lip on top is 3.8 mm high and fits inside the bottom of the next carrier. Two stacked carriers are 329 mm tall and hold 16 eggs, which is 160 points if every egg comes back whole.
+Each layer is turned so its eggs sit between the eggs below. For a large egg of 57 by 44 mm that leaves about 4 mm of foam between one layer and the next at the thinnest spot. I worked this out from the CAD and have not tested it.
+
+The lip on top is 3.8 mm high and fits inside the bottom of the next carrier. Two stacked carriers are 329 mm tall and hold 24 eggs, which is 240 points if every egg comes back whole.
 
 The hole for the rod is not in the CAD yet. The one on this page is drawn at the size of the hole in Rev C.
 

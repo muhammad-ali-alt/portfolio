@@ -22,7 +22,7 @@ window.eggs = loadArm(canvas, document.documentElement, FILES.map((f, i) => '/mo
   // show: which carriers, lift: how high each stands, look: the middle of the picture, tall: how much height it shows (meters)
   return ({ show, lift = [], fill = 0, skip, az, pol, look, tall, size = [W, H] }) => {
     groups.forEach((g, i) => { const k = show.indexOf(i); g.visible = k >= 0; g.position.y = lift[k] ?? 0; });
-    eggs.all.visible = fill > 0; eggs.eggs.forEach((e, i) => { e.visible = i < fill && i !== skip; }); eggs.foam.visible = fill > 4;
+    eggs.all.visible = fill > 0; eggs.eggs.forEach((e, i) => { e.visible = i < fill && i !== skip; }); eggs.foams.forEach((f) => { f.visible = fill > 4; });
     const [w, h] = size, dir = new T.Vector3(Math.sin(pol * r) * Math.sin(az * r), Math.cos(pol * r), Math.sin(pol * r) * Math.cos(az * r)), at = new T.Vector3(...look);
     a.renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cam.position.copy(at).addScaledVector(dir, tall / 2 / Math.tan(8 * r)); cam.lookAt(at);
     a.sun.position.copy(at).add(new T.Vector3(-0.35, 0.85, 0.5).applyAxisAngle(new T.Vector3(0, 1, 0), az * r)); a.sun.target.position.copy(at);
@@ -34,7 +34,7 @@ window.eggs = loadArm(canvas, document.documentElement, FILES.map((f, i) => '/mo
 const SAME = { az: 30, pol: 66, look: [0, 0.082, 0], tall: 0.225, size: [1300, 1950] };
 const JOBS = {
   lightweight: { ...SAME, show: [0] }, full: { ...SAME, show: [1] }, tall: { ...SAME, show: [2] }, newest: { ...SAME, show: [3] },
-  loaded: { show: [4], fill: 8, az: 44.5, pol: 68, look: [0, 0.083, 0], tall: 0.215, size: [1500, 1950] },
+  loaded: { show: [4], fill: 12, az: 44.5, pol: 68, look: [0, 0.083, 0], tall: 0.215, size: [1500, 1950] },
   seat: { show: [5], fill: 4, skip: 1, az: 0, pol: 85, look: [0.032, 0.0305, 0], tall: 0.07, size: [2000, 1500] },
   lip: { show: [5, 6], lift: [0, 0.1626], az: 0, pol: 86, look: [0.052, 0.1655, 0], tall: 0.027, size: [2000, 1500] },
 };

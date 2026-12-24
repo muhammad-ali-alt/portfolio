@@ -87,7 +87,7 @@ both egg holders). Always paint from these, never from `public/models/`.
 - MA-002 CVT Case Redesign: research stage, no images yet, not featured on home. Has the "How a CVT changes ratio" principle figure.
 - MA-003 Egg Payload Holder: on its own page in the new look (live since Dec 24 2026). Four versions in muted egg colors
   (he wants relaxed, not vibrant): Rev A lightweight (quail), Rev B full (robin), Rev C tall cage (chicken, 166.4 mm tall, 61.4 cm³), and the newest
-  ("Egg Holder5", chicken, same height, 139.4 cm³, no rev letter from him yet). He says 4 eggs, foam, 4 more eggs = 8 in a carrier, two stack = 16, and the rod hole
+  ("Egg Holder5", chicken, same height, 139.4 cm³, no rev letter from him yet). He first said 4 eggs, foam, 4 more eggs = 8 in a carrier, then asked for the most that fit with foam between the layers = 12 in a carrier, 24 in two. The rod hole
   is missing in his CAD. `tools/source/egg-5.glb` has that hole added by me at Rev C's 12.7 mm. When he sends the fixed STL, replace it: `tools/stl2glb.py`, `paint-eggs.mjs ... chicken`, `jpeg-textures.mjs`.
 - MA-004 Desktop Robotic Arm: clickable 3D assembly (parts list, explode, isolate, Pose with joint limits from the CAD,
   Build log replay), industrial orange colorway, every part described (the teeth pressure figure is only in the notebook). Home cover is the arm render.
@@ -121,7 +121,8 @@ both egg holders). Always paint from these, never from `public/models/`.
   Check with `node tools/check-steer.mjs` and `node tools/check-otv-page.cjs`. `public/models/otv.glb` is split so the wheels turn, run `tools/split-otv.cjs` on any new export.
   The live host ignores range requests and iPhones need them for video, so clips are fetched whole (`src/scripts/clip.ts`). Use it for every new clip.
   Check the others with `node tools/check-arm-page.cjs` and `node tools/check-work-page.cjs`. `src/styles/site.css` turns the moving figures into blueprints on new pages.
-  Egg holder page (`src/pages/work/egg-holder.astro`, `LoadStage.astro`, `src/scripts/load.ts`): his idea, the carrier loads itself. Everything is a function of the time `t`. The front wall goes see through
+  Egg holder page (`src/pages/work/egg-holder.astro`, `LoadStage.astro`, `src/scripts/load.ts`): his idea, the carrier loads itself. Three layers of four with foam on each (`LAYERS`), the most that fit: `python3 tools/egg-layers.py` works out the heights. A loose pile of 30 without foam also fits, he does not want that.
+  Everything is a function of the time `t`. The front wall goes see through
   (`seeIn`), because a normal wall hides the eggs. Eggs are set down gently, not dropped. A large egg (57 x 44 mm) only clears the bottom ring blunt end down. Foam, eggs, rod and rod hole are drawn to fit and the page says so.
   Check with `node tools/check-egg-page.cjs`, redraw its pictures with `node tools/render-eggs.cjs`. The Work page still shows Rev A.
   Next: CVT page in the same pattern (it still uses `[slug].astro`), then CAD, Notebook, Toolbox on `Site.astro`, the CAD page models

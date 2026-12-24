@@ -15,7 +15,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 - Work: vehicle, arm and egg holder stand on one giant blueprint. Clicking one flies the camera to it like a drone. The picture strips and On the bench now are gone, he asked.
 - Robotic arm page: the arm builds itself part by part (he asked, no scrolling), a click on a part shows its words, then one scroll down sliders move each joint inside the CAD limits.
 - Vehicle page: live since Dec 24 with three runs. He then asked for one animation like the arm page, laid out like his real run, that ends still so you can turn it around.
-- Egg holder page: live, he said yes on Dec 24. The newest carrier loads 8 eggs by itself, a second one stacks on, the rod goes through, then a drag turns it around.
+- Egg holder page: live since Dec 24. The newest carrier fills by itself with three layers of four eggs and foam on each, a second full one stacks on (24 eggs, the most that fit with foam, he asked), the rod goes through, then a drag turns it around.
 - About. Tested on the live site at desktop and phone size with no errors on Work and the arm page.
 
 **Not working or not done**
@@ -37,6 +37,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 | `src/components/ArmBench.astro`, `src/scripts/arm-bench.ts` | Arm page: the arm builds itself, then sliders |
 | `src/components/DriveStage.astro`, `src/scripts/drive.ts`, `src/scripts/steer.ts` | Vehicle page: the run, turning it around, and the driving math |
 | `src/components/LoadStage.astro`, `src/scripts/load.ts` | Egg holder page: the carrier fills by itself, then turning it around |
+| `tools/egg-layers.py` | Works out how high each layer of eggs sits and how much foam is left between them |
 | `src/scripts/clip.ts` | Loads a clip whole, because the host does not send pieces of a file and iPhones need that |
 | `src/pages/work/index.astro`, `src/pages/work/robotic-arm.astro`, `src/pages/work/enes100-otv.astro`, `src/pages/work/egg-holder.astro` | The Work, arm, vehicle and egg holder pages |
 | `src/pages/work/[slug].astro` | Old look, still used by the CVT. Skips the three projects that have their own page |

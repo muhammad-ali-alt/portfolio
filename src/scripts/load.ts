@@ -1,4 +1,4 @@
-// The egg holder's project page. The carrier fills by itself: four eggs, foam, four more, then a second carrier stacks on and the rocket's rod goes through.
+// The egg holder's project page. The carrier fills by itself: three layers of four eggs with foam on each, then a second full carrier stacks on and the rocket's rod goes through.
 // Then it stands still, and a drag turns it around. Everything is a function of the time `t`, so playing it again just runs it backwards first.
 // The carrier is the CAD (egg-holder-5.glb). The eggs, the foam, the rod and its hole are drawn to fit, they are not from the CAD.
 // The words are in LoadStage.astro, the colors in site.css, the sheet and the camera in blueprint.ts.
@@ -8,12 +8,14 @@ import { blueprint, Eye, RAD, type View } from './blueprint';
 
 // measured in the CAD, in meters: the carrier's height, how far up the next one stands (the lip sits inside it), its radius, and the egg openings from the middle
 const TALL = 0.1664, STACK = 0.1626, WIDE = 0.0603, OPENING = 0.033;
-// a large egg is about 57 x 44 mm. SIT is how high its middle ends up in the 43 mm opening, blunt end down. The second layer sinks 8 mm into the foam.
-const EGG = [0.057, 0.044], SIT = 0.032, FOAM = [0.052, 0.076], SIT2 = FOAM[1] - 0.008 + EGG[0] / 2;
+// a large egg is about 57 x 44 mm. SIT is how high its middle ends up in the 43 mm opening, blunt end down.
+// LAYERS: how high each ring of four sits, how far it is turned (it sits between the eggs below), and the foam on it, from and to. The heights are from tools/egg-layers.py,
+// they leave about 4 mm of foam between one layer and the next. The last ring stands pointed end down.
+const EGG = [0.057, 0.044], SIT = 0.032, LAYERS = [[SIT, 0, 0.049, 0.067], [0.0839, 45, 0.0997, 0.1177], [0.1336, 0, 0.155, 0.1663]];
 const ROD = 0.37, FRONT = 45.5 * RAD, SILL = 0.0277; // the side the wall opens on (degrees from x to z), and the bottom of the windows
 
-const FIRST = 0.9, COVER = 2.6, SECOND = 3.6, NEXT = 5.3, THROUGH = 6.8, END = 8.3;
-const WORDS: [number, string][] = [[0, 'Four eggs sit in the plate.'], [COVER, 'Foam covers them.'], [SECOND, 'Four more go on top. That is 8.'], [NEXT, 'The next carrier drops onto the lip.'], [THROUGH, 'The rocket’s rod goes through the middle.'], [END, '16 eggs. Drag to turn it around.']];
+const FIRST = 0.9, EACH = 1.9, COVER = 1.2, NEXT = 6.8, THROUGH = 8.2, END = 9.6; // a layer every 1.9 s, its foam 1.2 s after its first egg
+const WORDS: [number, string][] = [[0, 'Four eggs in the plate, then foam.'], [FIRST + EACH, 'Four more eggs, then more foam.'], [FIRST + 2 * EACH, 'Four more on top. That is 12.'], [NEXT, 'The next carrier drops on with 12 more.'], [THROUGH, 'The rocket’s rod goes through the middle.'], [END, '24 eggs. Drag to turn it around.']];
 
 /** Takes a slice out of a carrier, from the top down to `open` (a height in the model): its front wall, or with `wide` 0 the whole front half. The wall's outlines stay, faint. */
 export function seeIn(node: T.Object3D, open: { value: number }, way = FRONT, wide = 0.5) {
@@ -55,12 +57,11 @@ export const inkOf = (node: T.Object3D) => { let m!: T.ShaderMaterial; node.trav
 /** What goes into one carrier, sitting where it ends up. */
 export function filling(make: ReturnType<typeof solid>) {
   const all = new T.Group(), shell = make(egg(), { color: 0xf1dfc6, roughness: 0.62 });
-  const eggs = [SIT, SIT2].flatMap((y) => [0, 1, 2, 3].map((k) => { const e = shell.clone(); e.position.set(Math.cos(k * 90 * RAD) * OPENING, y, Math.sin(k * 90 * RAD) * OPENING); return e; }));
-  const r = [0.0066, 0.0565], h = FOAM[1] - FOAM[0]; // every corner twice, so it stays sharp
-  const foam = make(new T.LatheGeometry([[r[0], 0], [r[1], 0], [r[1], 0], [r[1], h], [r[1], h], [r[0], h], [r[0], h], [r[0], 0]].map(([x, y]) => new T.Vector2(x, y)), 72), { color: 0x6f7780, roughness: 1 });
-  foam.position.y = FOAM[0];
-  all.add(...eggs, foam);
-  return { all, eggs, foam };
+  const eggs = LAYERS.flatMap(([y, turn], n) => [0, 1, 2, 3].map((k) => { const e = shell.clone(), a = (k * 90 + turn) * RAD; e.position.set(Math.cos(a) * OPENING, y, Math.sin(a) * OPENING); if (n === 2) e.rotation.x = Math.PI; return e; }));
+  const r = [0.0066, 0.0565]; // every corner twice, so it stays sharp
+  const foams = LAYERS.map(([, , from, to]) => { const h = to - from, foam = make(new T.LatheGeometry([[r[0], 0], [r[1], 0], [r[1], 0], [r[1], h], [r[1], h], [r[0], h], [r[0], h], [r[0], 0]].map(([x, y]) => new T.Vector2(x, y)), 72), { color: 0x6f7780, roughness: 1 }); foam.position.y = from; return foam; });
+  all.add(...eggs, ...foams);
+  return { all, eggs, foams };
 }
 
 export async function startLoad(root: HTMLElement) {
@@ -92,8 +93,8 @@ export async function startLoad(root: HTMLElement) {
   const come = (o: T.Object3D, rest: number, from: number, takes: number, lift: number) => { const u = clamp((t - from) / takes); o.visible = u > 0; o.position.y = rest + lift * (1 - out(u)); };
   function pose() {
     open.value = mix(TALL / 2 + 0.001, SILL - TALL / 2, span(t, 0.2, 1.1));
-    a.eggs.forEach((e, i) => come(e, i < 4 ? SIT : SIT2, (i < 4 ? FIRST : SECOND) + (i % 4) * 0.28, 0.95, 0.42));
-    come(a.foam, FOAM[0], COVER, 1, 0.42); a.foam.scale.y = mix(1.18, 1, span(t, COVER + 0.7, COVER + 1.1));
+    a.eggs.forEach((e, i) => { const n = i >> 2; come(e, LAYERS[n][0], FIRST + n * EACH + (i % 4) * 0.18, 0.85, 0.42); });
+    a.foams.forEach((f, n) => { const at = FIRST + n * EACH + COVER; come(f, LAYERS[n][2], at, 0.85, 0.42); f.scale.y = mix(1.18, 1, span(t, at + 0.55, at + 0.9)); });
     come(second, STACK, NEXT, 1.6, 0.5); come(rod, 0, THROUGH, 1.4, 0.55);
   }
 
