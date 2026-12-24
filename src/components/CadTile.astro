@@ -18,7 +18,7 @@ const name = project?.data.models.find((m) => m.src === d.model)?.label ?? d.tit
 <style>
   .tile { display: grid; grid-template-rows: auto auto 1fr; gap: 2px; height: 100%; text-decoration: none; }
   .tile:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-  b { font: 800 var(--t-1)/1.2 var(--display); }
+  b { font: 800 var(--t-label)/1.2 var(--display); }
   .tl-size { color: var(--ink-2); font-size: var(--t-0); line-height: 1.35; }
   @media (max-width: 819px) { .tl-size { font-size: 0.8125rem; } }
 </style>

@@ -16,7 +16,7 @@ export async function startPart(root: HTMLElement) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, { also, only, turn: lie } = canvas.dataset;
 
   const { renderer, scene, sun, model, others, parts, pen, INK, scan, fill, ink, px } = await loadArm(canvas, root, also ? [also] : [], false, only);
-  await document.fonts.load('800 40px "Cooper Hewitt"');
+  await document.fonts.load('800 40px "Big Shoulders Display"');
   const eye = new Eye(new T.PerspectiveCamera(24, 1, 0.01, 20)), V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
   scan.value.set(-9, -9); fill.value = ink.value = 99;
 
@@ -43,7 +43,7 @@ export async function startPart(root: HTMLElement) {
   blueprint(scene, renderer, pen)(w, d, 2048, ({ c, k, X, Y, css, CHALK }) => {
     const u = big * k, m = 0.05 * u, mm = (n: number) => `${+(n * 1000).toFixed(1)} mm`;
     c.strokeStyle = c.fillStyle = css(CHALK); c.lineWidth = 0.006 * u; c.strokeRect(m, m, c.canvas.width - 2 * m, c.canvas.height - 2 * m);
-    c.font = `800 ${0.075 * u}px "Cooper Hewitt"`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `800 ${0.09 * u}px "Big Shoulders Display"`; c.textAlign = 'center'; c.textBaseline = 'middle';
     /** A dimension from a to b along x: a line on each side of the number, an arrow at each end, and the two lines that carry it over from the part. */
     const measure = (a: number, b: number, y: number, from: number, words: string) => {
       const mid = (a + b) / 2, gap = c.measureText(words).width / 2 + 0.03 * u, tip = 0.035 * u, room = b - a > 2 * (gap + 2 * tip); // a short one gets its number beside it

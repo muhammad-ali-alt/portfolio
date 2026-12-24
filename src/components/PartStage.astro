@@ -53,7 +53,7 @@ const facts = [['Size', d.stats?.envelope], ['Parts', d.stats?.parts], ['Mass', 
   /* so the words read over the drawing when it is zoomed in. It fades on purpose, see LoadStage.astro */
   .pt-foot::before { content: ''; position: absolute; z-index: -1; inset: -8px -50vw 0; background: linear-gradient(transparent, var(--paper) 8px); }
   .part:global(.is-down) .pt-foot { opacity: 1; } .part:global(.is-down) .pt-zoom { pointer-events: auto; }
-  .pt-zoom { min-height: 44px; min-width: 6.4rem; padding: 0 14px; font-size: var(--t-0); }
+  .pt-zoom { min-height: 44px; min-width: 6.4rem; padding: 0 14px; font-size: var(--t-1); }
 
   @media (max-width: 819px), (orientation: portrait) {
     .part { height: 88svh; min-height: 560px; }

@@ -1,7 +1,7 @@
 /* The design system. Every page of the redesign uses these values and nothing else.
    A warm gray page, near black text and two colors: the orange of the arm, in four steps from the gripper down to the base,
    and blueprint blue for the drawing and the footer. Orange is only for things you can click and parts that matter. */
-@import '@fontsource/cooper-hewitt/latin-800.css';
+@import '@fontsource/big-shoulders-display/latin-800';
 @import '@fontsource-variable/archivo/index.css';
 
 :root {
@@ -13,10 +13,10 @@
   /* the blueprint and the footer. --draft is the line that draws the arm when the page opens */
   --night: #123f7c; --on-night: #ffffff; --chalk: #cfe2fb; --draft: #1d5c9b;
 
-  --display: 'Cooper Hewitt', 'Arial Narrow', sans-serif; /* one weight, 800 */
+  --display: 'Big Shoulders Display', 'Arial Narrow', sans-serif; /* one weight, 800 */
   --body: 'Archivo Variable', system-ui, sans-serif;
-  /* seven sizes: small, text, lead, h3, h2, h1, name */
-  --t-0: 0.9375rem; --t-1: 1.0625rem; --t-2: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem);
+  /* seven sizes: small, text, lead, h3, h2, h1, name. --t-label is the text size for the title font, which is narrow and reads small */
+  --t-0: 0.9375rem; --t-1: 1.0625rem; --t-label: 1.25rem; --t-2: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem);
   --t-3: clamp(1.75rem, 1.3rem + 1.9vw, 2.75rem); --t-4: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
   --t-name: clamp(3.25rem, 8.6vw, 9rem);
   --s1: 8px; --s2: 16px; --s3: 24px; --s4: 40px; --s5: 72px; --s6: clamp(88px, 11vw, 160px);
@@ -26,7 +26,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 16px); -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 var(--t-1)/1.55 var(--body); -webkit-font-smoothing: antialiased; }
-h1, h2, h3 { font-family: var(--display); font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+h1, h2, h3 { font-family: var(--display); font-weight: 800; text-wrap: balance; }
 h1, h2 { font-size: var(--t-4); line-height: 1; margin: 0; }
 h2 { line-height: 1.06; }
 h3 { font-size: var(--t-3); line-height: 1.05; margin: 0; }
@@ -42,7 +42,7 @@ a:hover { text-decoration-thickness: 2px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 12px;
   background: var(--ink); color: var(--paper); border: 1.5px solid var(--ink); cursor: pointer;
-  font: 800 var(--t-1)/1 var(--display); text-decoration: none; transition: background-color 0.18s, border-color 0.18s, color 0.18s;
+  font: 800 var(--t-label)/1 var(--display); text-decoration: none; transition: background-color 0.18s, border-color 0.18s, color 0.18s;
 }
 .btn:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn-line { background: transparent; color: var(--ink); border-color: var(--rule); }
@@ -52,7 +52,7 @@ a:hover { text-decoration-thickness: 2px; }
 .bar { position: fixed; inset: 0 0 auto; z-index: 30; height: var(--bar); transition: color 0.25s; background: linear-gradient(var(--paper) 82%, transparent); }
 .bar .wrap { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .bar a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
-.bar-name { font: 800 var(--t-1)/1 var(--display); }
+.bar-name { font: 800 var(--t-label)/1 var(--display); }
 .bar ul { list-style: none; margin: 0; padding: 0; display: flex; gap: clamp(16px, 2.4vw, 36px); font-size: var(--t-1); }
 .bar li a { border-bottom: 2px solid transparent; }
 .bar li a:hover, .bar [aria-current] { border-bottom-color: currentColor; }
@@ -63,7 +63,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* ── closing block ── */
 .end { background: var(--night); color: var(--on-night); margin-top: var(--s6); padding: var(--s6) 0 var(--s4); }
-.end h2 { max-width: 17ch; }
+.end h2 { max-width: 25ch; }
 .end-mail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: var(--s4) 0 0; }
 .end-mail a { font-size: var(--t-2); font-weight: 600; overflow-wrap: anywhere; }
 .end .btn { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }

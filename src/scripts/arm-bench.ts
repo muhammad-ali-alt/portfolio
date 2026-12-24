@@ -12,7 +12,7 @@ import { blueprint, Eye, RAD, UP, type Box, type View } from './blueprint';
 // Where things lie on the sheet, in meters from the middle: right, then away from you. `lay` turns a part onto its flat side, `yaw` turns it on the paper.
 interface Spot { at: [number, number]; lay?: boolean; yaw?: number }
 interface Sheet { size: [number, number]; title: boolean; letter: number; spots: Record<string, Spot> }
-const WIDE: Sheet = { size: [0.68, 0.54], title: true, letter: 0.0098, spots: {
+const WIDE: Sheet = { size: [0.68, 0.54], title: true, letter: 0.0122, spots: {
   Base: { at: [0.235, -0.15] }, 'Lower Arm Link': { at: [-0.225, -0.14], lay: true }, 'Upper Arm Link': { at: [-0.225, 0.13], lay: true },
   'Shoulder Drive Unit': { at: [0.135, 0.205], yaw: 90 }, 'Rotary Yoke Joint': { at: [0.262, 0.205] }, 'Wrist Modul': { at: [0.135, 0.115] }, 'Gripper Actuator': { at: [0.262, 0.115] },
   'grip-1': { at: [0.135, 0.035] }, 'grip-2': { at: [0.262, 0.035] },
@@ -36,7 +36,7 @@ export async function startBench(root: HTMLElement) {
   const STEPS = segs.length;
 
   const { renderer, scene, sun, assembly, parts, height, pen, INK, scan, fill, ink, px } = await loadArm(canvas, root);
-  await document.fonts.load('800 40px "Cooper Hewitt"');
+  await document.fonts.load('800 40px "Big Shoulders Display"');
   const cam = new T.PerspectiveCamera(FOV, 1, 0.05, 20), eye = new Eye(cam);
   scan.value.set(-9, -9); fill.value = ink.value = 99;
   renderer.shadowMap.enabled = true;
@@ -73,7 +73,7 @@ export async function startBench(root: HTMLElement) {
     draw(w, d, 2560, ({ c, k, X, Y, css, NIGHT, CHALK }) => {
       const m = 0.013 * k;
       c.strokeStyle = css(CHALK); c.lineWidth = 0.0016 * k; c.strokeRect(m, m, c.canvas.width - 2 * m, c.canvas.height - 2 * m);
-      c.font = `800 ${s.letter * k}px "Cooper Hewitt"`; c.textAlign = 'center'; c.textBaseline = 'top';
+      c.font = `800 ${s.letter * k}px "Big Shoulders Display"`; c.textAlign = 'center'; c.textBaseline = 'top';
       pieces.forEach((q) => {
         const box = new T.Box3().setFromPoints(q.verts.map((p) => p.clone().applyMatrix4(q.rest.clone().invert()).applyQuaternion(turned(s.spots[spotOf(s, q)])))), sp = s.spots[spotOf(s, q)];
         const name = cards[q.step].dataset.name!, y = Y(sp.at[1] - (box.max.z - box.min.z) / 2 - 0.007);
@@ -85,8 +85,8 @@ export async function startBench(root: HTMLElement) {
         const bw = 0.2 * k, bh = 0.062 * k, bx = X(0) - bw / 2, by = c.canvas.height - m - bh;
         c.fillStyle = css(NIGHT); c.fillRect(bx, by, bw, bh); c.strokeRect(bx, by, bw, bh + 2);
         c.beginPath(); c.moveTo(bx, by + bh * 0.56); c.lineTo(bx + bw, by + bh * 0.56); c.stroke();
-        c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = `800 ${0.0155 * k}px "Cooper Hewitt"`; c.fillText(root.dataset.title!, bx + 0.008 * k, by + 0.01 * k);
-        c.font = `800 ${0.0098 * k}px "Cooper Hewitt"`; c.fillStyle = css(CHALK); c.fillText(`${root.dataset.number}   ${root.dataset.by}`, bx + 0.008 * k, by + bh * 0.56 + 0.009 * k);
+        c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = `800 ${0.0185 * k}px "Big Shoulders Display"`; c.fillText(root.dataset.title!, bx + 0.008 * k, by + 0.0085 * k);
+        c.font = `800 ${0.012 * k}px "Big Shoulders Display"`; c.fillStyle = css(CHALK); c.fillText(`${root.dataset.number}   ${root.dataset.by}`, bx + 0.008 * k, by + bh * 0.56 + 0.0078 * k);
       }
     });
   }

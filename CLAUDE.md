@@ -99,8 +99,8 @@ both egg holders). Always paint from these, never from `public/models/`.
 - Redesign status (Dec 24 2026): lives on branch `claude/elegant-clarke-cixaha`, preview https://claude-elegant-clarke-cixaha.aliworks-umd.pages.dev.
   Everything on it so far is on `main` (Dec 24 2026). Show him and ask before every new push, and merge to `main` only when he says so.
   Leave the old GitHub `redesign` branch alone (3 commits exist only there). Done on the new `Site.astro` layout, approved and live: front page, Work with the blueprint, About, the robotic arm project page.
-  Look he picked: warm gray page (white was too bright), the arm in one orange gradient (light gripper, dark base), and the scroll section
-  as a real blueprint (blue sheet, grid, zones, title block, scale bar). Titles in Cooper Hewitt 800 (his pick). Tokens are in `src/styles/site.css`.
+  Look he picked: warm gray page (white was too bright, he tried light blue on Dec 24 2026 and kept the gray), the arm in one orange gradient (light gripper, dark base), and the scroll section
+  as a real blueprint (blue sheet, grid, zones, title block, scale bar). Titles in Big Shoulders Display 800 (his pick, it was Cooper Hewitt before). It is narrow, so small text in it uses `--t-label`. The drawings paint it by name in `arm-bench.ts`, `work-mat.ts` and `part.ts`. Tokens are in `src/styles/site.css`.
   Front page is only the arm: Selected work and About live in their own tabs, no description text over the drawing. 3D scene:
   `src/components/ArmStage.astro` and `src/scripts/arm-stage.ts` (the arm hunts the cursor like a crocodile, his idea: lurk, coil, strike, death roll or miss, see `MOODS`; springs, the base part never moves, the arm turns its body to face the cursor first so the right side mirrors the left, it stops the moment the cursor touches a part, and it must stay right on a moving cursor, he hates it trailing behind (`LEAD`, about 0.07 s),
   anything that moves per frame uses transforms only, no garbage, resize only right before a draw). No ring or circle around the arm, he hates it.

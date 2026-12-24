@@ -36,7 +36,7 @@ export async function startMat(root: HTMLElement) {
   const tags = [...root.querySelectorAll<HTMLAnchorElement>('.mt-tag')], cards = [...root.querySelectorAll<HTMLElement>('.mt-card')];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const { renderer, scene, sun, model, others, assembly, parts, pen, INK, scan, fill, ink, px } = await loadArm(canvas, root, canvas.dataset.also!.split(' '));
-  await document.fonts.load('800 40px "Cooper Hewitt"');
+  await document.fonts.load('800 40px "Big Shoulders Display"');
   const eye = new Eye(new T.PerspectiveCamera(FOV, 1, 0.05, 20));
   scan.value.set(-9, -9); fill.value = ink.value = 99;
   renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; // the shadows only change while something moves
@@ -71,19 +71,19 @@ export async function startMat(root: HTMLElement) {
   function letter(s: Sheet) {
     const [w, d] = s.size;
     draw(w, d, small ? 2048 : 4096, ({ c, k, css, NIGHT, CHALK }) => {
-      const type = (size: number, color: string) => { c.font = `800 ${size * k}px "Cooper Hewitt"`; c.fillStyle = color; };
+      const type = (size: number, color: string) => { c.font = `800 ${size * k}px "Big Shoulders Display"`; c.fillStyle = color; };
       // the frame of a real sheet: letters down the sides, numbers across
       const m = 0.01 * k, f = 0.0235 * k, W = c.canvas.width, H = c.canvas.height;
       c.strokeStyle = css(CHALK); c.lineWidth = 0.0008 * k; c.strokeRect(m, m, W - 2 * m, H - 2 * m);
       c.lineWidth = 0.0018 * k; c.strokeRect(f, f, W - 2 * f, H - 2 * f);
-      c.textAlign = 'center'; c.textBaseline = 'middle'; type(0.0105, css(CHALK));
+      c.textAlign = 'center'; c.textBaseline = 'middle'; type(0.012, css(CHALK));
       const across = w > d ? 14 : 8, down = w > d ? 10 : 12, half = (m + f) / 2;
       for (let i = 0; i < across; i++) for (const y of [half, H - half]) { const x = f + ((i + 0.5) * (W - 2 * f)) / across; c.fillText(String(i + 1), x, y); if (i) c.fillRect(f + (i * (W - 2 * f)) / across, y - (f - m) / 2, 0.0008 * k, f - m); }
       for (let i = 0; i < down; i++) for (const x of [half, W - half]) { const y = f + ((i + 0.5) * (H - 2 * f)) / down; c.fillText('ABCDEFGHIJKL'[i], x, y); if (i) c.fillRect(x - (f - m) / 2, f + (i * (H - 2 * f)) / down, f - m, 0.0008 * k); }
       // the title strip along the front
       if (s.block) {
         const lh = 0.034 * k, top = H - f - lh, rows = root.dataset.block!.split('|'), pad = 0.014 * k;
-        c.lineWidth = 0.0012 * k; c.strokeRect(f, top, W - 2 * f, lh); type(0.0155, css(CHALK));
+        c.lineWidth = 0.0012 * k; c.strokeRect(f, top, W - 2 * f, lh); type(0.0185, css(CHALK));
         let x = f;
         rows.forEach((row, i) => { const end = i === rows.length - 1; c.textAlign = end ? 'right' : 'left'; c.fillText(row, end ? W - f - pad : x + pad, top + lh * 0.53); if (!end) { x += c.measureText(row).width + 2 * pad; c.fillRect(x, top, 0.0012 * k, lh); } });
       }

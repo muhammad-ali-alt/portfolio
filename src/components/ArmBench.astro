@@ -79,7 +79,7 @@ const shade = (k: number) => `color-mix(in oklab, var(--c${4 - Math.floor((k * 3
   .bn-lede { margin: var(--s3) 0 0; font-size: var(--t-2); line-height: 1.4; text-wrap: pretty; }
   .bn-nums { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin: var(--s4) 0 0; }
   .bn-nums div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
-  .bn-nums dd { margin: 0; font: 800 var(--t-3)/1 var(--display); letter-spacing: -0.01em; }
+  .bn-nums dd { margin: 0; font: 800 var(--t-3)/1 var(--display); }
   .bn-nums dt { margin-top: 6px; color: var(--ink-2); font-size: var(--t-0); }
   .bn-credit { margin: var(--s4) 0 0; color: var(--ink-2); font-size: var(--t-0); max-width: 40ch; text-wrap: balance; }
 
@@ -131,8 +131,8 @@ const shade = (k: number) => `color-mix(in oklab, var(--c${4 - Math.floor((k * 3
     .bn-pose input { grid-row: 2; grid-column: 1 / -1; height: 30px; }
     .bn-card.bn-pose .bn-do { margin: 2px 0 0; }
     .bench:has(.bn-pose:global(.is-on)) .bn-foot { opacity: 0; pointer-events: none; }
-    .bn-segs { gap: 2px; } .bn-seg { min-width: 22px; } .bn-build { min-width: 0; width: 7.4rem; min-height: 44px; padding: 0 4px; white-space: nowrap; font-size: var(--t-0); } .bn-foot { gap: 14px; } .bn-foot p { white-space: nowrap; overflow: hidden; } .bn-name { display: none; }
-    .bn-pose .btn { min-height: 44px; font-size: var(--t-0); padding: 0 16px; }
+    .bn-segs { gap: 2px; } .bn-seg { min-width: 22px; } .bn-build { min-width: 0; width: 7.4rem; min-height: 44px; padding: 0 4px; white-space: nowrap; font-size: var(--t-1); } .bn-foot { gap: 14px; } .bn-foot p { white-space: nowrap; overflow: hidden; } .bn-name { display: none; }
+    .bn-pose .btn { min-height: 44px; font-size: var(--t-1); padding: 0 16px; }
     .bn-foot { padding-top: 6px; padding-bottom: calc(100lvh - 100svh + 14px); }
   }
 

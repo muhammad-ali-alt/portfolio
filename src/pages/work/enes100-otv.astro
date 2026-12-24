@@ -98,7 +98,7 @@ const shots = await Promise.all(d.gallery.map(async (g) => ({ ...g, img: await p
   .told { list-style: none; margin: var(--s2) 0 0 -14px; padding: 0; }
   .told li { padding: 8px 14px; border-radius: 10px; transition: background-color 0.18s; }
   .told .is-on { background: var(--panel); }
-  .told b { font: 800 var(--t-1)/1.2 var(--display); }
+  .told b { font: 800 var(--t-label)/1.2 var(--display); }
   .told p { margin: 2px 0 0; color: var(--ink-2); font-size: var(--t-0); line-height: 1.4; text-wrap: pretty; }
 
   .facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s5); }
@@ -120,7 +120,7 @@ const shots = await Promise.all(d.gallery.map(async (g) => ({ ...g, img: await p
 
   .now .lead { margin: var(--s3) 0 0; font-size: var(--t-2); line-height: 1.4; color: var(--ink); }
   details { margin-top: var(--s4); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-  summary { cursor: pointer; min-height: 56px; display: flex; align-items: center; justify-content: space-between; font: 800 var(--t-1)/1.2 var(--display); }
+  summary { cursor: pointer; min-height: 56px; display: flex; align-items: center; justify-content: space-between; font: 800 var(--t-label)/1.2 var(--display); }
   summary::-webkit-details-marker { display: none; }
   summary::after { content: '+'; font-size: var(--t-2); } details[open] summary::after { content: '−'; }
   .notes { padding: 0 0 var(--s4); max-width: 72ch; }
