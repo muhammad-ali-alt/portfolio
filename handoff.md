@@ -59,6 +59,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 
 - Three runs on the vehicle page (Real run, Ghost laps, Your turn). He kept only the last one.
 - The material chart and the jaw teeth figure on the arm page. He said they were not necessary. The teeth figure stays in the notebook.
+- Numbers on the vehicle photo, big number buttons, the speed bars and the 1 to 5 boxes. He wants the descriptions together in one block, with small plain dots.
 
 **Broke or looked wrong**
 - Arm bending backward to reach the right side looked deformed. It has to turn its body to face the cursor first.

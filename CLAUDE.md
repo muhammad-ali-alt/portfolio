@@ -116,7 +116,7 @@ both egg holders). Always paint from these, never from `public/models/`.
   `src/scripts/blueprint.ts` is the sheet and camera both pages share.
   Vehicle page (`src/pages/work/enes100-otv.astro`, `DriveStage.astro`, `src/scripts/drive.ts`): same format as the arm page (his ask). One animation, laid out like his real run in the clip
   (pylon left, start box right, starts turned away, turns, drives left, holds the pylon). Then it stands still and a drag turns it around. A tap on the sheet moves the pylon (`src/scripts/steer.ts`, simplified, not the mission code).
-  He had Real run and Ghost laps removed, do not bring them back. He fixed the drift himself, so it says "I". 46.5 cm/s is 6 tiles in 4 s from another video, the course clip is only about 0.23 m/s, so never put 46.5 on it.
+  He had Real run and Ghost laps removed, do not bring them back. Same for photo numbers, speed bars and the 1 to 5 print boxes: descriptions sit together, dots stay small and plain. He fixed the drift himself, so it says "I". 46.5 cm/s is 6 tiles in 4 s from another video, the course clip is only about 0.23 m/s, so never put 46.5 on it.
   Check with `node tools/check-steer.mjs` and `node tools/check-otv-page.cjs`. `public/models/otv.glb` is split so the wheels turn, run `tools/split-otv.cjs` on any new export.
   The live host ignores range requests and iPhones need them for video, so clips are fetched whole (`src/scripts/clip.ts`). Use it for every new clip.
   Check the others with `node tools/check-arm-page.cjs` and `node tools/check-work-page.cjs`. `src/styles/site.css` turns the moving figures into blueprints on new pages.

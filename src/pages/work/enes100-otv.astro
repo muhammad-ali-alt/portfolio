@@ -16,7 +16,6 @@ const listed = await getProjects(), next = listed[(listed.findIndex((p) => p.id 
 const ogImage = (await getImage({ src: d.cover as ImageMetadata, width: 1200, format: 'png' })).src;
 const close = await photo(d.hotspotsImage, '(max-width: 819px) 100vw, 58vw');
 const shots = await Promise.all(d.gallery.map(async (g) => ({ ...g, img: await photo(g.src, '(max-width: 819px) 80vw, 560px') })));
-const SPEED = [{ name: 'Measured', value: 46.5 }, { name: 'Target', value: 20 }];
 ---
 <Site title={d.title} description={d.summary} image={ogImage} type="article">
   <article>
@@ -25,28 +24,23 @@ const SPEED = [{ name: 'Measured', value: 46.5 }, { name: 'Target', value: 20 }]
     <section class="wrap parts">
       <figure class="spots">
         <img {...close} alt="The real vehicle on a workbench, with its red index in front." loading="lazy" />
-        {d.hotspots.map((h, i) => <button type="button" style={`left:${h.x * 100}%;top:${h.y * 100}%`} aria-label={h.label} aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`spot-${i}`}>{i + 1}</button>)}
+        {d.hotspots.map((h, i) => <button type="button" class:list={{ 'is-on': i === 0 }} style={`left:${h.x * 100}%;top:${h.y * 100}%`} aria-label={h.label} aria-describedby={`spot-${i}`}></button>)}
       </figure>
       <div>
         <h2>What is on it</h2>
-        <ol class="told">{d.hotspots.map((h, i) => <li id={`spot-${i}`} class:list={{ 'is-on': i === 0 }}><b>{h.label}</b><p>{h.body}</p></li>)}</ol>
+        <ul class="told">{d.hotspots.map((h, i) => <li class:list={{ 'is-on': i === 0 }}><b>{h.label}</b><p id={`spot-${i}`}>{h.body}</p></li>)}</ul>
       </div>
     </section>
 
-    <section class="wrap pair">
+    <section class="wrap facts">
       <div>
         <h2>More than twice the target speed</h2>
-        <p>It crossed 6 floor tiles in 4 seconds on video. The motors are rated 140 RPM with no load, and each wheel only needed about 1.96 N·cm.</p>
+        <p>It drove 46.5 cm/s and the target was 20. It crossed 6 floor tiles in 4 seconds on video. The motors are rated 140 RPM with no load, and each wheel only needed about 1.96 N·cm.</p>
       </div>
-      <dl class="use">{SPEED.map((s) => <div><dt>{s.name}</dt><dd style={`--w:${(s.value / SPEED[0].value) * 100}%`}><i></i><b>{s.value}</b></dd></div>)}<p>cm/s</p></dl>
-    </section>
-
-    <section class="wrap pair prints">
       <div>
         <h2>Five prints for one wheel mount</h2>
         <p>Sanding the first print did not fix it, so I changed the design and printed it again. <a href="/notebook/2025-10-15-wheel-mount-five-prints/">Read the note</a></p>
       </div>
-      <ol aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => <li>{n}</li>)}</ol>
     </section>
 
     <section class="wrap pair steer">
@@ -83,41 +77,35 @@ const SPEED = [{ name: 'Measured', value: 46.5 }, { name: 'Target', value: 20 }]
   const near = new IntersectionObserver((list) => list.forEach((e) => { if (e.isIntersecting) { near.unobserve(e.target); loadClip(e.target as HTMLVideoElement); } }), { rootMargin: '400px' });
   document.querySelectorAll('.strip video').forEach((v) => near.observe(v));
 
-  // one line under the photo at a time: point at a number, click it or tab to it
-  const dots = [...document.querySelectorAll<HTMLButtonElement>('.spots button')], told = [...document.querySelectorAll('.told li')];
-  dots.forEach((b, i) => ['pointerenter', 'focus', 'click'].forEach((on) => b.addEventListener(on, () => { dots.forEach((x, k) => x.setAttribute('aria-expanded', String(k === i))); told.forEach((x, k) => x.classList.toggle('is-on', k === i)); })));
+  // a dot on the photo and its line light up together
+  const dots = [...document.querySelectorAll('.spots button')], told = [...document.querySelectorAll('.told li')];
+  [dots, told].forEach((list) => list.forEach((el, i) => ['pointerenter', 'focus', 'click'].forEach((on) => el.addEventListener(on, () => [dots, told].forEach((l) => l.forEach((x, k) => x.classList.toggle('is-on', k === i)))))));
 </script>
 
 <style>
   section { margin-top: var(--s6); }
   .drive { margin-top: 0; }
-  section > p, .pair p { max-width: 56ch; color: var(--ink-2); text-wrap: pretty; }
+  section > p, .pair p, .facts p { max-width: 56ch; color: var(--ink-2); text-wrap: pretty; }
   h2 { max-width: 18ch; }
   figure { margin: 0; }
 
   .parts { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s4) var(--s5); align-items: center; }
   .spots { position: relative; }
   .spots img { display: block; width: 100%; height: auto; border-radius: var(--r); }
-  .spots button { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 3px solid #fff; border-radius: 50%; background: var(--ink); color: #fff; font: 800 var(--t-1)/1 var(--display); cursor: pointer; transition: background-color 0.18s, color 0.18s; }
-  .spots button[aria-expanded='true'] { background: var(--accent); color: var(--on-accent); }
-  .told { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; }
-  .told li { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity 0.2s; }
-  .told .is-on { visibility: visible; opacity: 1; }
-  .told b { font: 800 var(--t-3)/1.05 var(--display); }
-  .told p { margin: 10px 0 0; font-size: var(--t-2); line-height: 1.4; text-wrap: pretty; }
+  .spots button { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; border: 0; background: none; cursor: pointer; } /* bigger than the dot, for fingers */
+  .spots button::before { content: ''; display: block; width: 14px; height: 14px; margin: auto; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--ink); transition: transform 0.18s, background-color 0.18s; }
+  .spots .is-on::before { background: var(--accent); transform: scale(1.5); }
+  .told { list-style: none; margin: var(--s2) 0 0 -14px; padding: 0; }
+  .told li { padding: 8px 14px; border-radius: 10px; transition: background-color 0.18s; }
+  .told .is-on { background: var(--panel); }
+  .told b { font: 800 var(--t-1)/1.2 var(--display); }
+  .told p { margin: 2px 0 0; color: var(--ink-2); font-size: var(--t-0); line-height: 1.4; text-wrap: pretty; }
+
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s5); }
+  .facts h2 { font-size: var(--t-3); } .facts p { margin: var(--s1) 0 0; }
 
   .pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s4) var(--s5); align-items: center; }
   .pair p { margin: var(--s3) 0 0; }
-  .use { margin: 0; display: grid; gap: 10px; }
-  .use div { display: grid; grid-template-columns: 6rem 1fr; align-items: center; gap: var(--s2); }
-  .use dt { font-weight: 600; } .use dd { margin: 0; display: flex; align-items: center; gap: 14px; }
-  .use i { width: calc(var(--w) * 0.74); height: 64px; border-radius: 8px; background: var(--ink); }
-  .use div:first-child i { background: var(--accent); }
-  .use b { font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; }
-  .use p { margin: 0 0 0 calc(6rem + var(--s2)); font-size: var(--t-0); }
-  .prints ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-  .prints li { aspect-ratio: 1; display: grid; place-items: center; border-radius: var(--r); border: 2px solid var(--rule); color: var(--ink-2); font: 800 var(--t-4)/1 var(--display); }
-  .prints li:last-child { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   .steer { align-items: start; }
   .steer :global(.isx-wrap) { margin: 0; } .steer :global(.iso-caption) { display: none; } /* the words beside it already say this */
 
@@ -145,9 +133,8 @@ const SPEED = [{ name: 'Measured', value: 46.5 }, { name: 'Target', value: 20 }]
   .next a:hover b { text-decoration: underline; text-decoration-thickness: 4px; }
 
   @media (max-width: 819px) {
-    .parts, .pair { grid-template-columns: minmax(0, 1fr); }
-    .told { margin-top: var(--s2); } .told p { font-size: var(--t-1); }
-    .use div { grid-template-columns: 1fr; gap: 4px; } .use i { height: 40px; } .use p { margin-left: 0; }
+    .parts, .pair, .facts { grid-template-columns: minmax(0, 1fr); }
+    .told li { padding-block: 5px; font-size: var(--t-0); line-height: 1.4; } .told b { margin-right: 6px; } .told p { display: inline; }
     .strip :is(img, video) { height: 320px; }
   }
 </style>
