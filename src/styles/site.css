@@ -13,7 +13,7 @@
   /* the blueprint and the footer. --draft is the line that draws the arm when the page opens */
   --night: #123f7c; --on-night: #ffffff; --chalk: #cfe2fb; --draft: #1d5c9b;
 
-  --display: 'Big Shoulders Display', 'Arial Narrow', sans-serif; /* one weight, 800 */
+  --display: 'Big Shoulders Display', 'Arial Narrow', sans-serif; /* one weight, 800. Only the big name on the front page is 900 */
   --body: 'Archivo Variable', system-ui, sans-serif;
   /* seven sizes: small, text, lead, h3, h2, h1, name. --t-label is the text size for the title font, which is narrow and reads small */
   --t-0: 0.9375rem; --t-1: 1.0625rem; --t-label: 1.25rem; --t-2: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem);

@@ -1,6 +1,7 @@
 ---
-// The front page: headline, the arm that is also the menu, and the scroll teardown.
+// The front page: his name in big letters behind the arm, the arm that is also the menu, and the scroll teardown.
 // The movement is in src/scripts/arm-stage.ts. Without WebGL the links and a picture still show.
+import '@fontsource/big-shoulders-display/latin-900'; // only his name is this heavy
 import { Image } from 'astro:assets';
 import { getCollection, getEntry } from 'astro:content';
 import { site, home } from '../lib/data';
@@ -10,19 +11,19 @@ const arm = (await getEntry('projects', 'robotic-arm'))!.data;
 // the size of each part comes from its page in the CAD library
 const cad = await getCollection('cad');
 const parts = arm.models.map((m) => ({ ...m, size: cad.find((c) => c.data.model === m.src)?.data.stats?.envelope }));
-// Which parts of the arm open which page. `side` and `lift` place the label beside the arm, `end` is how far out on the part its line stops,
+// Which parts of the arm open which page, the first one is where its line ends. `side` is the side of the arm its label is on, `end` how far out on that part,
 // `shade` the step of the arm color it takes, light at the gripper and dark at the base.
 const links = [
-  { label: 'Work', href: '/work/', parts: ['Gripper Actuator', 'grip', 'Wrist Modul', 'Rotary Yoke Joint'], shade: 1, side: 1, lift: -30, end: 0.5 },
-  { label: 'CAD', href: '/cad/', parts: ['Upper Arm Link', 'Shoulder Drive Unit'], shade: 2, side: 1, lift: 0, end: 0.6 },
-  { label: 'Resume', href: site.resume, parts: ['Lower Arm Link'], shade: 3, side: -1, lift: 0, end: 0 },
-  { label: 'About', href: '/about/', parts: ['Base'], shade: 4, side: 1, lift: 0, end: 0.6 },
+  { label: 'Work', href: '/work/', parts: ['Rotary Yoke Joint', 'Wrist Modul', 'Gripper Actuator', 'grip'], shade: 1, side: -1, end: 0.7 },
+  { label: 'CAD', href: '/cad/', parts: ['Shoulder Drive Unit', 'Upper Arm Link'], shade: 2, side: -1, end: 0.6 },
+  { label: 'Resume', href: site.resume, parts: ['Lower Arm Link'], shade: 3, side: -1, end: 0 },
+  { label: 'About', href: '/about/', parts: ['Base'], shade: 4, side: -1, end: 0.9 },
 ].filter((l) => l.href);
 ---
 <section class="stage" aria-labelledby="name">
-  <div class="st-hero wrap">
+  <div class="st-name"><h1 id="name">{site.name.split(' ').map((w) => <span>{w}</span>)}</h1><i class="st-floor" aria-hidden="true"></i></div>
+  <div class="st-hero">
     <div class="st-copy">
-      <h1 id="name">{site.name.split(' ').map((w) => <span>{w}</span>)}</h1>
       <p class="st-lede">{home.lede}</p>
       <p class="st-seek">{site.cta}</p>
       <p class="st-cta"><a class="btn" href="#contact">Contact me</a></p>
@@ -37,10 +38,10 @@ const links = [
     </div></div>
     <canvas data-src={arm.model} role="img" aria-label="My six axis robotic arm in 3D. Each group of parts opens a page of this site."></canvas>
     <Image class="st-still" src={arm.cover!} alt="" widths={[600, 1000]} sizes="50vw" loading="lazy" />
-    <svg class="st-leads" aria-hidden="true">{links.map(() => <path />)}</svg>
+    <svg class="st-leads" aria-hidden="true">{links.map(() => <path />)}<path class="st-tether" /></svg>
     <nav class="st-menu" aria-label="Main">
       {links.map((l) => (
-        <a class="st-link" href={l.href} data-parts={l.parts.join('|')} data-side={l.side} data-lift={l.lift} data-end={l.end} style={`--c:var(--c${l.shade});--on:var(--on${l.shade})`}>{l.label}</a>
+        <a class="st-link" href={l.href} data-parts={l.parts.join('|')} data-side={l.side} data-end={l.end} style={`--c:var(--c${l.shade});--on:var(--on${l.shade})`}>{l.label}</a>
       ))}
     </nav>
     <p class="st-hint">Drag to turn it</p>
@@ -73,16 +74,34 @@ const links = [
 </script>
 
 <style>
-  .stage { position: relative; --tour: 420vh; --bar: 20px; } /* no top bar here, only its margin */
-  .st-hero { position: absolute; inset: 0 0 auto; height: 100svh; min-height: 600px; z-index: 2; pointer-events: none; display: flex; align-items: center; }
-  .st-copy { width: min(46%, 640px); padding-top: var(--bar); pointer-events: auto; }
-  h1 { width: max-content; margin: 0; font-size: var(--t-name); line-height: 0.86; letter-spacing: -0.005em; text-transform: uppercase; }
-  h1 span { display: block; }
-  .st-lede { margin: var(--s3) 0 0; font-size: var(--t-2); line-height: 1.4; max-width: 30ch; text-wrap: pretty; }
-  .st-seek { margin: var(--s2) 0 0; font-weight: 700; max-width: 34ch; text-wrap: balance; }
-  .st-cta { margin: var(--s4) 0 0; }
+  /* The first name runs across the page and the last name sits under its right end, as wide as the words below it, so every edge lines up.
+     In this font the first name is 4.6 letter heights (em) wide, the last name 1.083, and a capital is 0.813 tall.
+     --rest is what the words and the gaps need, the two names share what is left. */
+  .stage {
+    position: relative; --tour: 420vh; --bar: 20px; /* no top bar here, only its margin */
+    --hero: max(100svh, 600px); --rest: 352px;
+    --n: min((100vw - 2 * var(--gutter)) / 4.6, (var(--hero) - var(--rest)) / 1.626);
+    --m: min(var(--n) * 1.35, (var(--hero) - var(--rest)) / 0.813 - var(--n));
+    --wide: calc(var(--n) * 4.6); --gap: calc(var(--n) * 0.07);
+  }
+  .st-name, .st-hero { position: absolute; inset: 0 0 auto; height: var(--hero); width: var(--wide); margin-inline: auto; pointer-events: none; }
+  .st-name { z-index: 0; } .st-hero { z-index: 2; }
+  h1 { margin: 24px 0 0; font-weight: 900; font-size: var(--n); line-height: 0.813; text-transform: uppercase; text-wrap: nowrap; }
+  h1 span { display: block; position: relative; width: max-content; color: var(--c4); left: -0.031em; top: 0.02em; }
+  h1 span + span { font-size: var(--m); color: #c4510c; left: 0; margin: var(--gap) -0.027em 0 auto; }
+  .st-floor { display: none; }
+  .st-copy { position: absolute; right: 0; top: calc(24px + 0.813 * (var(--n) + var(--m)) + var(--gap) + 28px); width: max(var(--m) * 1.083, 22.5rem); pointer-events: auto; }
+  .st-lede { margin: 0; font-size: 1.25rem; line-height: 1.42; text-wrap: pretty; }
+  .st-seek { margin: 14px 0 0; font-weight: 700; line-height: 1.42; text-wrap: balance; }
+  .st-cta { margin: var(--s2) 0 0; }
+  @media (max-height: 859px) and (min-width: 820px) {
+    .stage { --rest: 272px; }
+    .st-lede { font-size: 1rem; }
+    .st-copy { width: max(var(--m) * 1.083, 21.5rem); display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; } .st-lede { grid-column: 1 / -1; } .st-seek, .st-cta { margin: 0; } .st-seek { font-size: 0.9375rem; }
+  }
 
-  .st-layer { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: clip; z-index: 1; --menu: 0; background: var(--paper); }
+  .stage { background: var(--paper); }
+  .st-layer { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: clip; z-index: 1; --menu: 0; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; display: block; }
   .st-tour { height: var(--tour); margin-top: calc(-1 * (100lvh - 100svh)); }
   .st-still { display: none; }
@@ -91,6 +110,8 @@ const links = [
   .st-leads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: var(--menu); }
   .st-leads path { fill: none; stroke: var(--ink); stroke-width: 1.25; transition: opacity 0.2s; }
   .st-leads path:global(.is-off) { opacity: 0.15; }
+  /* the center line that joins the parts while the gripper is apart, dashed like on a drawing */
+  .st-leads .st-tether { stroke: var(--c2); stroke-width: 1.75; stroke-dasharray: 16 5 3 5; transition: none; }
   .st-link {
     position: absolute; left: 0; top: 0; opacity: var(--menu); visibility: hidden;
     display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 12px;
@@ -101,7 +122,7 @@ const links = [
   .st-link:global(.is-on) { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--c); }
   .st-link:global(.is-off) { background: color-mix(in oklab, var(--paper), var(--ink) 9%); color: var(--ink-2); }
 
-  .st-hint { position: absolute; right: var(--gutter); bottom: 28px; margin: 0; color: var(--ink-2); font-size: var(--t-0); opacity: var(--menu); pointer-events: none; }
+  .st-hint { position: absolute; left: 50%; bottom: 8px; translate: -50%; margin: 0; color: var(--ink-2); font-size: var(--t-0); opacity: var(--menu); pointer-events: none; }
 
   /* The blueprint. Two sheets slide over each other, so uncovering it only moves layers and never repaints them. */
   .st-wipe { position: absolute; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none; will-change: transform; }
@@ -147,13 +168,15 @@ const links = [
   .st-leave { position: fixed; inset: 0; z-index: 40; background: var(--paper); opacity: var(--leave, 0); pointer-events: none; }
 
   @media (max-width: 819px), (orientation: portrait) {
-    .stage { --tour: 340vh; }
-    .st-hero { align-items: flex-start; }
-    .st-copy { width: auto; padding-top: calc(var(--bar) + 12px); }
-    h1 { font-size: clamp(2.6rem, 15vw, 8rem); }
-    .st-lede { font-size: var(--t-1); margin-top: var(--s2); max-width: 34ch; }
-    .st-seek { margin-top: 10px; }
-    .st-cta { margin-top: var(--s2); }
+    /* the first name runs across, the arm stands beside the last one, and the words sit at the bottom of the same screen */
+    .stage { --tour: 340vh; --hero: max(100svh, 640px); --n: calc((100vw - 2 * var(--gutter)) / 4.6); --m: calc(var(--hero) * 0.17); }
+    h1 { margin-top: 20px; --gap: 12px; }
+    h1 span + span { margin-left: 0; }
+    .st-floor { display: block; position: absolute; left: -50vw; right: -50vw; top: var(--floor, 60%); height: 200px; background: linear-gradient(color-mix(in oklab, var(--paper), var(--c4) 13%), var(--paper)); }
+    .st-copy { top: auto; bottom: 16px; width: 100%; }
+    .st-lede { font-size: 1rem; line-height: 1.38; max-width: 42ch; }
+    .st-seek { margin-top: 8px; font-size: 1rem; line-height: 1.35; max-width: 34ch; }
+    .st-cta { margin-top: 12px; }
     .st-link { padding: 0 14px; font-size: var(--t-1); }
     .st-tag { text-align: left; font-size: 0.8125rem; line-height: 1.25; }
     .st-tag i { width: 40px; height: 1px; left: auto; right: calc(100% + 8px); top: 50%; bottom: auto; }
@@ -164,9 +187,13 @@ const links = [
 
   /* no WebGL: the page still works with a picture and plain links */
   .stage:global(.is-still) canvas, .stage:global(.is-still) .st-leads, .stage:global(.is-still) .st-wipe, .stage:global(.is-still) .st-tour { display: none; }
-  .stage:global(.is-still) .st-still { display: block; position: absolute; right: 6%; bottom: 8%; width: 40%; height: 74%; object-fit: contain; }
-  .stage:global(.is-still) .st-menu { position: absolute; right: var(--gutter); bottom: 24px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .stage:global(.is-still) .st-still { display: block; position: absolute; left: 34%; bottom: 6%; width: 32%; height: 66%; object-fit: contain; }
+  .stage:global(.is-still) .st-menu { position: absolute; left: max(var(--gutter), (100vw - var(--wide)) / 2); bottom: 24px; display: grid; justify-items: start; gap: 8px; }
   .stage:global(.is-still) .st-link { position: static; opacity: 1; visibility: visible; }
+  @media (max-width: 819px), (orientation: portrait) { /* above the words, which take the bottom 232px */
+    .stage:global(.is-still) .st-still { left: 40%; width: 56%; bottom: 232px; height: calc(var(--hero) * 0.42); }
+    .stage:global(.is-still) .st-menu { bottom: 240px; }
+  }
   /* a phone held sideways only has room for the parts, the title and the credit */
   @media (max-height: 520px) and (orientation: landscape) { .st-tags, .st-scale, .st-title div:is(:nth-child(2), :nth-child(3)) { display: none; } }
   /* a short phone has room for two lines per part */

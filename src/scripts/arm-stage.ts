@@ -1,6 +1,7 @@
 // The front page scene. One live 3D arm does everything:
 //   1. opens as a CAD line drawing, then fills in with color
 //   2. reaches for the pointer, inside the joint limits measured from the CAD
+//      and when the pointer is too far away, the gripper comes apart along its center line and the jaws fly out to it
 //   3. is the menu: each group of parts is a link
 //   4. comes apart, turns into a drawing and goes back together as you scroll
 // The markup (links, part names) lives in ArmStage.astro and every color in site.css. This file only moves things.
@@ -8,7 +9,7 @@ import * as T from 'three';
 import { loadArm, hinges, links, chain, posed as place, ORDER, Spring, clamp, mix, ease, out, window4, type Part as Base } from './arm-model';
 
 interface Group { link: HTMLAnchorElement; anchor: T.Vector3; line: SVGPathElement; x: number; y: number; end: { x: number; y: number } }
-interface Part extends Base { group: number; slot: T.Vector3; tag: number }
+interface Part extends Base { group: number; slot: T.Vector3; tag: number; go?: [number, number] }
 
 const FOV = 22;
 const TAN = Math.tan((FOV * Math.PI) / 360);
@@ -28,13 +29,15 @@ const MOODS = {
   miss: { gap: 0.03, far: 0.23, haste: 1.6 },
 };
 const LEAD = 0.1; // seconds
+/** How far each part of the gripper goes: apart by itself (in gaps between two parts), and out to a far pointer (of the whole way). */
+const APART: Record<string, [number, number]> = { 'Wrist Modul': [0.55, 0.1], 'Gripper Actuator': [1.25, 0.4], grip: [1.95, 1] };
 const SHUT = -0.64; // the jaws rest half open, this closes them until the teeth meet
 
 export async function startStage(root: HTMLElement) {
   const canvas = root.querySelector('canvas')!;
   const layer = root.querySelector<HTMLElement>('.st-layer')!;
   const hero = root.querySelector<HTMLElement>('.st-hero')!;
-  const copy = root.querySelector<HTMLElement>('.st-copy')!;
+  const copy = root.querySelector<HTMLElement>('.st-copy')!, [firstName, lastName] = root.querySelectorAll<HTMLElement>('h1 span');
   const tour = root.querySelector<HTMLElement>('.st-tour')!;
   const cap = root.querySelector<HTMLElement>('.st-cap')!, scale = root.querySelector<HTMLElement>('.st-scale')!, corner = root.querySelector<HTMLElement>('.st-corner')!;
   const wipes = [...root.querySelectorAll<HTMLElement>('.st-wipe')], edge = root.querySelector<HTMLElement>('.st-edge')!, axisLine = root.querySelector<HTMLElement>('.st-axis')!;
@@ -52,7 +55,7 @@ export async function startStage(root: HTMLElement) {
 
   const parts: Part[] = loaded.map((p) => {
     const name = ORDER[p.order];
-    return { ...p, group: groupOf(name), slot: new T.Vector3(), tag: tags.findIndex((t) => t.dataset.part === name) };
+    return { ...p, group: groupOf(name), slot: new T.Vector3(), tag: tags.findIndex((t) => t.dataset.part === name), go: APART[name] };
   });
 
   // soft contact shadow, so the arm stands on the page instead of floating
@@ -64,6 +67,19 @@ export async function startStage(root: HTMLElement) {
   const shadow = new T.Mesh(new T.PlaneGeometry(0.2, 0.2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(pad), transparent: true, depthWrite: false, toneMapped: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = -0.001; shadow.renderOrder = -1;
   scene.add(shadow);
+
+  // and a soft one behind it, on the page and over his name, from a lamp up and to the left of the viewer
+  const lamp = new T.DirectionalLight(0xffffff, 0), wall = new T.Mesh(new T.PlaneGeometry(0.86, 0.86), new T.ShadowMaterial({ color: 0x180a02, transparent: true, depthWrite: false, toneMapped: false }));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.VSMShadowMap; renderer.shadowMap.autoUpdate = false;
+  lamp.castShadow = wall.receiveShadow = true; wall.renderOrder = -2;
+  lamp.shadow.mapSize.set(512, 512); lamp.shadow.radius = 7; lamp.shadow.blurSamples = 12;
+  Object.assign(lamp.shadow.camera, { left: -0.45, right: 0.45, top: 0.45, bottom: -0.45, near: 0.1, far: 2 });
+  wall.material.onBeforeCompile = (s) => { // it fades toward the floor, where the contact shadow takes over, and toward the edge of what the lamp covers
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vAt;\nvoid main() {\nvAt = vec3(position.xy, (modelMatrix * vec4(position, 1.0)).y);');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vAt;\nvoid main() {').replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= smoothstep(0.0, 0.12, vAt.z) * smoothstep(0.42, 0.32, max(abs(vAt.x), abs(vAt.y)));\n#include <tonemapping_fragment>');
+  };
+  assembly.traverse((o) => { if ((o as T.Mesh).isMesh && ((o as T.Mesh).material as T.MeshStandardMaterial).isMeshStandardMaterial) o.castShadow = true; });
+  scene.add(wall, lamp, lamp.target);
 
   // ── joints ────────────────────────────────────────────────
   // Every vector and matrix here is reused: a frame leaves no garbage, so the browser never pauses to clean up.
@@ -110,6 +126,14 @@ export async function startStage(root: HTMLElement) {
     }
   }
 
+  // ── the gripper comes apart ───────────────────────────────
+  const mid = (name: string) => parts.find((p) => p.name.startsWith(name))!.center;
+  const GAP = mid('Gripper Actuator').distanceTo(mid('Wrist Modul')), OUT = Math.sign(a.copy(TIP).sub(mid('Wrist Modul')).dot(hinges.at(-1)!.axis));
+  const ajar = new Spring(0, 9), tether = new Spring(0, 15); // slid apart a little, and thrown at a far pointer
+  let thrown = false;
+  const along = new T.Vector3(), flung = new T.Vector3(), tip = new T.Vector3(); // its center line, the way to the pointer, and where the jaws are on the arm
+  const string = root.querySelector<SVGPathElement>('.st-tether')!;
+
   // ── layout: measured again whenever the window changes ─────
   let stale = true, sharp = 1; // drops in steps on a slow machine: a softer picture beats a choppy one
   let W = 1, H = 1, tall = false, heroH = 1, travel = 1, top = 0;
@@ -151,28 +175,27 @@ export async function startStage(root: HTMLElement) {
     heroH = hero.clientHeight; top = root.offsetTop; travel = Math.max(1, tour.offsetHeight - H);
     cam.aspect = W / H;
 
-    // hero: the arm takes the space the text leaves
-    const text = copy.getBoundingClientRect(), box = root.getBoundingClientRect(), textEnd = Math.max(...[...copy.querySelectorAll('h1, .st-lede')].map((e) => e.getBoundingClientRect().right));
-    const area = tall
-      ? { x: 0, y: text.bottom - box.top, w: W, h: heroH - (text.bottom - box.top) }
-      : { x: textEnd - box.left, y: 20, w: W - (textEnd - box.left), h: heroH - 20 };
-    const need = Math.max((height * 1.12) / (area.h * (tall ? 0.94 : 0.9)), 0.25 / (area.w * (tall ? 0.6 : 0.64)));
+    // hero: the arm stands in the middle, in front of the first name. On a phone it stands on the words, right of the last name and the labels.
+    const words = copy.getBoundingClientRect(), box = root.getBoundingClientRect(), first = firstName.getBoundingClientRect(), last = lastName.getBoundingClientRect();
+    const roomTop = tall ? first.bottom - box.top + 6 : heroH * 0.04, roomEnd = tall ? words.top - box.top - 12 : heroH;
+    const need = Math.max((height * 1.12) / ((roomEnd - roomTop) * (tall ? 1.04 : 0.86)), 0.25 / (W * (tall ? 0.84 : 0.356)));
     heroView.dist = (need * H) / (2 * TAN);
-    heroView.x = area.x + area.w * (tall ? 0.47 : 0.45) - W / 2;
-    heroView.y = area.y + area.h / 2 - H / 2;
+    heroView.x = tall ? Math.min(W * 0.16, W / 2 - 0.112 / need) : 0; // all of it stays on the screen
+    heroView.y = (tall ? roomEnd - 0.178 / need : (roomTop + roomEnd) / 2) - H / 2; // its base reaches 0.178 m under its middle
 
     // the labels stay put while the arm moves, so they are easy to hit. Only their lines follow the parts.
     const front = axes(AZ.hero, POL.hero), pose = { ...angle };
     for (const id in angle) angle[id] = 0;
     chain(angle, now);
     shoot(front.dir, MID, heroView.dist, heroView.x, heroView.y);
-    for (const g of groups) {
-      const s = anchor(g, front.right), side = Number(g.link.dataset.side), cx = W / 2 + heroView.x;
-      const far = tall ? W * 0.32 : area.w * 0.36, edge = tall ? 14 : 40, wide = g.link.offsetWidth;
-      g.x = side > 0 ? Math.min(cx + far, W - edge - wide) : Math.max(cx - far, (tall ? edge : area.x + 14) + wide); // never on top of the words
-      g.y = s.y + Number(g.link.dataset.lift) * (tall ? 0.6 : 1);
-      g.link.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) translate(${side < 0 ? '-100%' : '0'}, -50%)`;
-    }
+    // one column under the start of his name, evenly spaced from the top of the last name to the end of the words
+    const colTop = (tall ? last.bottom + 16 : last.top) - box.top + 22, colEnd = (tall ? words.top - 14 : words.bottom) - box.top - 22;
+    groups.forEach((g, i) => {
+      g.x = first.left - box.left + firstName.offsetHeight * 0.038 + g.link.offsetWidth;
+      g.y = mix(colTop, colEnd, i / (groups.length - 1));
+      g.link.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) translate(-100%, -50%)`;
+    });
+    root.style.setProperty('--floor', `${toScreen(v.set(0, 0, 0)).y.toFixed(0)}px`);
     Object.assign(angle, pose);
 
     // apart: parts line up base to gripper, across on a desktop, upward on a phone
@@ -285,22 +308,32 @@ export async function startStage(root: HTMLElement) {
   const speed = () => Math.hypot(eye[0].v, eye[1].v, eye[2].v); // of the pointer, in meters a second
   let chase = false; // the pointer is on the run: stay on it with snapping jaws, wind up for a bite once it slows down
   const become = (m: typeof mood) => { mood = m; since = 0; };
+  /** Would a lunge get to the pointer? If not, it throws its jaws. */
+  function reachable() {
+    const away = goal.copy(aim).sub(SHOULDER).length();
+    goal.multiplyScalar(clamp(away, 0.08, MOODS.strike.far) / Math.max(away, 1e-4)).add(SHOULDER);
+    goal.y = Math.max(0.07, goal.y);
+    reach(goal, aim, true);
+    chain(want, trial);
+    return goal.copy(TIP).applyMatrix4(trial[hinges.length]).distanceTo(aim) < 0.03;
+  }
   /** Moves the hunt along. `free` is false while a visitor points at a part, drags, or scrolls. */
   function hunt(dt: number, free: boolean) {
     since += dt;
     if (mood === 'roll') { if (chase || since > 1.15) { turns = Math.round(angle.roll / 360); become(chase ? 'lurk' : 'chew'); } return; } // it stops on a whole turn, so the gripper never jumps
     if (!free) { if (mood !== 'lurk') become('lurk'); since = Math.min(since, 0.4); return; }
-    const missBy = goal.copy(TIP).applyMatrix4(now[hinges.length]).distanceTo(spotted);
+    const missBy = goal.copy(tip).addScaledVector(flung, tether.x).distanceTo(spotted);
     if (mood === 'lurk') {
       if (chase) since = Math.min(since, 0.4); // let the pointer settle first
       if (touch && tries > 0) prey = false; // a tap feeds it once
       // it only attacks what it faces
-      else if (tries < 2 && !chase && Math.abs(swing.base.x - want.base) < 10 && since > 0.7) become('coil');
+      else if (tries < 2 && !chase && Math.abs(swing.base.x - want.base) < 10 && since > 0.7) { thrown = !reachable(); become('coil'); }
     } else if (mood === 'coil' && chase) become('lurk');
     else if (mood === 'coil' && since > 0.34) {
-      tries++; bitten.x = ((mouse.x + 1) / 2) * W; bitten.y = ((1 - mouse.y) / 2) * H;
+      tries += thrown ? 2 : 1; // it throws its jaws once, then waits for the pointer to move
+      bitten.x = ((mouse.x + 1) / 2) * W; bitten.y = ((1 - mouse.y) / 2) * H;
       become('strike');
-    } else if (mood === 'strike' && (missBy < 0.012 || since > 0.3)) become(missBy < 0.035 ? 'roll' : 'miss');
+    } else if (mood === 'strike' && (missBy < 0.012 || since > (thrown ? 0.7 : 0.3))) become(missBy < 0.035 ? 'roll' : 'miss');
     else if (mood === 'chew' && (chase || since > 0.9)) become('lurk');
     else if (mood === 'miss' && (chase || since > 0.6)) become('lurk');
   }
@@ -309,7 +342,7 @@ export async function startStage(root: HTMLElement) {
     if (mood === 'lurk' && chase) return 0.25 + 0.5 * Math.sin(clock * 16);
     if (mood === 'lurk') return prey && tries < 2 ? 0.1 + 0.6 * ease(clamp(since / 1.2)) : 0.12 * (1 + Math.sin(clock * 1.3));
     if (mood === 'coil') return 1;
-    if (mood === 'strike') return since > 0.13 ? SHUT : 1;
+    if (mood === 'strike') return since > (thrown ? 0.2 : 0.13) ? SHUT : 1;
     if (mood === 'chew') return mix(SHUT, 0.15, Math.abs(Math.sin(since * 10)) * clamp(since * 3));
     if (mood === 'miss') return since % 0.3 < 0.13 ? 0.6 : SHUT;
     return SHUT;
@@ -362,10 +395,11 @@ export async function startStage(root: HTMLElement) {
     haste += (m.haste - haste) * (1 - Math.exp(-dt * 30));
     aim.set(eye[0].to(spotted.x, dt, sharpEyed), eye[1].to(spotted.y, dt, sharpEyed), eye[2].to(spotted.z, dt, sharpEyed));
     if (mood !== 'strike') aim.add(v.set(eye[0].v, eye[1].v, eye[2].v).multiplyScalar(LEAD)); // look a little ahead of a moving pointer, or the arm always trails it
-    if (stay && !held) Object.assign(want, angle);
-    held = stay;
+    const shows = focus >= 0 && lit === focus; // pointing at a label: it backs off to its resting pose and shows that part
+    if (stay && !shows && !held) Object.assign(want, angle);
+    held = stay && !shows;
     const home = 360 * Math.round(swing.base.x / 360); // the nearest way back
-    if (!prey) { for (const id in want) want[id] = 0; want.base = home; }
+    if (!prey || shows) { for (const id in want) want[id] = 0; want.base = home; }
     else if (!stay && !drag) {
       // the jaws travel on the line from the shoulder to the pointer
       const away = goal.copy(aim).sub(SHOULDER).length(), tug = mood === 'roll' ? 0.012 * (1 - Math.cos(since * 14)) : 0;
@@ -382,6 +416,13 @@ export async function startStage(root: HTMLElement) {
     chain(angle, now);
     const gripTo = lit >= 0 && lit === JAWS ? 0.75 : alive * gape();
     grip = claw.to(gripTo, dt, mood === 'lurk' && !chase ? 0.6 : 3.2);
+    // the gripper slides apart when you point at its label, comes loose before a throw, and flies to a pointer the arm cannot reach
+    const loose = mood === 'coil' && thrown;
+    ajar.to(calm ? 0 : lit === JAWS && shows && leaving < 0 ? 1 : alive * (loose ? 0.4 : 0), dt, loose ? 2 : 1);
+    tether.to(thrown && (mood === 'strike' || mood === 'roll') ? alive : 0, dt, mood === 'strike' ? 1.5 : 0.62);
+    along.copy(hinges.at(-1)!.axis).multiplyScalar(OUT).transformDirection(now[hinges.length]);
+    tip.copy(TIP).applyMatrix4(now[hinges.length]);
+    flung.copy(aim).sub(tip);
 
     // camera
     const start = out(clamp(intro / 0.8));
@@ -415,6 +456,7 @@ export async function startStage(root: HTMLElement) {
 
     parts.forEach((q) => {
       const m = posed(q, q.node.matrix);
+      if (q.go) m.premultiply(M.makeTranslation(c.copy(along).multiplyScalar(q.go[0] * GAP * ajar.x).addScaledVector(flung, q.go[1] * tether.x)));
       const e = ease(clamp(open * 1.5 - (7 - q.order) * 0.07)); // the gripper lets go first, the base last
       if (e > 0) {
         c.copy(q.center).applyMatrix4(m); b.copy(c).lerp(q.slot, e);
@@ -433,6 +475,14 @@ export async function startStage(root: HTMLElement) {
     assembly.updateMatrixWorld(true);
     (shadow.material as T.MeshBasicMaterial).opacity = clamp((intro - 0.5) * 2) * (1 - clamp(open * 5));
     shadow.visible = open < 0.2;
+    const dark = 0.42 * clamp((intro - 0.5) * 2) * (1 - clamp(h * 2.5));
+    if ((wall.visible = lamp.visible = dark > 0)) {
+      const { up } = axes(az, pol);
+      wall.material.opacity = dark;
+      wall.position.copy(MID).addScaledVector(dir, -0.14); wall.quaternion.copy(cam.quaternion);
+      lamp.target.position.copy(MID); lamp.position.copy(MID).addScaledVector(dir, 0.9).addScaledVector(right, -0.12).addScaledVector(up, 0.1);
+      renderer.shadowMap.needsUpdate = true;
+    }
 
     // menu labels
     const menu = (1 - clamp(h * 3)) * clamp((intro - 0.82) / 0.18) * (1 - leave);
@@ -446,10 +496,18 @@ export async function startStage(root: HTMLElement) {
       grp.link.classList.toggle('is-off', lit >= 0 && lit !== i);
       grp.line.classList.toggle('is-off', lit >= 0 && lit !== i);
     });
+    // the center line, from the wrist out through the jaws
+    const gone2 = Math.max(ajar.x * 1.95 * GAP, tether.x * flung.length());
+    if (gone2 > 0.006) {
+      const from = toScreen(a.copy(mid('Wrist Modul')).applyMatrix4(now[hinges.length])), fx = from.x, fy = from.y;
+      const to = toScreen(a.copy(tip).addScaledVector(along, 1.95 * GAP * ajar.x + 0.03).addScaledVector(flung, tether.x));
+      string.setAttribute('d', `M${fx.toFixed(1)} ${fy.toFixed(1)}L${to.x.toFixed(1)} ${to.y.toFixed(1)}`);
+    }
+    string.style.opacity = String(clamp((gone2 - 0.006) / 0.02));
     if (leaving >= 0) root.style.setProperty('--leave', String(clamp((leave - 0.45) / 0.55)));
 
     renderer.render(scene, cam);
-    dirty = intro < 1 || leaving >= 0 || (alive > 0 && !document.hidden) || Math.abs(page - y) > 0.3 || spin.busy || claw.busy
+    dirty = intro < 1 || leaving >= 0 || (alive > 0 && !document.hidden) || Math.abs(page - y) > 0.3 || spin.busy || claw.busy || ajar.busy || tether.busy
       || Object.values(swing).some((g) => g.busy) || parts.some((q) => q.gray.value > 0.004 && q.gray.value < 0.996);
   }
 
