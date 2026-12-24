@@ -7,6 +7,10 @@ brief:
   how: "I turned the existing CAD into a solid wall version and a rings and struts version in the same envelope, printed a PLA prototype, then drew a taller cage as Rev C."
   results: "The lightweight version uses 55% less material (38.5 vs 85.0 cm³). Rev C uses 61.4 cm³. Weights and drop tests come next."
   tested: false
+numbers:
+  - { value: "55%", label: "less material, light version" }
+  - { value: "3", label: "versions" }
+  - { value: "4", label: "eggs held" }
 date: 2026-10-24
 status: In progress
 context: Terps Rockets

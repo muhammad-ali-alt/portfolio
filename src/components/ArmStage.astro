@@ -1,0 +1,136 @@
+---
+// The front page: headline, the arm that is also the menu, and the scroll teardown.
+// The movement is in src/scripts/arm-stage.ts. Without WebGL the links and a picture still show.
+import { Image } from 'astro:assets';
+import { getEntry } from 'astro:content';
+import { site, home } from '../lib/data';
+import { mdInline } from '../lib/markdown';
+
+const arm = (await getEntry('projects', 'robotic-arm'))!.data;
+// Which parts of the arm open which page. `side` and `lift` place the label beside the arm, `end` is how far out on the part its line stops.
+const links = [
+  { label: 'Work', href: '/work/', parts: ['Gripper Actuator', 'grip', 'Wrist Modul', 'Rotary Yoke Joint'], color: '#ff5a1f', on: '#10131c', side: 1, lift: -30, end: 0.5 },
+  { label: 'CAD', href: '/cad/', parts: ['Upper Arm Link', 'Shoulder Drive Unit'], color: '#1f4bff', on: '#ffffff', side: 1, lift: 0, end: 0.6 },
+  { label: 'Resume', href: site.resume, parts: ['Lower Arm Link'], color: '#ffc21a', on: '#10131c', side: -1, lift: 0, end: 0 },
+  { label: 'About', href: '/about/', parts: ['Base'], color: '#3b4256', on: '#ffffff', side: 1, lift: 0, end: 0.6 },
+].filter((l) => l.href);
+---
+<section class="stage" aria-labelledby="name">
+  <div class="st-hero wrap">
+    <div class="st-copy">
+      <h1 id="name">{site.name.split(' ').map((w) => <span>{w}</span>)}</h1>
+      <p class="st-lede">{home.lede}</p>
+      <p class="st-seek">{site.cta}</p>
+      <p class="st-cta"><a class="btn" href="#work">See my work</a><a class="btn btn-line" href="#contact">Contact me</a></p>
+    </div>
+  </div>
+
+  <div class="st-layer">
+    <canvas data-src={arm.model} role="img" aria-label="My six axis robotic arm in 3D. Each group of parts opens a page of this site."></canvas>
+    <Image class="st-still" src={arm.cover!} alt="" widths={[600, 1000]} sizes="50vw" loading="lazy" />
+    <svg class="st-leads" aria-hidden="true">{links.map(() => <path />)}</svg>
+    <nav class="st-menu" aria-label="Parts of the arm">
+      {links.map((l) => (
+        <a class="st-link" href={l.href} data-parts={l.parts.join('|')} data-color={l.color} data-side={l.side} data-lift={l.lift} data-end={l.end} style={`--c:${l.color};--on:${l.on}`}>{l.label}</a>
+      ))}
+    </nav>
+    <p class="st-hint">Drag to turn it</p>
+    <!-- everything the scan line uncovers -->
+    <div class="st-plan">
+      <ul class="st-tags" aria-label="Parts of the arm and how much material each one uses">
+        {arm.models.map((m) => <li class="st-tag" data-part={m.node}><i aria-hidden="true"></i><b>{m.label}</b><span>{m.volume}</span></li>)}
+      </ul>
+      <div class="st-cap">
+        <h2>Eight parts, modeled one at a time.</h2>
+        <p>I made this arm in SolidWorks. It is fully modeled and not built yet. <span set:html={mdInline(arm.credit!)} /> <a href="/work/robotic-arm/">Open the arm project</a></p>
+      </div>
+    </div>
+    <div class="st-scan" aria-hidden="true"></div>
+  </div>
+  <div class="st-tour" aria-hidden="true"></div>
+  <div class="st-leave" aria-hidden="true"></div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.stage');
+  // the 3D code loads after the page is readable, so the headline never waits for it
+  if (root) import('../scripts/arm-stage').then((m) => m.startStage(root)).catch((e) => { console.warn('3D scene unavailable', e); root.classList.add('is-still'); });
+</script>
+
+<style>
+  .stage { position: relative; --tour: 420vh; }
+  .st-hero { position: absolute; inset: 0 0 auto; height: 100svh; min-height: 600px; z-index: 2; pointer-events: none; display: flex; align-items: center; }
+  .st-copy { width: min(46%, 640px); padding-top: var(--bar); pointer-events: auto; }
+  h1 { width: max-content; margin: 0; font-size: var(--t-name); line-height: 0.92; letter-spacing: -0.03em; font-stretch: 125%; font-weight: 850; }
+  h1 span { display: block; }
+  .st-lede { margin: var(--s3) 0 0; font-size: var(--t-2); line-height: 1.4; max-width: 30ch; text-wrap: pretty; }
+  .st-seek { margin: var(--s2) 0 0; font-weight: 700; max-width: 34ch; text-wrap: balance; }
+  .st-cta { display: flex; flex-wrap: wrap; gap: 12px; margin: var(--s4) 0 0; }
+
+  .st-layer { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: clip; z-index: 1; --menu: 0;
+    background: linear-gradient(90deg, var(--paper) var(--from, 0px), var(--night) var(--from, 0px), var(--night) var(--to, 0px), var(--paper) var(--to, 0px)); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; display: block; }
+  .st-tour { height: var(--tour); margin-top: calc(-1 * (100lvh - 100svh)); }
+  .st-still { display: none; }
+
+  /* menu labels, joined to their part by a line */
+  .st-leads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: var(--menu); }
+  .st-leads path { fill: none; stroke: var(--ink); stroke-width: 1.25; transition: opacity 0.2s; }
+  .st-leads path:global(.is-off) { opacity: 0.15; }
+  .st-link {
+    position: absolute; left: 0; top: 0; opacity: var(--menu); visibility: hidden;
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 12px;
+    background: var(--c); color: var(--on); font: 750 var(--t-1)/1 var(--display); font-stretch: 112%; text-decoration: none;
+    transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+  }
+  .has-menu .st-link { visibility: visible; }
+  .st-link:global(.is-on) { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--c); }
+  .st-link:global(.is-off) { background: #e6e8ec; color: #5b616e; }
+
+  .st-hint { position: absolute; right: var(--gutter); bottom: 28px; margin: 0; color: var(--ink-2); font-size: var(--t-0); opacity: var(--menu); pointer-events: none; }
+
+  /* the drawing: navy, part names and caption, uncovered by the scan line */
+  .st-plan { position: absolute; inset: 0; visibility: hidden; pointer-events: none; clip-path: inset(0 calc(100% - var(--to, 0px)) 0 var(--from, 0px)); }
+  .st-plan a, .st-plan :global(a) { pointer-events: auto; }
+  .st-scan { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
+  :global(.is-scan) .st-scan { visibility: visible; }
+  .st-scan::before, .st-scan::after { content: ''; position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -3px; background: var(--orange); }
+  .st-scan::before { left: var(--from, 0px); } .st-scan::after { left: var(--to, 0px); }
+  .st-tags { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; color: #fff; }
+  .st-tag { position: absolute; left: 0; top: 0; display: grid; gap: 2px; text-align: center; white-space: nowrap; font-size: var(--t-0); }
+  .st-tag b { font-weight: 650; }
+  .st-tag span { color: #b9c8ee; font-variant-numeric: tabular-nums; }
+  .st-tag i { position: absolute; background: #6f86c9; width: 1px; height: 44px; left: 50%; bottom: calc(100% + 8px); }
+  .st-tag:global(.is-above) i { bottom: auto; top: calc(100% + 8px); }
+
+  .st-cap { position: absolute; inset: auto 0 0; padding: 0 var(--gutter) clamp(24px, 5vh, 56px); max-width: var(--max); margin-inline: auto; color: #fff; display: flex; justify-content: space-between; align-items: end; gap: var(--s4); }
+  .st-cap h2 { margin: 0; font-size: var(--t-3); max-width: 14ch; line-height: 1; }
+  .st-cap p { margin: 0; max-width: 44ch; color: #cbd6f2; font-size: var(--t-0); }
+  .st-cap a, .st-cap :global(a) { color: #fff; }
+
+  /* the camera moves in on the part you picked, then the page goes white */
+  .st-leave { position: fixed; inset: 0; z-index: 40; background: var(--paper); opacity: var(--leave, 0); pointer-events: none; }
+
+  @media (max-width: 819px) {
+    .stage { --tour: 340vh; }
+    .st-hero { align-items: flex-start; }
+    .st-copy { width: auto; padding-top: calc(var(--bar) + 12px); }
+    h1 { font-size: clamp(2.1rem, 11.3vw, 5.2rem); }
+    .st-lede { font-size: var(--t-1); margin-top: var(--s2); max-width: 34ch; }
+    .st-seek { margin-top: 10px; }
+    .st-cta { margin-top: var(--s2); }
+    .st-link { padding: 0 14px; font-size: var(--t-0); }
+    .st-tag { text-align: left; font-size: 0.8125rem; line-height: 1.25; }
+    .st-tag i { width: 40px; height: 1px; left: auto; right: calc(100% + 8px); top: 50%; bottom: auto; }
+    .st-hint { display: none; }
+    .st-cap { display: block; top: calc(var(--bar) + 4px); bottom: auto; padding-bottom: 0; }
+    .st-cap h2 { font-size: var(--t-2); max-width: none; }
+    .st-cap p { font-size: 0.8125rem; margin-top: 6px; }
+  }
+
+  /* no WebGL: the page still works with a picture and plain links */
+  .stage:global(.is-still) canvas, .stage:global(.is-still) .st-leads, .stage:global(.is-still) .st-tags, .stage:global(.is-still) .st-tour { display: none; }
+  .stage:global(.is-still) .st-still { display: block; position: absolute; right: 6%; bottom: 8%; width: 40%; height: 74%; object-fit: contain; }
+  .stage:global(.is-still) .st-menu { position: absolute; right: var(--gutter); bottom: 24px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .stage:global(.is-still) .st-link { position: static; opacity: 1; visibility: visible; }
+</style>

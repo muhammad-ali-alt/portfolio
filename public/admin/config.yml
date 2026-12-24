@@ -86,6 +86,17 @@ collections:
       - { label: Materials, name: materials, widget: list, required: false }
       - { label: Skills demonstrated, name: skills, widget: list, required: false }
       - { label: Collaborators, name: collaborators, widget: list, required: false }
+      - label: Big numbers
+        name: numbers
+        widget: list
+        max: 3
+        default: []
+        required: false
+        summary: '{{fields.value}} {{fields.label}}'
+        hint: 'Up to three real numbers, shown large on the home page. Only numbers you measured or can prove.'
+        fields:
+          - { label: Number, name: value, widget: string, hint: 'e.g. 46.5 cm/s' }
+          - { label: What it means, name: label, widget: string, hint: 'e.g. measured speed' }
       - label: Specifications
         name: specs
         widget: list

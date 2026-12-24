@@ -97,6 +97,14 @@ both egg holders). Always paint from these, never from `public/models/`.
 
 ## Open threads (carry into new sessions)
 
+- Redesign status (Dec 24 2026): the new front page is built on the local `redesign` branch and waits for his approval. Never push it
+  before he says yes. Design system: `src/styles/site.css` (Anybody titles, Archivo text, white page, orange, blue and yellow only on
+  things you can click or parts that matter). Page frame: `src/layouts/Site.astro`. 3D scene: `src/components/ArmStage.astro` and
+  `src/scripts/arm-stage.ts` (the arm draws itself, is the menu, comes apart on scroll). No ring or circle around the arm, he hates it.
+  His references: animejs.com engine, rikoutaku.work, Badge Factory (project pages: parts assemble step by step), ishirgupta.com
+  (more pictures, fewer words), daoho.dev (calm first screen), jatin4224.info (clear tabs, © footer), teki.gg (leads the design).
+  Next: work index, project pages, About, then move every page off `Base.astro` and delete it with the old home parts
+  (AsciiPond, ProfileCard, the hero fields in `home.json`) and settle what the Studio does.
 - Portfolio PDF for applications (first used for Figure AI): `public/files/muhammad-ali-portfolio.pdf`, unlinked on the site.
   Rebuild: `python3 tools/portfolio-pdf/prep.py`, then `node tools/portfolio-pdf/build.cjs` (warns if a page overflows).
   He still has to confirm: contact email ali.mcrofton@gmail.com, "four years as an assistant mechanic, about 20 vehicles a week",

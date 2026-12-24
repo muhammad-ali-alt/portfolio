@@ -1,483 +1,210 @@
 ---
-import Base from '../layouts/Base.astro';
-import Plate from '../components/Plate.astro';
-import Brief from '../components/Brief.astro';
-import ProfileCard from '../components/ProfileCard.astro';
-import AsciiPond from '../components/AsciiPond.astro';
+import { Image } from 'astro:assets';
+import Site from '../layouts/Site.astro';
+import ArmStage from '../components/ArmStage.astro';
 import { site, about, home, homeSection, education, experience, skills } from '../lib/data';
 import { mdInline } from '../lib/markdown';
-import { getProjects, getFeatured, getToolUsage, getCad, getNotebook, fmtMonth } from '../lib/content';
+import { getProjects, getFeatured, type Project } from '../lib/content';
+import { photo } from '../lib/responsive';
 
-const projects = await getProjects();
-const featured = (await getFeatured()).slice(0, 4);
-const current = projects.find((p) => p.data.status === 'In progress' && !p.data.sample);
-const cad = await getCad();
-const notes = await getNotebook();
-const tools = [...(await getToolUsage()).entries()].sort((a, b) => b[1].length - a[1].length);
+const featured = await getFeatured();
+const bench = (await getProjects()).filter((p) => p.data.status === 'In progress' && !p.data.featured && !p.data.sample);
 
-// Table of contents with live counts
-const contents = [
-  { n: '01', title: 'Work', href: '/work/', desc: 'Projects, from idea to finished part', count: projects.length },
-  { n: '02', title: 'CAD', href: '/cad/', desc: 'Parts, assemblies and mechanisms in 3D', count: cad.length },
-  { n: '03', title: 'Notebook', href: '/notebook/', desc: 'Experiments, failures and things learned', count: notes.length },
-  { n: '04', title: 'Toolbox', href: '/toolbox/', desc: 'Software and methods, backed by projects', count: tools.length },
-  { n: '05', title: 'About', href: '/about/', desc: 'Who is behind the work', count: null },
-];
-const [lead, ...rest] = featured;
+// Pictures and clips first, words second: everything a project can show, in one strip
+type Shot = { video?: string; poster?: string; photo?: Awaited<ReturnType<typeof photo>>; image?: ImageMetadata; caption: string; alt: string };
+async function shots({ data: p }: Project): Promise<Shot[]> {
+  const real: Shot[] = [];
+  for (const c of p.clips) real.push({ video: c.src, poster: c.poster, caption: c.caption ?? '', alt: '' });
+  for (const g of p.gallery) real.push(g.kind === 'Video' ? { video: g.src, caption: g.caption, alt: '' } : { photo: await photo(g.src, '(max-width: 819px) 80vw, 560px'), caption: g.caption, alt: g.caption });
+  if (real.length) return real;
+  return [
+    ...(p.cover ? [{ image: p.cover, caption: '', alt: p.coverAlt ?? p.title }] : []),
+    ...p.models.filter((m) => m.image).map((m) => ({ image: m.image!, caption: [m.label, m.volume ?? m.note].filter(Boolean).join(', '), alt: m.label })),
+  ];
+}
+const work = await Promise.all(featured.map(async (p) => ({ p, shots: await shots(p), chart: p.data.charts?.find((c) => c.kind === 'bar') })));
 
-// "At a glance": everything a recruiter needs in one screen, all from the site's own data
 const school = education[0];
 const teams = experience.filter((e) => e.type === 'Team');
-const toolGroups = skills.filter((g) => ['Design', 'Making', 'Programming and data'].includes(g.group));
-const contact = [
-  { label: 'Email', href: `mailto:${site.email}`, primary: true },
-  ...site.links.filter((l) => l.href).map((l) => ({ label: l.label, href: l.href, primary: false })),
-  ...(site.resume ? [{ label: site.resumeData ? 'Mechanical resume (PDF)' : 'Resume (PDF)', href: site.resume, primary: false }] : []),
-  ...(site.resumeData ? [{ label: 'Data resume (PDF)', href: site.resumeData, primary: false }] : []),
-];
+const shop = experience.find((e) => /mechanic/i.test(e.role));
+const tools = skills.filter((g) => ['Design', 'Making', 'Programming and data'].includes(g.group)).flatMap((g) => g.items.map((i) => i.name));
+const face = await photo(about.portrait, '(max-width: 819px) 100vw, 36vw');
+const shown = (id: 'glance' | 'featured' | 'about') => homeSection(id).visible;
 ---
-<Base sheet="00 · Cover" hero={home.heroArt && !!home.heroImage}>
-  <!-- COVER ─────────────────────────────────────────── -->
-  <section class:list={['cover', { 'cover-bleed': home.heroArt && home.heroImage }]} aria-labelledby="name">
-    {home.heroArt && home.heroImage && (
-      <>
-        <AsciiPond src={home.heroImage} srcMobile={home.heroImageMobile} alt={home.heroImageAlt} fill notes={[
-          { u: 0.738, v: 0.137, dx: -60, dy: -46, label: 'Gripper jaw', sub: 'serrated teeth dig in so the grip holds' },
-          { u: 0.818, v: 0.406, dx: -150, dy: 86, label: 'Lower arm link', sub: 'the biggest part, 198.6 cm³' },
-          { u: 0.738, v: 0.622, dx: -70, dy: 30, label: 'Base', sub: 'four feet spread the load so the arm does not tip' },
-        ]} />
-        {home.heroVideoMobile && (
-          <video class="cover-video" data-src={home.heroVideoMobile} poster={home.heroVideoMobile.replace(/\.mp4$/, '.jpg')} muted loop playsinline preload="none" aria-hidden="true"></video>
-        )}
-        <div class="cover-shade" aria-hidden="true"></div>
-        {home.heroCredit && <p class:list={['cover-credit mono', { 'is-desktop': (home.heroVideoMobile || home.heroImageMobile) && home.heroVideoCredit }]}>{home.heroCredit}</p>}
-        {(home.heroVideoMobile || home.heroImageMobile) && home.heroVideoCredit && <p class="cover-credit cover-credit-phone mono">{home.heroVideoCredit}</p>}
-      </>
-    )}
-    <div class="wrap cover-inner">
-    <div class="frame">
-      <p class="cover-meta label">{site.school}</p>
+<Site>
+  <ArmStage />
 
-      <h1 id="name" class="name display">
-        <span>Muhammad</span>
-        <span>Ali<span class="accent">.</span></span>
-      </h1>
-
-      <div class="cover-foot">
-        <div class="lede-wrap">
-          <p class="lede" data-edit="/admin/#/collections/pages/entries/home" data-edit-label="Edit introduction">{home.lede}</p>
-          <div class="cover-cta">
-            <a class="cta cta-primary" href="/work/">See the work →</a>
-            <a class="cta" href={`mailto:${site.email}`}>Email me</a>
-            {site.resume && <a class="cta" href={site.resume}>Resume (PDF)</a>}
-          </div>
-        </div>
-        {current && (
-          <a class="now" href={`/work/${current.id}/`}>
-            <span class="label">On the bench now</span>
-            <span class="now-title">
-              <span class="mono">{current.data.number}</span> {current.data.title}
-            </span>
-            <span class="status mono" data-status={current.data.status}>{current.data.status}</span>
-          </a>
-        )}
-      </div>
-    </div>
-    </div>
-  </section>
-
-  <!-- Home sections: order, titles and visibility come from src/data/home.json (CMS: Site and About, Home page) -->
-  {home.sections.filter((sec) => sec.visible).map(({ id }) => (
-    <Fragment>
-      {id === 'glance' && (
-  <section class="wrap glance" aria-labelledby="glance-h">
-    <div class="section-head">
-      <h2 id="glance-h">{homeSection('glance').title}</h2>
-      <span class="label">{projects.length} projects · {cad.length} CAD models</span>
-    </div>
-    <dl class="glance-grid">
-      <div class="g-cell g-seek">
-        <dt class="label">Looking for</dt>
-        <dd>{site.cta.replace(/^I am looking for an? /i, '').replace(/\.$/, '').replace(/^./, (c) => c.toUpperCase())}</dd>
-      </div>
-      {school && (
-        <div class="g-cell">
-          <dt class="label">Education</dt>
-          <dd><strong>{school.institution}</strong><span>{school.program}{school.field && ` · ${school.field}`}</span><span class="mono">{school.dates}{school.gpa && ` · GPA ${school.gpa}`}</span></dd>
-        </div>
-      )}
-      {teams.length > 0 && (
-        <div class="g-cell">
-          <dt class="label">Teams</dt>
-          <dd>{teams.map((t) => <span><strong>{t.org.split(',')[0]}</strong>, {t.role.toLowerCase()}</span>)}</dd>
-        </div>
-      )}
-      <div class="g-cell g-tools">
-        <dt class="label">Tools I use</dt>
-        <dd>{toolGroups.map((g) => <span class="g-row"><span class="mono g-k">{g.group}</span><span>{g.items.map((i) => i.name).join(' · ')}</span></span>)}</dd>
-      </div>
-      <div class="g-cell g-contact">
-        <dt class="label">Contact</dt>
-        <dd>{contact.map((c) => <a class:list={['cta', { 'cta-primary': c.primary }]} href={c.href} rel={c.primary ? undefined : 'me'}>{c.label}</a>)}<span class="mono g-mail">{site.email}</span></dd>
-      </div>
-      <div class="g-cell g-work">
-        <dt class="label">Built and documented</dt>
-        <dd>
-          {projects.slice().sort((a, b) => a.data.number.localeCompare(b.data.number)).map((p) => (
-            <a href={`/work/${p.id}/`}><span class="mono">{p.data.number}</span> {p.data.title}<span class="mono g-st" data-status={p.data.status}>{p.data.status}</span></a>
-          ))}
-        </dd>
-      </div>
-    </dl>
-  </section>
-      )}
-      {id === 'contents' && (
-  <section class="wrap toc" aria-labelledby="toc-h">
-    <div class="section-head">
-      <h2 id="toc-h">{homeSection('contents').title}</h2>
-      <span class="label">{projects.length + cad.length + notes.length} entries</span>
-    </div>
-    <ol class="toc-list">
-      {contents.map((c) => (
-        <li>
-          <a href={c.href}>
-            <span class="mono toc-n">{c.n}</span>
-            <span class="toc-title">{c.title}</span>
-            <span class="toc-desc">{c.desc}</span>
-            <span class="mono toc-count">{c.count !== null ? String(c.count).padStart(2, '0') : '→'}</span>
-          </a>
-        </li>
-      ))}
-    </ol>
-  </section>
-      )}
-      {id === 'featured' && (
-  <section class="wrap featured" aria-labelledby="feat-h">
-    <div class="section-head">
-      <h2 id="feat-h">{homeSection('featured').title}</h2>
-      <a class="label" href="/work/">Full index →</a>
-    </div>
-
-    <div class="feat-grid" data-edit="/admin/#/collections/projects" data-edit-label="Manage projects">
-      {lead && (
-        <a class="lead card" href={`/work/${lead.id}/`} style="--i: 0">
-          <Plate src={lead.data.cover} alt={lead.data.coverAlt} number={lead.data.number} ratio="3 / 2" sizes="(max-width: 900px) 100vw, 60vw" />
-          <div class="card-meta">
-            <span class="mono">{lead.data.number}</span>
-            <span class="mono ctx">{lead.data.context}</span>
-            <span class="status mono" data-status={lead.data.status}>{lead.data.status}</span>
-          </div>
-          <h3>{lead.data.title}</h3>
-          {lead.data.brief ? <Brief brief={lead.data.brief} compact /> : <p>{lead.data.summary}</p>}
-        </a>
-      )}
-      <div class="rest">
-        {rest.map((p, i) => (
-          <a class="card small" href={`/work/${p.id}/`} style={`--i: ${i + 1}`}>
-            <Plate src={p.data.cover} alt={p.data.coverAlt} number={p.data.number} ratio="16 / 10" sizes="(max-width: 900px) 100vw, 35vw" />
+  {shown('featured') && (
+    <section id="work" class="work" aria-labelledby="work-h">
+      <div class="wrap work-top"><h2 id="work-h">{homeSection('featured').title}</h2><a class="btn btn-line" href="/work/">All projects</a></div>
+      {work.map(({ p, shots, chart }) => (
+        <article class="job">
+          <div class="wrap job-top">
             <div>
-              <div class="card-meta">
-                <span class="mono">{p.data.number}</span>
-                <span class="mono ctx">{p.data.context}</span>
-                <span class="status mono" data-status={p.data.status}>{p.data.status}</span>
-              </div>
-              <h3>{p.data.title}</h3>
-              {p.data.brief ? <Brief brief={p.data.brief} compact /> : <p class="sum">{p.data.summary}</p>}
+              <h3><a href={`/work/${p.id}/`}>{p.data.title}</a></h3>
+              <p>{p.data.brief?.what ?? p.data.summary}</p>
             </div>
-          </a>
-        ))}
+            <dl class="nums">{p.data.numbers.map((n) => <div><dt>{n.label}</dt><dd>{n.value}</dd></div>)}</dl>
+          </div>
+          <div class="strip-box">
+            <div class="strip" tabindex="0" role="region" aria-label={`Pictures of the ${p.data.title}`}>
+              {shots.map((s) => (
+                <figure class:list={{ cut: !!s.image }}>
+                  {s.video ? (
+                    <button type="button" class="clip" aria-label={`Play or pause: ${s.caption}`}><video src={s.video} poster={s.poster} muted loop playsinline preload="metadata"></video></button>
+                  ) : s.image ? (
+                    <Image src={s.image} alt={s.alt} widths={[500, 900]} sizes="(max-width: 819px) 80vw, 520px" loading="lazy" />
+                  ) : (
+                    <img {...s.photo} alt={s.alt} loading="lazy" decoding="async" />
+                  )}
+                  {s.caption && <figcaption>{s.caption}</figcaption>}
+                </figure>
+              ))}
+              {chart && (
+                <figure class="chart">
+                  <div class="bars" role="img" aria-label={`${chart.y}: ${chart.series[0].points.map((q) => `${q.x} ${q.y}`).join(', ')}`}>
+                    {chart.series[0].points.map((q) => {
+                      const max = Math.max(...chart.series[0].points.map((r) => Number(r.y)));
+                      return <div><b>{Number(q.y).toFixed(1)}</b><i style={`height:${(Number(q.y) / max) * 72}%`}></i><span>{String(q.x)}</span></div>;
+                    })}
+                  </div>
+                  <figcaption>{chart.y}</figcaption>
+                </figure>
+              )}
+            </div>
+            <div class="wrap strip-nav"><button class="btn btn-line" type="button" data-go="-1" aria-label="Earlier pictures">←</button><button class="btn btn-line" type="button" data-go="1" aria-label="More pictures">→</button></div>
+          </div>
+        </article>
+      ))}
+      {bench.length > 0 && (
+        <div class="wrap bench">
+          <h3>On the bench now</h3>
+          {bench.map((p) => <p><a href={`/work/${p.id}/`}>{p.data.title}</a>, {p.data.context}. {p.data.brief?.how ?? p.data.summary}</p>)}
+        </div>
+      )}
+    </section>
+  )}
+
+  {shown('about') && (
+    <section class="wrap me" aria-labelledby="me-h">
+      {about.portrait && <img class="me-pic" {...face} alt={`Portrait of ${site.name}`} loading="lazy" decoding="async" />}
+      <div>
+        <h2 id="me-h">{homeSection('about').title}</h2>
+        <p class="me-say" set:html={mdInline(home.statement)} />
+        {shown('glance') && (
+          <dl class="facts">
+            {school && <div><dt>School</dt><dd>{school.institution}<span>{school.program} track, {school.field}</span><span>{school.dates}{school.gpa && `, GPA ${school.gpa}`}</span></dd></div>}
+            {teams.length > 0 && <div><dt>Teams</dt><dd>{teams.map((t) => <span>{t.org.split(',')[0]}, {t.role.toLowerCase()}</span>)}</dd></div>}
+            {shop && <div><dt>Shop time</dt><dd>{shop.dates}<span>{shop.summary}</span></dd></div>}
+            <div><dt>Tools</dt><dd>{tools.join(', ')}</dd></div>
+          </dl>
+        )}
+        <p class="me-go"><a class="btn" href="/about/">More about me</a></p>
       </div>
-    </div>
-  </section>
-      )}
-      {id === 'fields' && (
-  <section class="wrap fields" aria-labelledby="fields-h">
-    <div class="section-head">
-      <h2 id="fields-h">{homeSection('fields').title}</h2>
-      <a class="label" href="/toolbox/">Toolbox →</a>
-    </div>
-    <div class="fields-grid">
-      <p class="big-statement" set:html={mdInline(home.statement)} />
-      <ul class="tool-list">
-        {tools.map(([name, ps]) => (
-          <li>
-            <span class="tool-name">{ps[0].data.tools.find((t) => t.toLowerCase() === name)}</span>
-            <span class="mono">{ps.map((p) => p.data.number).join(' ')}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  </section>
-      )}
-      {id === 'about' && (
-  <section class="wrap about-t" aria-labelledby="about-h">
-    <div class="section-head">
-      <h2 id="about-h">{homeSection('about').title}</h2>
-      <a class="label" href="/about/">Read more →</a>
-    </div>
-    <div class="about-grid" data-edit="/admin/#/collections/pages/entries/about" data-edit-label="Edit about">
-      <div class="about-left">
-        <p class="about-intro">{about.intro}</p>
-        <dl class="specs">
-        {about.callouts.map((c) => (
-          <div><dt class="label">{c.label}</dt><dd>{c.value}</dd></div>
-        ))}
-      </dl>
-      </div>
-      <ProfileCard />
-    </div>
-  </section>
-      )}
-    </Fragment>
-  ))}
-</Base>
+    </section>
+  )}
+</Site>
 
 <script>
-  // Phone cover video: only phones download it; it holds still with reduced motion.
-  const video = document.querySelector<HTMLVideoElement>('.cover-video');
-  if (video && matchMedia('(max-width: 760px)').matches) {
-    video.src = video.dataset.src!;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
-    if (calm) video.addEventListener('loadeddata', () => { video.pause(); video.currentTime = 1.6; }, { once: true });
-    else video.play().catch(() => {});
-  }
+  // strip arrows
+  document.querySelectorAll<HTMLElement>('.strip-box').forEach((box) => {
+    const strip = box.querySelector<HTMLElement>('.strip')!, nav = box.querySelector<HTMLElement>('.strip-nav')!;
+    const [prev, next] = nav.querySelectorAll<HTMLButtonElement>('button');
+    const sync = () => {
+      const room = strip.scrollWidth - strip.clientWidth;
+      nav.hidden = room < 8; prev.disabled = strip.scrollLeft < 8; next.disabled = strip.scrollLeft > room - 8;
+      box.classList.toggle('at-end', strip.scrollLeft > room - 8);
+    };
+    nav.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (b) strip.scrollBy({ left: Number(b.dataset.go) * strip.clientWidth * 0.7, behavior: 'smooth' });
+    });
+    strip.addEventListener('scroll', sync, { passive: true });
+    new ResizeObserver(sync).observe(strip);
+    sync();
+  });
+  // clips play while you can see them, a click pauses. They stay still if the visitor asked for less motion.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const watch = new IntersectionObserver((all) => all.forEach((e) => {
+    const v = e.target as HTMLVideoElement;
+    if (e.isIntersecting && !calm && !v.dataset.held) v.play().catch(() => {}); else v.pause();
+  }), { threshold: 0.4 });
+  document.querySelectorAll<HTMLButtonElement>('.clip').forEach((b) => {
+    const v = b.querySelector('video')!;
+    watch.observe(v);
+    b.addEventListener('click', () => { if (v.paused) { delete v.dataset.held; v.play(); } else { v.dataset.held = '1'; v.pause(); } });
+    v.addEventListener('play', () => b.classList.remove('is-held'));
+    v.addEventListener('pause', () => b.classList.add('is-held'));
+  });
 </script>
 
 <style>
-  /* cover */
-  .cover { padding-top: clamp(8px, 2vw, 24px); }
-  .cover:not(.cover-bleed) { max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter); }
-  .cover:not(.cover-bleed) .cover-inner { padding: 0; max-width: none; }
+  .work { padding-top: var(--s6); }
+  .work-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--s3); }
+  .job { margin-top: var(--s5); }
+  .job + .job { margin-top: var(--s6); }
+  .job-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--s3) var(--s5); }
+  .job-top > div { flex: 1 1 420px; max-width: 620px; }
+  .job h3 a { text-decoration: none; }
+  .job h3 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+  .job-top p { margin: 12px 0 0; color: var(--ink-2); max-width: 56ch; text-wrap: pretty; }
+  .nums { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin: 0; }
+  .nums div { display: flex; flex-direction: column-reverse; }
+  .nums dd { margin: 0; font: 800 var(--t-3)/1 var(--display); font-stretch: 105%; letter-spacing: -0.02em; white-space: nowrap; }
+  .nums dt { margin-top: 6px; color: var(--ink-2); font-size: var(--t-0); }
 
-  /* Full bleed cover: an image fills the screen, the header and frame sit on top in light colors */
-  .cover-bleed {
-    position: relative; isolation: isolate;
-    min-height: max(100svh, 640px);
-    padding-top: clamp(92px, 11vw, 120px); padding-bottom: clamp(48px, 8vh, 96px);
-    background: #141615;
-    --ink: #f4efe7; --paper: #141615; --paper-2: rgb(16 18 18 / 0.82);
-    --graphite: rgb(244 239 231 / 0.74); --rule: rgb(244 239 231 / 0.26);
-    --emph: var(--accent); --accent-ink: var(--accent); --secondary: #f4efe7;
-    color: var(--ink);
+  .strip {
+    --edge: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter)));
+    display: flex; gap: var(--s2); margin-top: var(--s3); padding: 4px var(--edge); scroll-padding-inline: var(--edge);
+    overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
   }
-  .cover-bleed .cover-inner { position: relative; z-index: 2; }
-  .cover-bleed .frame { min-height: calc(max(100svh, 640px) - clamp(150px, 19vw, 220px)); border-color: rgb(244 239 231 / 0.35); }
-  .cover-bleed .name { text-shadow: 0 2px 30px rgb(0 0 0 / 0.45); }
-  .cover-bleed .lede { text-shadow: 0 1px 12px rgb(0 0 0 / 0.6); }
-  .cover-bleed .now { border: var(--bw) solid var(--rule); border-left: 3px solid var(--accent); }
-  /* darken the left side, where the text sits, so it always reads */
-  .cover-shade {
-    position: absolute; inset: 0; z-index: 1; pointer-events: none;
-    background:
-      linear-gradient(90deg, rgb(12 13 13 / 0.86) 0%, rgb(12 13 13 / 0.62) 34%, rgb(12 13 13 / 0.12) 62%, transparent 80%),
-      linear-gradient(180deg, rgb(12 13 13 / 0.55) 0%, transparent 18%);
-  }
-  /* Phones with a cover video: the video replaces the mosaic */
-  .cover-video { display: none; }
-  .cover-credit-phone { display: none; }
-  @media (max-width: 760px) {
-    .cover-credit-phone { display: block; }
-    .cover-credit.is-desktop { display: none; }
-    /* the video is already dark: lighter shade so the car still shows */
-    .cover-bleed:has(.cover-video) .cover-shade { background: linear-gradient(180deg, rgb(12 13 13 / 0.3), rgb(12 13 13 / 0.45) 35%, rgb(12 13 13 / 0.66) 70%, rgb(12 13 13 / 0.5)); }
-  }
-  @media (max-width: 760px) {
-    .cover-video { display: block; position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
-    .cover-bleed:has(.cover-video) :global(.pond) { display: none; }
-  }
-  .cover-credit {
-    position: absolute; right: var(--gutter); bottom: 14px; z-index: 2; margin: 0;
-    font-size: 0.75rem; color: rgb(244 239 231 / 0.7);
-  }
-  /* the header wraps onto two lines between phone and desktop widths, so the cover starts lower */
-  @media (max-width: 900px) { .cover-bleed { padding-top: 144px; } }
-  @media (max-width: 760px) { .cover-bleed { padding-top: 92px; } }
-  @media (max-width: 760px) {
-    .cover-shade { background: linear-gradient(180deg, rgb(12 13 13 / 0.3), rgb(12 13 13 / 0.45) 35%, rgb(12 13 13 / 0.6) 70%, rgb(12 13 13 / 0.45)); }
-  }
-  .frame {
-    position: relative;
-    border: var(--bw) solid var(--ink);
-    padding: clamp(20px, 4vw, 56px) clamp(20px, 4vw, 56px) clamp(24px, 4vw, 48px);
-    min-height: min(82vh, 860px);
-    background-image: var(--g-hero);
-    display: grid;
-    grid-template-rows: auto 1fr auto auto;
-    grid-template-columns: minmax(0, 1fr);
-    gap: clamp(16px, 3vw, 32px);
-  }
-  /* cover content sits above the animated mosaic */
-  .frame > :not(.pond) { position: relative; z-index: 1; }
-  .cover-meta { margin: 0; }
+  .strip::-webkit-scrollbar { display: none; }
+  figure { margin: 0; flex: none; scroll-snap-align: start; --h: clamp(230px, 31vw, 430px); width: min-content; }
+  figure > img, .clip { display: block; height: var(--h); width: auto; max-width: none; border-radius: var(--r); overflow: hidden; }
+  .clip { padding: 0; border: 0; background: var(--panel); cursor: pointer; position: relative; }
+  .clip video { display: block; height: 100%; width: auto; max-width: none; }
+  .clip::after { content: ''; position: absolute; left: 14px; bottom: 14px; width: 44px; height: 44px; border-radius: 12px; background: var(--ink) center / 18px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='%23fff'%3E%3Cpath d='M4 2h4v14H4zM11 2h4v14h-4z'/%3E%3C/svg%3E"); opacity: 0; transition: opacity 0.2s; }
+  .clip:hover::after, .clip:focus-visible::after { opacity: 1; }
+  .clip.is-held::after { opacity: 1; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='%23fff'%3E%3Cpath d='M4 2l12 7-12 7z'/%3E%3C/svg%3E"); }
+  .cut > img { background: var(--panel); width: calc(var(--h) * 1.05); object-fit: contain; padding: 28px; }
+  .cut:first-child > img { width: calc(var(--h) * 1.5); }
+  figcaption { margin-top: 10px; color: var(--ink-2); font-size: var(--t-0); line-height: 1.4; }
+  .strip-nav { display: flex; gap: 8px; margin-top: var(--s2); }
+  .strip-nav[hidden] { display: none; }
+  .strip-nav .btn { width: 52px; padding: 0; }
+  .strip-nav .btn:disabled { opacity: 0.35; cursor: default; border-color: var(--rule); }
 
-  .name {
-    align-self: end;
-    font-size: min(calc(clamp(2.4rem, 12.6vw, 13rem) * var(--h-scale)), 13.5vw);
-    line-height: 0.86;
-    display: grid;
-  }
-  .name > span { width: fit-content; }
-  .name > span:nth-child(2) { padding-left: 0.5em; }
+  .bars { height: var(--h); width: calc(var(--h) * 1.2); background: var(--panel); border-radius: var(--r); padding: 28px 28px 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; text-align: center; font-size: var(--t-0); line-height: 1.25; }
+  .bars > div { display: flex; flex-direction: column; justify-content: end; min-height: 0; }
+  .bars b { font: 800 var(--t-2)/1.2 var(--display); }
+  .bars i { background: var(--ink); border-radius: 6px 6px 0 0; margin-top: 6px; }
+  .bars > div:first-child i { background: var(--orange); }
+  .bars span { margin-top: 8px; min-height: 2.5em; }
 
+  .bench { margin-top: var(--s6); }
+  .bench p { margin: 12px 0 0; max-width: 62ch; color: var(--ink-2); }
+  .bench a { color: var(--ink); font-weight: 650; }
 
-  .cover-foot {
-    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    gap: clamp(20px, 4vw, 64px); align-items: end;
-    padding-top: clamp(12px, 2vw, 24px); border-top: var(--bw) solid var(--rule);
-  }
-  .lede { font-size: clamp(1.1rem, 0.95rem + 0.6vw, 1.45rem); line-height: 1.4; max-width: 40ch; margin: 0; }
-  .now {
-    display: grid; gap: 6px; text-decoration: none; padding: 14px 16px;
-    border-left: 3px solid var(--accent); background-color: var(--paper-2); background-image: var(--g-accent);
-    border-radius: 0 var(--radius) var(--radius) 0; box-shadow: var(--shadow);
-    transition: transform calc(0.3s * var(--speed)) var(--ease);
-  }
-  .now:hover { color: inherit; transform: translateX(calc(4px * var(--hover-k))); }
-  .now-title { font-family: var(--f-heading); font-weight: 600; font-size: 1.1rem; }
-  @media (max-width: 760px) { .cover-foot { grid-template-columns: 1fr; } }
-
-  /* sections */
-  section + section { margin-top: var(--section-gap); }
-  .cover + section { margin-top: calc(var(--section-gap) * 0.8); }
-
-  /* contents */
-  .toc-list { list-style: none; margin: 0; padding: 0; }
-  .toc-list a {
-    display: grid; grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 1.2fr) 3rem;
-    align-items: baseline; gap: 1rem; padding: 18px 0; border-bottom: var(--bw) solid var(--rule);
-    text-decoration: none; position: relative;
-  }
-  .toc-list a::after {
-    content: ''; position: absolute; left: 0; bottom: -1px; height: 1px; width: 0;
-    background: var(--accent); transition: width calc(0.5s * var(--speed)) var(--ease);
-  }
-  .toc-list a:hover::after { width: 100%; }
-  .toc-list a:hover { color: inherit; }
-  .toc-title { font-family: var(--f-display); font-size: calc(clamp(1.6rem, 1rem + 2.2vw, 2.8rem) * var(--h-scale)); font-weight: var(--w-heading); font-stretch: calc(var(--stretch) - 8%); letter-spacing: calc(var(--track) - 0.01em); transition: transform calc(0.4s * var(--speed)) var(--ease); }
-  .toc-list a:hover .toc-title { transform: translateX(calc(10px * var(--hover-k))); }
-  .toc-n, .toc-count { color: var(--graphite); }
-  .toc-count { text-align: right; }
-  .toc-desc { color: var(--graphite); font-size: 1rem; }
-  @media (max-width: 640px) {
-    .toc-list a { grid-template-columns: 2rem 1fr 2rem; }
-    .toc-desc { grid-column: 2; grid-row: 2; font-size: 0.9rem; }
-  }
-
-  /* featured */
-  .feat-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); margin-top: 20px; }
-  .card { text-decoration: none; display: grid; gap: 12px; align-content: start; }
-  .card:hover { color: inherit; }
-  .card:hover :global(.plate img) { transform: scale(calc(1 + 0.03 * var(--hover-k))); }
-  .card:hover h3 { color: var(--accent-ink); }
-  .card-meta { display: flex; gap: 1rem; align-items: center; color: var(--graphite); font-size: 0.75rem; flex-wrap: wrap; }
-  .card-meta .status { margin-left: auto; color: var(--ink); }
-  .lead h3 { font-size: var(--t-h2); font-stretch: calc(var(--stretch) - 10%); }
-  .lead p { color: var(--graphite); max-width: 52ch; margin: 0; }
-  .rest { display: grid; gap: var(--gap); align-content: start; }
-  .small { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .small .card-meta { margin-bottom: 8px; }
-  .sum { color: var(--graphite); margin: 10px 0 0; max-width: 52ch; font-size: 0.98rem; line-height: 1.5; }
-
-  /* Stacked cards (Studio: Layout → Stack the featured projects) */
-  :global(html[data-stack='on']) .feat-grid { grid-template-columns: 1fr; gap: 0; }
-  :global(html[data-stack='on']) .rest { display: contents; }
-  :global(html[data-stack='on']) .card {
-    /* 36px steps leave a visible strip of every card behind, so none gets fully covered */
-    position: sticky; top: calc(84px + var(--i) * 36px);
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; column-gap: var(--gap);
-    padding: clamp(14px, 2vw, 28px); margin-bottom: 16vh;
-    background-color: var(--paper); border: var(--bw) solid var(--rule); border-radius: calc(var(--radius) * 1.2);
-    box-shadow: var(--shadow), 0 -12px 40px rgb(0 0 0 / 0.07);
-    /* scrolling shrinks earlier cards behind later ones (scripts/motion.ts sets --stack-scale) */
-    transform-origin: top center;
-    scale: var(--stack-scale, 1);
-  }
-  :global(html[data-stack='on']) .card:last-child { margin-bottom: 0; }
-  /* Room after the last card so it can rise to its spot and the stack holds before scrolling
-     away. Must be a real element: sticky items ignore their container's padding. */
-  :global(html[data-stack='on']) .feat-grid::after { content: ''; display: block; height: 65vh; }
-  :global(html[data-stack='on']) .card > :global(.plate) { grid-row: span 4; }
-  :global(html[data-stack='on']) .small h3 { font-size: var(--t-h2); }
-  :global(html[data-stack='on']) .small .ctx { display: inline; }
-  :global(html[data-stack='on']) .sum { display: block; }
-  @media (max-width: 760px) {
-    :global(html[data-stack='on']) .card { position: static; grid-template-columns: 1fr; scale: 1; margin-bottom: var(--gap); }
-    :global(html[data-stack='on']) .feat-grid::after { display: none; }
-    :global(html[data-stack='on']) .card > :global(.plate) { grid-row: auto; }
-  }
-  /* Without the stack: the two smaller cards share the lead card's height, pictures filling it */
-  @media (min-width: 901px) {
-    :global(html:not([data-stack='on'])) .rest { grid-template-rows: repeat(2, minmax(0, 1fr)); align-content: stretch; }
-    :global(html:not([data-stack='on'])) .small { position: relative; min-height: 180px; }
-    :global(html:not([data-stack='on'])) .small > :global(.plate) { position: absolute; inset: 0 calc(50% + 6px) 0 0; aspect-ratio: auto !important; }
-    :global(html:not([data-stack='on'])) .small > div { grid-column: 2; }
-  }
-  @media (max-width: 900px) { .feat-grid { grid-template-columns: 1fr; } }
-  @media (max-width: 480px) { .small { grid-template-columns: 1fr; } }
-
-  /* fields */
-  .fields-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: calc(var(--gap) * 1.6); margin-top: 24px; }
-  .big-statement { font-family: var(--f-display); font-size: calc(clamp(1.5rem, 1rem + 2vw, 2.6rem) * var(--h-scale)); font-weight: calc(var(--w-heading) - 100); line-height: 1.15; letter-spacing: var(--track); margin: 0; }
-  .big-statement em { font-family: var(--f-text); font-style: italic; font-weight: 400; color: var(--emph); }
-  .tool-list { list-style: none; margin: 0; padding: 0; align-self: end; }
-  .tool-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 10px 0; border-bottom: var(--bw) solid var(--rule); }
-  .tool-list li:first-child { border-top: var(--bw) solid var(--rule); }
-  .tool-name { font-family: var(--f-heading); font-weight: 550; }
-  .tool-list .mono { color: var(--graphite); }
-  @media (max-width: 760px) { .fields-grid { grid-template-columns: 1fr; } }
-
-  /* about teaser */
-  .about-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: calc(var(--gap) * 1.6); margin-top: 24px; align-items: start; }
-  .about-left { display: grid; gap: 28px; align-content: start; }
-  .about-intro { font-size: clamp(1.2rem, 1rem + 0.8vw, 1.6rem); line-height: 1.4; margin: 0; }
-  .specs { margin: 0; display: grid; gap: 0; }
-  .specs div { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; padding: 10px 0; border-bottom: var(--bw) solid var(--rule); }
-  .specs dd { margin: 0; font-family: var(--f-heading); font-size: 0.98rem; }
-  @media (max-width: 760px) { .about-grid { grid-template-columns: 1fr; } }
-
-  /* cover call to action */
-  .lede-wrap { display: grid; gap: 18px; }
-  .cover-cta { display: flex; flex-wrap: wrap; gap: 10px; }
-  .cta {
-    display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: var(--radius-btn, 999px);
-    font: 600 0.9rem/1 var(--f-heading); text-decoration: none; border: var(--bw) solid var(--rule); color: var(--ink);
-    transition: background calc(0.2s * var(--speed)), color calc(0.2s * var(--speed)), border-color calc(0.2s * var(--speed));
-  }
-  .cta:hover { border-color: var(--ink); }
-  .cta-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-  .cta-primary:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-  .cta:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .cover-bleed .cta:not(.cta-primary) { color: #f4efe7; border-color: rgb(244 239 231 / 0.45); background: rgb(12 13 13 / 0.35); }
-  .cover-bleed .cta:not(.cta-primary):hover { border-color: #f4efe7; }
-
-  /* at a glance */
-  .glance { margin-top: clamp(48px, 7vw, 96px); }
-  .glance-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 0 0; border-top: calc(var(--bw) * 1.5) solid var(--ink); border-left: var(--bw) solid var(--rule); }
-  .g-cell { padding: 16px 18px 20px; border-right: var(--bw) solid var(--rule); border-bottom: var(--bw) solid var(--rule); min-width: 0; }
-  .g-cell dt { margin-bottom: 10px; }
-  .g-cell dd { margin: 0; display: grid; gap: 6px; font-family: var(--f-heading); font-size: 1rem; line-height: 1.35; }
-  .g-cell dd strong { font-weight: 650; }
-  .g-cell dd .mono { font-size: 0.75rem; color: var(--graphite); }
-  .g-seek dd { font-family: var(--f-display); font-size: clamp(1.25rem, 1rem + 0.9vw, 1.7rem); font-weight: var(--w-heading); line-height: 1.15; color: var(--accent-ink); }
-  .g-tools { grid-column: span 2; }
-  .g-row { display: grid; grid-template-columns: 11rem 1fr; gap: 12px; align-items: baseline; }
-  .g-k { text-transform: uppercase; letter-spacing: 0.06em; }
-  .g-work { grid-column: 1 / -1; }
-  .g-work dd { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
-  @media (max-width: 700px) { .g-work dd { grid-template-columns: 1fr; } }
-  .g-work dd a { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: var(--bw) solid var(--rule); text-decoration: none; }
-  .g-work dd a:hover { color: var(--accent-ink); }
-  .g-st { margin-left: auto; }
-  .g-contact dd { display: flex; flex-wrap: wrap; gap: 8px; align-content: start; }
-  .g-mail { flex-basis: 100%; margin-top: 4px; }
-  @media (max-width: 900px) {
-    .glance-grid { grid-template-columns: 1fr 1fr; }
-    .g-tools, .g-work { grid-column: 1 / -1; }
-  }
-  .g-work dd a .mono:first-child { white-space: nowrap; }
-  @media (max-width: 600px) {
-    .glance .section-head > .label:last-child { display: none; }
-    .glance-grid { grid-template-columns: 1fr; }
-    .g-row { grid-template-columns: 1fr; gap: 2px; }
+  .me { margin-top: var(--s6); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s4) var(--s5); align-items: start; }
+  .me-pic { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r); display: block; }
+  .me-say { font-size: var(--t-2); line-height: 1.4; margin: var(--s3) 0 0; max-width: 34ch; text-wrap: pretty; }
+  .me-say :global(em) { font-style: normal; font-weight: 700; }
+  .facts { margin: var(--s4) 0 0; border-top: 1px solid var(--rule); }
+  .facts > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--s2); padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .facts dt { font-weight: 700; }
+  .facts dd { margin: 0; }
+  .facts dd span { display: block; color: var(--ink-2); }
+  .me-go { margin: var(--s4) 0 0; }
+  @media (max-width: 819px) {
+    .me { grid-template-columns: 1fr; }
+    figure, .cut { width: 80vw; }
+    figure > img, .clip, .clip video, .cut > img, .cut:first-child > img { width: 100%; object-fit: cover; }
+    .cut > img, .cut:first-child > img { object-fit: contain; }
+    .bars { width: 100%; }
+    .nums { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: var(--s3); align-items: start; }
+    .nums div { flex-direction: column-reverse; justify-content: flex-end; }
+    .nums dd { font-size: var(--t-2); }
+    .nums dt { line-height: 1.3; }
+    .facts > div { grid-template-columns: 5.5rem minmax(0, 1fr); }
   }
 </style>

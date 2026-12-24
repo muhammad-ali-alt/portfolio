@@ -7,6 +7,10 @@ brief:
   how: "I modeled all eight parts one at a time, assembled them, and found each joint's pivot and range from the CAD."
   results: "Fully modeled. Not built or motorized yet."
   tested: false
+numbers:
+  - { value: "8", label: "parts modeled" }
+  - { value: "6", label: "axes" }
+  - { value: "206°", label: "of wrist tilt" }
 date: 2026-11-01
 status: In progress
 context: Personal

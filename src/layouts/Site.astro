@@ -1,0 +1,85 @@
+---
+// The redesign's page frame: head, top bar, closing block. The front page uses it first.
+// Pages still on Base.astro move here once the front page is approved, then Base goes away.
+import '../styles/site.css';
+import { site } from '../lib/data';
+import { fmtDay } from '../lib/content';
+
+interface Props { title?: string; description?: string; image?: string; type?: 'website' | 'article' }
+const { title, description = site.description, image = '/og.jpg', type = 'website' } = Astro.props;
+const path = Astro.url.pathname;
+const pageUrl = new URL(path, Astro.site).href, ogImage = new URL(image, Astro.site).href;
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.role}, ${site.school}`;
+const links = site.links.filter((l) => l.href);
+const person = path === '/' ? JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'Person', name: site.name, url: new URL('/', Astro.site).href, image: ogImage,
+  jobTitle: `${site.role} student`, email: `mailto:${site.email}`, sameAs: links.map((l) => l.href),
+  alumniOf: { '@type': 'CollegeOrUniversity', name: site.school }, knowsAbout: ['Mechanical design', 'SolidWorks', '3D printing', 'Fabrication', 'MATLAB', 'Python'],
+}) : null;
+const nav = [
+  { label: 'Work', href: '/work/' },
+  { label: 'About', href: '/about/' },
+  ...(site.resume ? [{ label: 'Resume', href: site.resume }] : []),
+  { label: 'Contact', href: '#contact' },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="author" content={site.name} />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="sitemap" href="/sitemap.xml" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={pageUrl} />
+    {person && <script type="application/ld+json" set:html={person} />}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+      <div class="wrap">
+        <a class="bar-name" href="/" aria-label={`${site.name}, home`}><span class="bar-long">{site.name}</span><span class="bar-short">{site.initials}</span></a>
+        <nav aria-label="Main"><ul>{nav.map((n) => <li><a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a></li>)}</ul></nav>
+      </div>
+    </header>
+
+    <main id="main"><slot /></main>
+
+    <footer class="end" id="contact">
+      <div class="wrap">
+        <h2>{site.cta}</h2>
+        <p class="end-mail"><a href={`mailto:${site.email}`}>{site.email}</a><button class="btn" type="button" data-copy={site.email}>Copy email</button></p>
+        <ul class="end-links">
+          {links.map((l) => <li><a href={l.href} rel="me">{l.label}</a></li>)}
+          {site.resume && <li><a href={site.resume}>Mechanical resume</a></li>}
+          {site.resumeData && <li><a href={site.resumeData}>Data resume</a></li>}
+          <li><a href="/cad/">CAD library</a></li>
+          <li><a href="/notebook/">Notebook</a></li>
+          <li><a href="/toolbox/">Toolbox</a></li>
+        </ul>
+        <p class="end-copy"><span>© {new Date().getFullYear()} {site.name}</span><span>Last updated {fmtDay(new Date())}</span></p>
+      </div>
+    </footer>
+
+    <script>
+      document.querySelector<HTMLButtonElement>('[data-copy]')?.addEventListener('click', async (e) => {
+        const b = e.currentTarget as HTMLButtonElement;
+        try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+        setTimeout(() => { b.textContent = 'Copy email'; }, 2000);
+      });
+    </script>
+  </body>
+</html>

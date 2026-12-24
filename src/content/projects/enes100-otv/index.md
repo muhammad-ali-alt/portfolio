@@ -7,6 +7,10 @@ brief:
   how: "Eight person team. I designed and laser cut the red index, printed every 3D printed part, laser cut and drilled the chassis, and worked on the front wheel drive."
   results: "Read the puck's magnetism and duty cycle on the official run. Drove 46.5 cm/s. Fixed its drift by freeing a blocked motor and trimming the motor speeds in code."
   tested: true
+numbers:
+  - { value: "46.5 cm/s", label: "measured speed" }
+  - { value: "5", label: "prints for one wheel mount" }
+  - { value: "8", label: "people on the team" }
 date: 2025-09-01  # approximate: Fall 2025 semester
 status: Complete
 context: Academic
