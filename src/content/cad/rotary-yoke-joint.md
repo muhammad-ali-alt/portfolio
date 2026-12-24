@@ -9,7 +9,7 @@ software: SolidWorks
 purpose: Rotary yoke joint of the robotic arm.
 model: /models/rotary-yoke-joint.glb
 images:
-  - src: ../../assets/cad/yoke.png
+  - src: ../projects/robotic-arm/yoke.png
     alt: Rotary yoke joint, isometric render
     label: Render
 formats: [SLDPRT, STL, GLB]
@@ -18,6 +18,6 @@ stats:
 project: robotic-arm
 ---
 
-Measured from the STL export: **15.7 cm³** of material. Modeled following the CADelics 6-Axis Robotic Arm Series tutorial.
+Measured from the STL export: **15.7 cm³** of material. Modeled following the CADelics 6 axis robotic arm tutorial.
 
 A U shaped yoke that holds the wrist between its two arms, so the wrist can pivot on a pin through both sides.

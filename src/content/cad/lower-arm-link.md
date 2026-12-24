@@ -9,7 +9,7 @@ software: SolidWorks
 purpose: Structural link of the lower arm.
 model: /models/lower-arm-link.glb
 images:
-  - src: ../../assets/cad/lower-arm.png
+  - src: ../projects/robotic-arm/lower-arm.png
     alt: Lower arm link, isometric render
     label: Render
 formats: [SLDPRT, STL, GLB]
@@ -18,6 +18,6 @@ stats:
   envelope: 157.5 × 142.5 × 70.0 mm
 ---
 
-Measured from the STL export: **198.6 cm³** of material. Modeled following the CADelics 6-Axis Robotic Arm Series tutorial.
+Measured from the STL export: **198.6 cm³** of material. Modeled following the CADelics 6 axis robotic arm tutorial.
 
 It sits on the base turret at the bottom and carries the elbow bolt circle at the top. It is the biggest part, at 198.6 cm³, because it carries the weight of everything above it.

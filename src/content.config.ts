@@ -160,8 +160,6 @@ const cad = defineCollection({
       draft: z.boolean().default(false),
       model: z.string().optional(),
       modelOrientation: z.string().optional(),
-      modelOrbit: z.string().optional(),
-      modelPoster: img(image).optional(),
       images: z.array(z.object({ src: img(image), alt: z.string(), label: z.string().optional() })).default([]),
       formats: z.array(z.string()).default([]),
       downloads: z.array(z.object({ label: z.string(), file: z.string() })).default([]),

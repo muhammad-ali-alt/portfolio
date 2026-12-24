@@ -12,7 +12,7 @@ def render(src, out, w):  # transparent render flattened onto the page colour
 jpg('public/uploads/otv/otv-closeup.jpg', 'otv-closeup.jpg', 1400)
 jpg('public/uploads/otv/otv-side.jpg', 'otv-side.jpg', 900)
 jpg('public/uploads/otv/otv-front.jpg', 'otv-front.jpg', 900)
-render('src/assets/cad/arm-assembly.png', 'arm.jpg', 1000)
+render('src/content/projects/robotic-arm/assembly.png', 'arm.jpg', 1000)
 for n, f in [('grip', 'cover'), ('actuator', 'actuator'), ('wrist', 'wrist'), ('yoke', 'yoke'), ('shoulder', 'shoulder'), ('upper-arm', 'upper-arm'), ('lower-arm', 'lower-arm'), ('base', 'base')]:
     render(f'src/content/projects/robotic-arm/{f}.png', f'part-{n}.jpg', 420)
 render('src/content/projects/egg-holder/cover.png', 'egg-cover.jpg', 1500)

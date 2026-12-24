@@ -1,4 +1,4 @@
-// The blueprint the 3D scenes stand on and the camera above it, shared by the Work page (work-mat.ts), the arm page (arm-bench.ts) and the vehicle page (drive.ts).
+// The blueprint the 3D scenes stand on and the camera above it, shared by the Work page (work-mat.ts), the project pages and the CAD library (part.ts).
 import * as T from 'three';
 
 export const RAD = Math.PI / 180, UP = new T.Vector3(0, 1, 0);
@@ -70,10 +70,12 @@ export function blueprint(flat: T.Object3D, renderer: T.WebGLRenderer, pen: (nam
     write({ c, k, X, Y, css, NIGHT, CHALK });
     paperMap.dispose(); paperMap.needsUpdate = true;
     // a soft dark edge, so the paper lies on the page
-    const e = dim.getContext('2d')!; dim.width = 512; dim.height = Math.round((512 * (d + 0.1)) / (w + 0.1));
-    const mx = (0.05 * 512) / (w + 0.1);
+    const edge = Math.min(0.05, Math.max(w, d) / 6);
+    const e = dim.getContext('2d')!; dim.width = 512; dim.height = Math.round((512 * (d + 2 * edge)) / (w + 2 * edge));
+    const mx = (edge * 512) / (w + 2 * edge);
     e.shadowColor = 'rgba(28,20,12,.55)'; e.shadowBlur = mx * 0.7; e.shadowOffsetY = mx * 0.25; e.fillStyle = '#1c140c'; e.fillRect(mx, mx, 512 - 2 * mx, dim.height - 2 * mx);
     dimMap.dispose(); dimMap.needsUpdate = true;
-    sheet.scale.set(w, d, 1); cast.scale.set(w, d, 1); under.scale.set(w + 0.1, d + 0.1, 1);
+    sheet.scale.set(w, d, 1); cast.scale.set(w, d, 1); sheet.position.y = -edge / 50; under.position.y = -edge * 0.06; // a small sheet is as thin as a big one
+    under.scale.set(w + 2 * edge, d + 2 * edge, 1);
   };
 }

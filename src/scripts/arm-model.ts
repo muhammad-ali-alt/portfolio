@@ -49,8 +49,9 @@ export const ORDER = ['Base', 'Lower Arm Link', 'Upper Arm Link', 'Shoulder Driv
 const FINISH: Record<string, [number, number]> = { orange: [0, 0], red: [0, 0], slate: [0.72, 0], deep: [0.9, 0], cyan: [0.85, 1], steel: [0.45, 1], brass: [0.5, 1] };
 
 /** Opens the scene and loads the arm. `root` holds the colors (site.css), `also` is other models to load and draw in the same style.
- *  A canvas without data-src gets no arm (the vehicle page). `apart` gives every piece of the other models its own entry, so it can move. */
-export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also: string[] = [], apart = false) {
+ *  A canvas without data-src gets no arm (the vehicle page). `apart` gives every piece of the other models its own entry, so it can move.
+ *  `only` keeps one part of the arm, in the color it has in the whole arm (the CAD library). */
+export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also: string[] = [], apart = false, only = '') {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = T.NeutralToneMapping;
   const scene = new T.Scene();
@@ -158,6 +159,7 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also
   const TALL = new T.Box3().setFromObject(assembly).max.y;
   for (const node of [...assembly.children]) {
     const name = node.name.replace(/-\d$/, '').replace(/_/g, ' ');
+    if (only && (name !== only || parts.length)) { node.removeFromParent(); continue; }
     await new Promise((go) => setTimeout(go)); // one part at a time, so the page never freezes while the arm loads
     const gray = { value: 0 };
     const verts: T.Vector3[] = [], done = new Map<string, T.Material>();

@@ -1,96 +1,59 @@
 ---
+// One page of the CAD library: the part in 3D on top, a few words, then the other parts of the same project.
 import { render } from 'astro:content';
-import { getImage } from 'astro:assets';
-import { Image } from 'astro:assets';
-import Base from '../../layouts/Base.astro';
-import Plate from '../../components/Plate.astro';
-import ModelViewer from '../../components/ModelViewer.astro';
-import { fmtMonth, getCad, linkedProject } from '../../lib/content';
+import { getImage, Image } from 'astro:assets';
+import Site from '../../layouts/Site.astro';
+import PartStage from '../../components/PartStage.astro';
+import CadTile from '../../components/CadTile.astro';
+import { getCad, linkedProject } from '../../lib/content';
 
 export async function getStaticPaths() {
   return (await getCad()).map((e) => ({ params: { slug: e.id }, props: { entry: e } }));
 }
-const { entry } = Astro.props;
-const d = entry.data;
+const { entry } = Astro.props, d = entry.data;
 const { Content } = await render(entry);
 const first = d.images[0]?.src;
 const ogImage = !first ? undefined : typeof first === 'string' ? first : (await getImage({ src: first, width: 1200, format: 'png' })).src;
-const poster = !d.modelPoster ? undefined : typeof d.modelPoster === 'string' ? d.modelPoster : (await getImage({ src: d.modelPoster, width: 1400, format: 'webp' })).src;
 const project = await linkedProject(d.project);
-const specs = [
-  ['Type', d.kind],
-  ['Software', d.software],
-  ['Created', fmtMonth(d.date)],
-  ['Purpose', d.purpose],
-  ['Parts', d.stats?.parts],
-  ['Mass', d.stats?.mass],
-  ['Envelope', d.stats?.envelope],
-  ['Formats', d.formats.join(', ')],
-].filter(([, v]) => v);
+const kin = d.project ? (await getCad()).filter((e) => e.data.project === d.project && e.id !== entry.id).sort((a, b) => a.data.number.localeCompare(b.data.number)) : [];
 ---
-<Base title={d.title} description={d.summary} sheet={`${d.number} · ${d.title}`} image={ogImage} type="article">
-  <article class="wrap">
-    <header class="head">
-      <a class="label back" href="/cad/">← CAD library</a>
-      <span class="mono num">{d.number} · {d.kind}</span>
-      <h1>{d.title}</h1>
-    </header>
+<Site title={d.title} description={d.summary} image={ogImage} type="article">
+  <article>
+    <PartStage entry={entry} project={project} />
 
-    <div class="layout">
-      <div class="view">
-        {d.model ? (
-          <ModelViewer src={d.model} alt={`3D model of ${d.title}`} number={d.number} orientation={d.modelOrientation} orbit={d.modelOrbit} poster={poster} />
-        ) : (
-          <Plate src={d.images[0]?.src} alt={d.images[0]?.alt} number={d.number} ratio="4 / 3" eager />
-        )}
+    <section class="wrap say">
+      <div><Content /></div>
+      {project && <a href={`/work/${project.id}/`}><span>Part of</span><b>{project.data.title}</b></a>}
+    </section>
 
-        {d.images.length > 0 && (
-          <ul class="angles">
-            {d.images.map((img) => (
-              <li>
-                {typeof img.src === 'string' ? <img src={img.src} alt={img.alt} data-zoom /> : <Image src={img.src} alt={img.alt} width={600} data-zoom />}
-                {img.label && <span class="mono">{img.label}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+    {d.images.length > 1 && (
+      <section class="wrap shots">
+        {d.images.slice(1).map((img) => <figure>{typeof img.src === 'string' ? <img src={img.src} alt={img.alt} loading="lazy" /> : <Image src={img.src} alt={img.alt} widths={[480, 900]} sizes="(max-width: 819px) 92vw, 440px" loading="lazy" />}{img.label && <figcaption>{img.label}</figcaption>}</figure>)}
+      </section>
+    )}
 
-      <aside class="spec">
-        <p class="summary">{d.summary}</p>
-        <dl>
-          {specs.map(([k, v]) => (<div><dt class="label">{k}</dt><dd>{v}</dd></div>))}
-        </dl>
-        {project && (
-          <a class="proj" href={`/work/${project.id}/`}>
-            <span class="label">Part of</span>
-            <span><span class="mono">{project.data.number}</span> {project.data.title} →</span>
-          </a>
-        )}
-        {d.downloads.length > 0 && (
-          <ul class="dl">{d.downloads.map((f) => <li><a href={f.file} download>{f.label} ↓</a></li>)}</ul>
-        )}
-        <div class="prose notes"><p class="label">Design notes</p><Content /></div>
-      </aside>
-    </div>
+    {kin.length > 0 && (
+      <section>
+        <div class="wrap"><h2>{d.kind === 'Printable part' ? 'The other versions' : 'The other parts'}</h2></div>
+        <ul class="strip" tabindex="0" aria-label="More from the same project">{kin.map((e) => <li><CadTile entry={e} project={project} sizes="240px" /></li>)}</ul>
+      </section>
+    )}
   </article>
-</Base>
+</Site>
 
 <style>
-  .head { padding-block: clamp(28px, 5vw, 64px) 24px; display: grid; gap: 12px; }
-  .back { text-decoration: none; width: fit-content; }
-  .num { color: var(--accent-ink); font-size: 0.85rem; }
-  .layout { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
-  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
-  .angles { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-  .angles img { aspect-ratio: 1; object-fit: cover; border: var(--bw) solid var(--rule); cursor: zoom-in; }
-  .angles span { display: block; font-size: 0.75rem; color: var(--graphite); margin-top: 4px; }
-  .spec { display: grid; gap: 24px; }
-  .summary { font-size: 1.15rem; line-height: 1.45; margin: 0; }
-  dl { margin: 0; border-top: calc(var(--bw) * 1.5) solid var(--ink); }
-  dl div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 1rem; padding: 9px 0; border-bottom: var(--bw) solid var(--rule); }
-  dd { margin: 0; font-family: var(--f-heading); font-size: 0.98rem; }
-  .proj { display: grid; gap: 4px; padding: 14px; background-color: var(--paper-2); background-image: var(--g-accent); border-radius: 0 var(--radius) var(--radius) 0; border-left: 3px solid var(--accent); text-decoration: none; font-family: var(--f-heading); font-weight: 550; }
-  .dl { list-style: none; padding: 0; margin: 0; font-family: var(--f-mono); font-size: 0.8rem; }
-  .notes { font-size: 1rem; }
+  section { margin-top: var(--s6); }
+  .part { margin-top: 0; }
+  .say { margin-top: var(--s5); display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s4) var(--s5); align-items: start; }
+  .say :global(p) { margin: 0; max-width: 56ch; color: var(--ink-2); text-wrap: pretty; } .say :global(p + p) { margin-top: var(--s2); } .say :global(strong) { color: var(--ink); }
+  .say > a { display: grid; gap: 4px; text-decoration: none; } .say > a span { color: var(--ink-2); }
+  .say > a b { font: 800 var(--t-3)/1.05 var(--display); } .say > a:hover b { text-decoration: underline; text-decoration-thickness: 3px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: var(--s3); }
+  figure { margin: 0; } figure img { display: block; width: 100%; height: auto; border-radius: var(--r); background: var(--panel); } figcaption { margin-top: 10px; color: var(--ink-2); font-size: var(--t-0); }
+  .strip {
+    --edge: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter)));
+    list-style: none; margin: var(--s4) 0 0; padding: 4px var(--edge); display: flex; gap: var(--s2); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); scrollbar-width: thin;
+  }
+  .strip li { flex: none; width: 240px; scroll-snap-align: start; }
+  @media (max-width: 819px) { .say { grid-template-columns: minmax(0, 1fr); margin-top: var(--s4); } .strip li { width: 180px; } }
 </style>

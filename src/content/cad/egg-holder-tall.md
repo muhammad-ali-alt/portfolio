@@ -8,7 +8,7 @@ software: SolidWorks
 purpose: Holds eggs in the FAR-OUT 2026-27 payload.
 model: /models/egg-holder-tall.glb
 images:
-  - src: ../../assets/cad/egg-tall.png
+  - src: ../projects/egg-holder/tall.png
     alt: Tall egg holder cage, five struts up to a top ring
     label: Render
 formats: [SLDPRT, STL, GLB]

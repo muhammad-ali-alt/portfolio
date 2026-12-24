@@ -8,12 +8,9 @@ date: 2026-11-01
 software: SolidWorks
 purpose: Gripping jaw for the robotic arm's end effector.
 images:
-  - src: ../../assets/cad/grip.png
+  - src: ../projects/robotic-arm/cover.png
     alt: Gripper jaw, isometric render
     label: Render
-  - src: ../../assets/cad/grip-iso.png
-    alt: Gripper jaw in SolidWorks, isometric view
-    label: SolidWorks view
 model: /models/grip.glb
 formats: [SLDPRT, STL, GLB]
 stats:
@@ -21,6 +18,6 @@ stats:
 project: robotic-arm
 ---
 
-Single solid body built from an extrusion, cut features, a mirror and two linear patterns (slots and teeth). Modeled following the CADelics 6-Axis Robotic Arm Series tutorial.
+Single solid body built from an extrusion, cut features, a mirror and two linear patterns (slots and teeth). Modeled following the CADelics 6 axis robotic arm tutorial.
 
 Make the number of teeth a variable. My notebook entry showed that fewer teeth bite harder but mark the object more, so the right number depends on what the gripper picks up.

@@ -9,7 +9,7 @@ software: SolidWorks
 purpose: Wrist joint of the robotic arm, between the forearm and the gripper.
 model: /models/wrist-module.glb
 images:
-  - src: ../../assets/cad/wrist.png
+  - src: ../projects/robotic-arm/wrist.png
     alt: Wrist module, isometric render
     label: Render
 formats: [SLDPRT, STL, GLB]
@@ -18,6 +18,6 @@ stats:
   envelope: 55.0 × 31.0 × 31.0 mm
 ---
 
-Measured from the STL export: **32.5 cm³** of material. Modeled following the CADelics 6-Axis Robotic Arm Series tutorial.
+Measured from the STL export: **32.5 cm³** of material. Modeled following the CADelics 6 axis robotic arm tutorial.
 
 It connects the gripper actuator to the rest of the arm and tilts the gripper up and down through more than 180 degrees.

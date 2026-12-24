@@ -9,7 +9,7 @@ software: SolidWorks
 purpose: Drives the gripper jaws of the robotic arm's end effector.
 model: /models/gripper-actuator.glb
 images:
-  - src: ../../assets/cad/actuator.png
+  - src: ../projects/robotic-arm/actuator.png
     alt: Gripper actuator, isometric render
     label: Render
 formats: [SLDPRT, STL, GLB]
@@ -18,6 +18,6 @@ stats:
   envelope: 31.0 × 30.9 × 35.0 mm
 ---
 
-Measured from the STL export: **16.5 cm³** of material. Modeled following the CADelics 6-Axis Robotic Arm Series tutorial.
+Measured from the STL export: **16.5 cm³** of material. Modeled following the CADelics 6 axis robotic arm tutorial.
 
 It holds both jaws at their pivot holes and rotates the gripper into the best position to pick things up.

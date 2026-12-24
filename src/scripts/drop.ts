@@ -5,6 +5,35 @@ import * as T from 'three';
 const G = 9.81, STEP = 1 / 480, KEEP = 4, GRIP = 0.45, REAR = Math.cos(0.28); // KEEP: every 4th step is saved, 120 a second
 export interface Fall { time: number; pose(t: number, at: T.Vector3, turn: T.Quaternion): void }
 
+/** The outermost points of a model, which is all that framing it needs: the farthest one in each of 306 directions. */
+const WAYS = [...[-1, 1].flatMap((n) => [[n, 0, 0], [0, n, 0], [0, 0, n]]), ...Array.from({ length: 300 }, (_, i) => { const y = 1 - (2 * i + 1) / 300, r = Math.sqrt(1 - y * y), a = i * 2.399963; return [r * Math.cos(a), y, r * Math.sin(a)]; })];
+const shell = (points: T.Vector3[]) => [...new Set(WAYS.map(([x, y, z]) => { let far = points[0], most = -Infinity; for (const p of points) { const d = p.x * x + p.y * y + p.z * z; if (d > most) { most = d; far = p; } } return far; }))];
+/** The center of mass of a model made of one material, seen from `frame`: every triangle makes a small pyramid with the origin. */
+function heart(model: T.Object3D, frame: T.Object3D) {
+  frame.updateWorldMatrix(true, true);
+  const inv = frame.matrixWorld.clone().invert(), m = new T.Matrix4(), [a, b, c, n] = Array.from({ length: 4 }, () => new T.Vector3()), sum = new T.Vector3();
+  let all = 0;
+  model.traverse((o) => {
+    const mesh = o as T.Mesh, g = mesh.geometry;
+    if (!mesh.isMesh || !(mesh.material as T.MeshStandardMaterial).isMeshStandardMaterial) return;
+    m.multiplyMatrices(inv, mesh.matrixWorld);
+    for (let i = 0, p = g.attributes.position, ix = g.index, len = ix?.count ?? p.count; i < len; i += 3) {
+      [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(m));
+      const size = n.crossVectors(b, c).dot(a);
+      all += size; sum.addScaledVector(a.add(b).add(c), size / 4);
+    }
+  });
+  return sum.divideScalar(all);
+}
+/** Stands a model on the ground with its middle over 0. `turn`: roll, pitch and yaw in degrees, because some CAD files lie on their side. */
+export function stand(node: T.Object3D, verts: T.Vector3[], turn = '0 0 0') {
+  const holder = new T.Group(), inner = new T.Group(), [roll, pitch, yaw] = turn.split(' ').map((n) => (parseFloat(n) * Math.PI) / 180);
+  inner.rotation.set(pitch, yaw, roll, 'YXZ');
+  const points = shell(verts.map((q) => q.clone().applyQuaternion(inner.quaternion))), box = new T.Box3().setFromPoints(points), mid = box.getCenter(new T.Vector3());
+  inner.position.set(-mid.x, -box.min.y, -mid.z); inner.add(node); holder.add(inner);
+  return { holder, points: points.map((q) => q.add(inner.position)), size: box.getSize(new T.Vector3()), heart: heart(node, holder) };
+}
+
 /** `points`: the outside of a model in meters, standing on 0 with its middle over 0. `heart`: its center of mass. `lift`: how high it is let go.
  *  `tilt`: how crooked it hangs, in radians around x and z. `bounce`: 0 is clay, 1 is a rubber ball. */
 export function drop(points: T.Vector3[], heart: T.Vector3, lift: number, tilt: [number, number], bounce: number): Fall {

@@ -9,7 +9,7 @@ software: SolidWorks
 purpose: Holds the arm upright and carries the first rotating joint.
 model: /models/base.glb
 images:
-  - src: ../../assets/cad/base.png
+  - src: ../projects/robotic-arm/base.png
     alt: Robotic arm base, isometric render
     label: Render
 formats: [SLDPRT, STL, GLB]
@@ -18,6 +18,6 @@ stats:
 project: robotic-arm
 ---
 
-Measured from the STL export: **190.7 cm³** of material. Modeled following the CADelics 6-Axis Robotic Arm Series tutorial.
+Measured from the STL export: **190.7 cm³** of material. Modeled following the CADelics 6 axis robotic arm tutorial.
 
 Four feet spread the load so the arm doesn't tip. The lower arm link's ring sits on top and turns around the center pin.

@@ -1,0 +1,33 @@
+---
+// One part in the CAD library: its picture on a small blueprint, its name and its size.
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import type { Project } from '../lib/content';
+
+interface Props { entry: CollectionEntry<'cad'>; project?: Project; sizes?: string }
+const { entry, project, sizes = '(max-width: 819px) 45vw, 320px' } = Astro.props, d = entry.data, shot = d.images[0]?.src;
+// under its project's name the short name is enough
+const name = project?.data.models.find((m) => m.src === d.model)?.label ?? d.title;
+---
+<a class="tile" href={`/cad/${entry.id}/`}>
+  <span class="tl-sheet">{!shot ? null : typeof shot === 'string' ? <img src={shot} alt="" loading="lazy" /> : <Image src={shot} alt="" widths={[320, 640, 1000]} sizes={sizes} loading="lazy" />}</span>
+  <b>{name}</b>
+  {d.stats?.envelope && <span class="tl-size">{d.stats.envelope}</span>}
+</a>
+
+<style>
+  .tile { display: grid; grid-template-rows: auto auto 1fr; gap: 2px; height: 100%; text-decoration: none; }
+  /* the same paper as the 3D pages: a grid, heavier every fifth line, and a frame */
+  .tl-sheet {
+    --fine: color-mix(in srgb, var(--chalk) 9%, transparent); --bold: color-mix(in srgb, var(--chalk) 18%, transparent);
+    position: relative; aspect-ratio: 1; min-width: 0; margin-bottom: 10px; border-radius: 4px;
+    background: linear-gradient(var(--bold) 1px, transparent 1px) 50% 50% / 80px 80px, linear-gradient(90deg, var(--bold) 1px, transparent 1px) 50% 50% / 80px 80px, linear-gradient(var(--fine) 1px, transparent 1px) 50% 50% / 16px 16px, linear-gradient(90deg, var(--fine) 1px, transparent 1px) 50% 50% / 16px 16px, var(--night);
+  }
+  .tl-sheet::after { content: ''; position: absolute; inset: 8px; border: 1px solid color-mix(in srgb, var(--chalk) 60%, transparent); pointer-events: none; }
+  .tl-sheet img { position: absolute; inset: 13%; width: 74%; height: 74%; object-fit: contain; filter: drop-shadow(0 10px 8px rgb(3 11 28 / 0.5)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1); will-change: transform; }
+  .tile:is(:hover, :focus-visible) img { transform: translateY(-4%) scale(1.05); }
+  .tile:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  b { font: 800 var(--t-1)/1.2 var(--display); }
+  .tl-size { color: var(--ink-2); font-size: var(--t-0); line-height: 1.35; }
+  @media (max-width: 819px) { .tl-size { font-size: 0.8125rem; } }
+</style>

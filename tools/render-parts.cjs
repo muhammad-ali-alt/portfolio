@@ -1,8 +1,8 @@
-// Pictures of the robotic arm and its parts for the site, drawn by the same code as the 3D scenes (src/scripts/arm-model.ts),
+// Pictures of the robotic arm, its parts and the vehicle for the site, drawn by the same code as the 3D scenes (src/scripts/arm-model.ts),
 // so the pictures and the live arm always match.
 // 1. npm run build
 // 2. serve dist on port 4321 (python3 -m http.server 4321 --directory dist)
-// 3. node tools/render-parts.cjs [outDir]   writes transparent PNGs, already cropped, into src/content/projects/robotic-arm/
+// 3. node tools/render-parts.cjs [outDir] [name]   writes transparent PNGs, already cropped, into src/content/projects/robotic-arm/ (all of them, or just one)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const out = process.argv[2] || 'src/content/projects/robotic-arm';
@@ -10,18 +10,22 @@ const out = process.argv[2] || 'src/content/projects/robotic-arm';
 const JOBS = [
   ['assembly', '', 62, 74], ['cover', 'grip-1', 35, 62], ['grip-iso', 'grip-1', 130, 55], ['actuator', 'Gripper Actuator', 35, 65], ['wrist', 'Wrist Modul', 35, 65],
   ['yoke', 'Rotary Yoke Joint', 35, 65], ['shoulder', 'Shoulder Drive Unit', 35, 65], ['upper-arm', 'Upper Arm Link', 35, 65], ['lower-arm', 'Lower Arm Link', 35, 65], ['base', 'Base', 35, 65],
-];
+  ['../enes100-otv/cad', 'otv', 20, 62],
+].filter(([name]) => !process.argv[3] || name.endsWith(process.argv[3]));
 const ENTRY = `
 import * as T from 'three';
 import { loadArm } from ${JSON.stringify(path.resolve('src/scripts/arm-model.ts'))};
 const SIZE = 2000, canvas = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE });
 canvas.dataset.src = '/models/robotic-arm-assembly.glb';
-window.arm = loadArm(canvas, document.documentElement).then((a) => {
+window.arm = loadArm(canvas, document.documentElement, ['/models/otv.glb']).then((a) => {
+  const otv = a.others[0]; otv.node.rotation.x = -Math.PI / 2; otv.node.updateMatrixWorld(true); // the same turn as modelOrientation in its content file
+  otv.verts.forEach((v) => v.applyMatrix4(otv.node.matrixWorld)); otv.lines.color.copy(a.INK); otv.lines.opacity = 0.7; otv.lines.linewidth = 3; otv.rim.value.copy(a.INK).convertLinearToSRGB();
   a.scan.value.set(-9, -9); a.fill.value = a.ink.value = 99; a.renderer.setSize(SIZE, SIZE, false);
   const cam = new T.PerspectiveCamera(18, 1, 0.01, 20);
   return (part, az, pol) => {
     // the whole arm stands as built, a part alone is turned the way it was modeled
-    const points = a.parts.filter((q) => !part || (q.name === part || q.name === part + '-1')).flatMap((q) => {
+    otv.node.visible = part === 'otv';
+    const points = otv.node.visible ? otv.verts : a.parts.filter((q) => !part || (q.name === part || q.name === part + '-1')).flatMap((q) => {
       q.node.matrix.copy(q.rest);
       if (part) q.node.matrix.makeTranslation(0, 0, 0);
       const inv = part ? q.rest.clone().invert() : new T.Matrix4();

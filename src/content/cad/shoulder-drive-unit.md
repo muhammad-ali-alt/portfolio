@@ -9,7 +9,7 @@ software: SolidWorks
 purpose: Drives the shoulder joint of the robotic arm.
 model: /models/shoulder-drive-unit.glb
 images:
-  - src: ../../assets/cad/shoulder.png
+  - src: ../projects/robotic-arm/shoulder.png
     alt: Shoulder drive unit, isometric render
     label: Render
 formats: [SLDPRT, STL, GLB]
@@ -18,6 +18,6 @@ stats:
   envelope: 32.5 × 30.0 × 75.0 mm
 ---
 
-Measured from the STL export: **38.6 cm³** of material. Modeled following the CADelics 6-Axis Robotic Arm Series tutorial.
+Measured from the STL export: **38.6 cm³** of material. Modeled following the CADelics 6 axis robotic arm tutorial.
 
 It connects the upper arm link to the rotary yoke joint.

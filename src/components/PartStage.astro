@@ -1,0 +1,69 @@
+---
+// The top of a CAD library page: the name, a few facts, and the part in 3D. It falls onto its own drawing, then you can turn it around.
+// The movement is in src/scripts/part.ts. Without WebGL (or without a model) a picture of the part shows.
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { fmtMonth, type Project } from '../lib/content';
+
+interface Props { entry: CollectionEntry<'cad'>; project?: Project }
+const { entry, project } = Astro.props, d = entry.data, shot = d.images[0];
+// one part of the arm is taken out of the whole arm, so it keeps the color it has there
+const ARM = '/models/robotic-arm-assembly.glb', part = project?.id === 'robotic-arm' ? project.data.models.find((m) => m.src === d.model)?.node : undefined;
+const arm = d.model === ARM || part;
+const facts = [['Size', d.stats?.envelope], ['Parts', d.stats?.parts], ['Mass', d.stats?.mass], ['Made in', `${d.software}, ${fmtMonth(d.date)}`]].filter(([, v]) => v);
+---
+<section class:list={['part', { 'is-still': !d.model }]} aria-labelledby="title">
+  {d.model && <canvas data-src={arm ? ARM : undefined} data-only={part} data-also={arm ? undefined : d.model} data-turn={d.modelOrientation} tabindex="0" role="application" aria-label={`${d.title} in 3D on a blueprint. Arrow keys turn it around.`}></canvas>}
+  <div class="pt-top wrap">
+    <div>
+      <a class="pt-back" href="/cad/">← CAD library</a>
+      <h1 id="title">{d.title}</h1>
+      <p class="pt-lede">{d.purpose ?? d.summary}</p>
+      <dl>{facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      {d.downloads.length > 0 && <p class="pt-files">{d.downloads.map((f) => <a href={f.file} download>{f.label}</a>)}</p>}
+    </div>
+  </div>
+  {shot && (typeof shot.src === 'string' ? <img class="pt-still" src={shot.src} alt={shot.alt} loading="lazy" /> : <Image class="pt-still" src={shot.src} alt={shot.alt} widths={[600, 1000]} sizes="(max-width: 819px) 90vw, 50vw" loading="lazy" />)}
+  <div class="pt-foot wrap"><button type="button" class="btn btn-line pt-zoom">Zoom in</button><span>Drag to turn it around.</span></div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.part:not(.is-still)');
+  if (root) import('../scripts/part').then((m) => m.startPart(root)).catch((e) => { console.warn('3D scene unavailable', e); root.classList.add('is-still'); });
+</script>
+
+<style>
+  .part { position: relative; height: 92svh; min-height: 600px; overflow: clip; display: grid; grid-template-rows: auto 1fr auto; background: var(--paper); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity 0.4s; }
+  canvas:active { cursor: grabbing; } canvas:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
+  .part:global(.is-live) canvas { opacity: 1; }
+  /* it comes down from behind the menu */
+  .part::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--bar) + 24px); background: linear-gradient(var(--paper) 40%, transparent); pointer-events: none; }
+  .pt-top { position: relative; z-index: 1; padding-top: calc(var(--bar) + 12px); pointer-events: none; }
+  .pt-top > div { width: min(32%, 400px); } .pt-top a { pointer-events: auto; }
+  .pt-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); font-size: var(--t-0); text-decoration: none; } .pt-back:hover { color: var(--ink); text-decoration: underline; }
+  h1 { font-size: clamp(2rem, 3.4vw, 3.2rem); line-height: 1.04; }
+  .pt-lede { margin: 14px 0 0; line-height: 1.4; text-wrap: pretty; }
+  dl { margin: var(--s3) 0 0; display: grid; gap: 6px; font-size: var(--t-0); line-height: 1.4; }
+  dl div { display: grid; grid-template-columns: 4.6rem 1fr; } dt { color: var(--ink-2); } dd { margin: 0; }
+  .pt-files { margin: var(--s2) 0 0; display: flex; flex-wrap: wrap; gap: 4px var(--s2); }
+  .pt-still { display: none; }
+  .pt-foot { grid-row: 3; position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); padding-top: 6px; padding-bottom: 20px; color: var(--ink-2); font-size: var(--t-0); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .pt-foot span { order: -1; }
+  /* so the words read over the drawing when it is zoomed in. It fades on purpose, see LoadStage.astro */
+  .pt-foot::before { content: ''; position: absolute; z-index: -1; inset: -8px -50vw 0; background: linear-gradient(transparent, var(--paper) 8px); }
+  .part:global(.is-down) .pt-foot { opacity: 1; } .part:global(.is-down) .pt-zoom { pointer-events: auto; }
+  .pt-zoom { min-height: 44px; min-width: 6.4rem; padding: 0 14px; font-size: var(--t-0); }
+
+  @media (max-width: 819px), (orientation: portrait) {
+    .part { height: 88svh; min-height: 560px; }
+    .pt-top { padding-top: var(--bar); padding-bottom: 14px; background: linear-gradient(var(--paper) calc(100% - 14px), transparent); }
+    .pt-top > div { width: auto; } h1 { font-size: min(8.4vw, 2.6rem); }
+    .pt-lede { margin-top: 6px; } dl { margin-top: 10px; gap: 2px; }
+    .pt-foot { justify-content: space-between; padding-bottom: 14px; }
+  }
+  /* no WebGL or no model: the words and a picture */
+  .part:global(.is-still) { display: block; height: auto; min-height: 0; }
+  .part:global(.is-still) :is(canvas, .pt-foot) { display: none; }
+  .part:global(.is-still) .pt-still { display: block; width: min(90%, 420px); height: auto; margin: var(--s4) auto 0; }
+</style>

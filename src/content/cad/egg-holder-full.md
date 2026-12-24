@@ -5,10 +5,10 @@ kind: Printable part
 summary: The full material egg holder iteration, made to compare stiffness and sturdiness against the lightweight version.
 date: 2026-11-24
 software: SolidWorks
-purpose: Holds eggs in the FAR-OUT 2026-27 payload; built to test whether more material is worth the mass.
+purpose: Holds eggs in the FAR-OUT 2026-27 payload. Built to test whether more material is worth the mass.
 model: /models/egg-holder-full.glb
 images:
-  - src: ../../assets/cad/egg-full.png
+  - src: ../projects/egg-holder/full.png
     alt: Full egg holder, solid wall
     label: Render
 formats: [SLDPRT, STL, GLB]

@@ -8,7 +8,7 @@ software: SolidWorks
 purpose: Holds eggs in the FAR-OUT 2026-27 payload while keeping mass low.
 model: /models/egg-holder-light.glb
 images:
-  - src: ../../assets/cad/egg-light.png
+  - src: ../projects/egg-holder/lightweight.png
     alt: Lightweight egg holder, open frame
     label: Render
 formats: [SLDPRT, STL, GLB]

@@ -8,7 +8,7 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { loadArm, Glide, Spring, clamp, ease, mix, out } from './arm-model';
 import { blueprint, Eye, RAD, UP, type Box, type View } from './blueprint';
-import { drop, type Fall } from './drop';
+import { drop, stand, type Fall } from './drop';
 
 // Where each project stands, in meters from the middle of the mat: right, then away from you. `yaw` turns it, `tag` is where its name hangs
 // (right, up, toward you, from the project; on the mat in front of it when left out) and `near` is the camera close up: around, down.
@@ -29,26 +29,6 @@ const LET_GO: Record<string, { tilt: [number, number]; bounce: number }> = {
   'enes100-otv': { tilt: [3, -2], bounce: 0.24 }, 'robotic-arm': { tilt: [-9, 4], bounce: 0.15 }, 'egg-holder': { tilt: [-5, 8], bounce: 0.32 },
 };
 
-/** The outermost points of a model, which is all that framing it needs: the farthest one in each of 306 directions. */
-const WAYS = [...[-1, 1].flatMap((n) => [[n, 0, 0], [0, n, 0], [0, 0, n]]), ...Array.from({ length: 300 }, (_, i) => { const y = 1 - (2 * i + 1) / 300, r = Math.sqrt(1 - y * y), a = i * 2.399963; return [r * Math.cos(a), y, r * Math.sin(a)]; })];
-const shell = (points: T.Vector3[]) => [...new Set(WAYS.map(([x, y, z]) => { let far = points[0], most = -Infinity; for (const p of points) { const d = p.x * x + p.y * y + p.z * z; if (d > most) { most = d; far = p; } } return far; }))];
-/** The center of mass of a model made of one material, seen from `frame`: every triangle makes a small pyramid with the origin. */
-function heart(model: T.Object3D, frame: T.Object3D) {
-  frame.updateWorldMatrix(true, true);
-  const inv = frame.matrixWorld.clone().invert(), m = new T.Matrix4(), [a, b, c, n] = Array.from({ length: 4 }, () => new T.Vector3()), sum = new T.Vector3();
-  let all = 0;
-  model.traverse((o) => {
-    const mesh = o as T.Mesh, g = mesh.geometry;
-    if (!mesh.isMesh || !(mesh.material as T.MeshStandardMaterial).isMeshStandardMaterial) return;
-    m.multiplyMatrices(inv, mesh.matrixWorld);
-    for (let i = 0, p = g.attributes.position, ix = g.index, len = ix?.count ?? p.count; i < len; i += 3) {
-      [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(m));
-      const size = n.crossVectors(b, c).dot(a);
-      all += size; sum.addScaledVector(a.add(b).add(c), size / 4);
-    }
-  });
-  return sum.divideScalar(all);
-}
 interface Item { id: string; holder: T.Group; stand: T.Matrix4; points: T.Vector3[]; room: T.Box3; rims: { value: T.Color }[]; prints: { line: LineSegments2; from: T.Object3D }[]; hop: Spring; top: number; front: T.Vector3; tag: HTMLElement; card: HTMLElement; near: View; az: number; above: boolean; lift: number; heart: T.Vector3; fall: Fall }
 
 export async function startMat(root: HTMLElement) {
@@ -73,12 +53,8 @@ export async function startMat(root: HTMLElement) {
     ...others.map((q) => ({ node: q.node, verts: q.verts, lines: [q.lines], rims: [q.rim], drawn: [{ g: q.drawn, from: q.node }] })),
   ];
   const items: Item[] = tags.map((tag, i) => {
-    const thing = things[Number(tag.dataset.model)], holder = new T.Group(), inner = new T.Group();
-    // some CAD files lie on their side: the project says how to turn them (roll, pitch, yaw)
-    const [roll, pitch, yaw] = tag.dataset.turn!.split(' ').map((n) => parseFloat(n) * RAD);
-    inner.rotation.set(pitch, yaw, roll, 'YXZ');
-    const points = shell(thing.verts.map((q) => q.clone().applyQuaternion(inner.quaternion))), box = new T.Box3().setFromPoints(points), mid = box.getCenter(new T.Vector3());
-    inner.position.set(-mid.x, -box.min.y, -mid.z); inner.add(thing.node); holder.add(inner); scene.add(holder);
+    const thing = things[Number(tag.dataset.model)], { holder, points, size, heart } = stand(thing.node, thing.verts, tag.dataset.turn!);
+    scene.add(holder);
     holder.traverse((o) => { if ((o as T.Mesh).isMesh && (o as any).material.isMeshStandardMaterial) o.castShadow = true; });
     thing.lines.forEach((l) => { l.color.copy(INK); l.linewidth = 0.9; l.opacity = 0.5; });
     const prints = thing.drawn.map(({ g, from }) => {
@@ -87,7 +63,7 @@ export async function startMat(root: HTMLElement) {
       scene.add(line);
       return { line, from };
     });
-    return { id: tag.dataset.id!, holder, stand: new T.Matrix4(), points: points.map((q) => q.add(inner.position)), room: new T.Box3(), rims: thing.rims, prints, hop: new Spring(0, 14), top: box.max.y - box.min.y, front: new T.Vector3(), tag, card: cards[i], near: null!, az: 0, above: false, lift: 1, heart: heart(thing.node, holder), fall: null! };
+    return { id: tag.dataset.id!, holder, stand: new T.Matrix4(), points, room: new T.Box3(), rims: thing.rims, prints, hop: new Spring(0, 14), top: size.y, front: new T.Vector3(), tag, card: cards[i], near: null!, az: 0, above: false, lift: 1, heart, fall: null! };
   });
 
   // ── the mat ───────────────────────────────────────────────

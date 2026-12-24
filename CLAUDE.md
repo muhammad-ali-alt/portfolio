@@ -74,7 +74,7 @@ both egg holders). Always paint from these, never from `public/models/`.
   Do not let dedup merge materials (it breaks part selection).
 - `node tools/paint-eggs.mjs <in> <out> quail|robin|chicken`, then `node tools/jpeg-textures.mjs <files>`.
 - Arm pictures: `node tools/render-parts.cjs [outDir]` (steps at its top) draws them from the live 3D code, already cropped, into
-  `src/content/projects/robotic-arm/`. `src/assets/cad/` still holds the old paint until the CAD pages are redone. `public/og.jpg` is a picture of the front page.
+  `src/content/projects/robotic-arm/`. It also draws the vehicle's picture for the CAD library. `public/og.jpg` is a picture of the front page.
 - `tools/stl2glb.py` converts a SolidWorks STL to GLB.
 - Resume: `tools/resume/make_resume.py [web]` + `pdf.cjs`. The web copy (no phone) goes to
   `public/files/muhammad-ali-resume-mechanical.pdf`. Pass the phone only via the `PHONE` env var.
@@ -125,8 +125,11 @@ both egg holders). Always paint from these, never from `public/models/`.
   Everything is a function of the time `t`. The front wall goes see through
   (`seeIn`), because a normal wall hides the eggs. Eggs are set down gently, not dropped. A large egg (57 x 44 mm) only clears the bottom ring blunt end down. Foam, eggs, rod and rod hole are drawn to fit and the page says so.
   Check with `node tools/check-egg-page.cjs`, redraw its pictures with `node tools/render-eggs.cjs`. The Work page shows the last model in the project's `models` list, so add the newest version at the end.
-  Next: CVT page in the same pattern (it still uses `[slug].astro`), then CAD, Notebook, Toolbox on `Site.astro`, the CAD page models
-  and `src/assets/cad/` pictures in the new gradient (still the old paint, so they match each other), wire the CMS edit mode, then delete `Base.astro` with the old home parts (AsciiPond, ProfileCard, hero fields in `home.json`).
+  CAD library (`src/pages/cad/`, `CadTile.astro`, `PartStage.astro`, `src/scripts/part.ts`, he asked for it to match the site): every part on its own small blueprint, grouped by project. On its page the part falls onto
+  its own drawing with two real dimensions measured from the model, then a drag turns it. A part of the arm is taken out of the whole arm (`only` in `loadArm`), so it keeps its color. `modelOrientation` in a CAD entry lays a part
+  flat, give one to any part that would tip over. The pictures are the ones in the project folders. Check with `node tools/check-cad-page.cjs`, it also compares every drawing with the size in the content file.
+  `src/assets/cad/` is not used by anything anymore, he can delete it.
+  Next: CVT page in the same pattern (it still uses `[slug].astro`), then Notebook and Toolbox on `Site.astro`, wire the CMS edit mode, then delete `Base.astro` with the old home parts (AsciiPond, ProfileCard, hero fields in `home.json`).
 - Portfolio PDF for applications (first used for Figure AI): `public/files/muhammad-ali-portfolio.pdf`, unlinked on the site.
   Rebuild: `python3 tools/portfolio-pdf/prep.py`, then `node tools/portfolio-pdf/build.cjs` (warns if a page overflows).
   He still has to confirm: contact email ali.mcrofton@gmail.com, "four years as an assistant mechanic, about 20 vehicles a week",

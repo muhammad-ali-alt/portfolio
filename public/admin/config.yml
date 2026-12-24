@@ -377,7 +377,6 @@ collections:
       - { label: Hide from the site (draft), name: draft, widget: boolean, default: false }
       - { label: 3D model (.glb), name: model, widget: file, required: false, media_folder: /public/models, public_folder: /models }
       - { label: 3D model rotation, name: modelOrientation, widget: string, required: false }
-      - { label: 3D starting camera, name: modelOrbit, widget: string, required: false }
       - label: Images
         name: images
         widget: list
