@@ -79,5 +79,8 @@ const list = projects.filter(file), also = list.map((p) => file(p)!).filter((m) 
   /* no WebGL: the title and the links */
   .mat:global(.is-flat) { height: auto; min-height: 0; padding: calc(var(--bar) + var(--s4)) max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter))) 0; }
   .mat:global(.is-flat) h1 { position: static; }
-  .mat:global(.is-flat) :is(canvas, .mt-tags, .mt-card) { display: none; }
+  .mat:global(.is-flat) :is(canvas, .mt-card) { display: none; }
+  .mat:global(.is-flat) .mt-tags { display: grid; gap: var(--s3); margin-top: var(--s4); }
+  .mat:global(.is-flat) .mt-tag { position: static; justify-items: start; padding: 0; background: none; color: var(--ink); text-align: left; white-space: normal; opacity: 1; }
+  .mat:global(.is-flat) .mt-tag b { font-size: var(--t-3); } .mat:global(.is-flat) .mt-tag span { display: block; color: var(--ink-2); }
 </style>

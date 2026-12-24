@@ -12,7 +12,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 
 **Working, live and approved**
 - Front page: only the 3D arm, which hunts the cursor like a crocodile, then a blueprint section on scroll.
-- Work: vehicle, arm and egg holder stand on one giant blueprint. Clicking one flies the camera to it like a drone. Picture strips below.
+- Work: vehicle, arm and egg holder stand on one giant blueprint. Clicking one flies the camera to it like a drone. The picture strips below it are gone, he asked.
 - Robotic arm page: scrolling builds the arm part by part, then sliders move each joint inside the CAD limits.
 - About. Tested on the live site at desktop and phone size with no errors on Work and the arm page.
 
