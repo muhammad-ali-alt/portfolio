@@ -94,7 +94,7 @@ I found each joint's pivot from where the parts touch in the CAD. The wrist turn
 
 ## Parts
 
-All eight parts, in the order they were modeled. With both jaws, they use about 580 cm³ of material. Sizes and material volumes are measured from the STL exports. Pick any of them in the 3D assembly above to inspect it or view it on its own.
+All eight parts, in the order they were modeled. With both jaws, they use about 580 cm³ of material. Sizes and material volumes are measured from the STL exports. Every step of the build above links to that part in 3D.
 
 | # | Part | Envelope (mm) | Material | Status |
 |---|---|---|---|---|

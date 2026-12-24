@@ -47,7 +47,7 @@ const shade = (k: number) => `color-mix(in oklab, var(--c${4 - Math.floor((k * 3
       ))}
       <li class="bn-card bn-pose" data-name={d.title}>
         <h2>Now move it</h2>
-        <p>Each slider stops where the parts would first touch in the CAD.</p>
+        <p>Each joint stops where parts would first touch in the CAD, measured one joint at a time. The base and the gripper turn all the way around.</p>
         {rig.joints.map((j) => <label><span>{j.label}</span><input type="range" min={j.min} max={j.max} value="0" data-joint={j.id} data-wide={j.max - j.min >= 360 ? '' : undefined} /><output>0°</output></label>)}
         <label><span>Gripper</span><input type="range" min="0" max="100" value="39" /><output>half open</output></label>
         <p class="bn-do"><button type="button" class="btn bn-play">Show me each joint</button><button type="button" class="btn btn-line bn-rest">Reset</button></p>
@@ -76,7 +76,7 @@ const shade = (k: number) => `color-mix(in oklab, var(--c${4 - Math.floor((k * 3
   .bn-nums div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
   .bn-nums dd { margin: 0; font: 800 var(--t-3)/1 var(--display); letter-spacing: -0.01em; }
   .bn-nums dt { margin-top: 6px; color: var(--ink-2); font-size: var(--t-0); }
-  .bn-credit { margin: var(--s4) 0 0; color: var(--ink-2); font-size: var(--t-0); max-width: 40ch; }
+  .bn-credit { margin: var(--s4) 0 0; color: var(--ink-2); font-size: var(--t-0); max-width: 40ch; text-wrap: balance; }
 
   .bn-layer { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: clip; background: var(--paper); }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; display: block; }

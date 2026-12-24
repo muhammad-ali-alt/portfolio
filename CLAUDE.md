@@ -73,10 +73,8 @@ both egg holders). Always paint from these, never from `public/models/`.
   Materials are named `<part>|<finish>`; the assembly viewer selects by the part before the `|`.
   Do not let dedup merge materials (it breaks part selection).
 - `node tools/paint-eggs.mjs <in> <out> quail|robin|chicken`, then `node tools/jpeg-textures.mjs <files>`.
-- After repainting, rerender the part pictures with `tools/render-parts.cjs` (steps at its top), crop to
-  the alpha bounding box with a 4% margin, and save to both `src/content/projects/robotic-arm/` and
-  `src/assets/cad/` (names: assembly/arm-assembly, cover+grip, grip-iso, actuator, wrist, yoke, shoulder,
-  upper-arm, lower-arm, base). Regenerate `public/og.jpg` if the assembly picture changed.
+- Arm pictures: `node tools/render-parts.cjs [outDir]` (steps at its top) draws them from the live 3D code, already cropped, into
+  `src/content/projects/robotic-arm/`. `src/assets/cad/` still holds the old paint until the CAD pages are redone. `public/og.jpg` is a picture of the front page.
 - `tools/stl2glb.py` converts a SolidWorks STL to GLB.
 - Resume: `tools/resume/make_resume.py [web]` + `pdf.cjs`. The web copy (no phone) goes to
   `public/files/muhammad-ali-resume-mechanical.pdf`. Pass the phone only via the `PHONE` env var.
@@ -98,8 +96,8 @@ both egg holders). Always paint from these, never from `public/models/`.
 ## Open threads (carry into new sessions)
 
 - Redesign status (Dec 24 2026): lives on branch `claude/elegant-clarke-cixaha`, preview https://claude-elegant-clarke-cixaha.aliworks-umd.pages.dev.
-  He approved the first push of the front page only: show him and ask before every new push, and merge to `main` only when he says so.
-  Leave the old GitHub `redesign` branch alone (3 commits exist only there). Done on the new `Site.astro` layout: front page, Work, About.
+  The front page, Work and About tabs are approved and live on `main` (Dec 24 2026). Show him and ask before every new push, and merge to `main` only when he says so.
+  Leave the old GitHub `redesign` branch alone (3 commits exist only there). Done on the new `Site.astro` layout: front page, Work, About. Built and waiting for his approval: the robotic arm project page.
   Look he picked: warm gray page (white was too bright), the arm in one orange gradient (light gripper, dark base), and the scroll section
   as a real blueprint (blue sheet, grid, zones, title block, scale bar). Titles in Cooper Hewitt 800 (his pick). Tokens are in `src/styles/site.css`.
   Front page is only the arm: Selected work and About live in their own tabs, no description text over the drawing. 3D scene:
@@ -107,8 +105,12 @@ both egg holders). Always paint from these, never from `public/models/`.
   anything that moves per frame uses transforms only, no garbage, resize only right before a draw). No ring or circle around the arm, he hates it.
   His references: animejs.com engine, rikoutaku.work, Badge Factory (project pages: parts assemble step by step), ishirgupta.com
   (more pictures, fewer words), daoho.dev (calm first screen), jatin4224.info (clear tabs, © footer), teki.gg (leads the design).
-  Next: project pages (arm first), CAD, Notebook, Toolbox on `Site.astro`, rerender the arm pictures in the new
-  gradient, wire the CMS edit mode, then delete `Base.astro` with the old home parts (AsciiPond, ProfileCard, hero fields in `home.json`).
+  Robotic arm page (`src/pages/work/robotic-arm.astro`, `ArmBench.astro`, `src/scripts/arm-bench.ts`): the parts lie on a blueprint and build the arm as you
+  scroll, one short line per part (`step` in the content file), the bar at the bottom is the material used so far, then sliders move the arm inside the CAD
+  limits. Pictures and numbers first, long notes closed. `src/scripts/arm-model.ts` loads and paints the arm for both pages.
+  Check it with `node tools/check-arm-page.cjs`. `src/styles/site.css` turns the moving figures into blueprints on new pages.
+  Next: OTV, egg holder and CVT pages in the same pattern (they still use `[slug].astro`), then CAD, Notebook, Toolbox on `Site.astro`, the CAD page models
+  and `src/assets/cad/` pictures in the new gradient (still the old paint, so they match each other), wire the CMS edit mode, then delete `Base.astro` with the old home parts (AsciiPond, ProfileCard, hero fields in `home.json`).
 - Portfolio PDF for applications (first used for Figure AI): `public/files/muhammad-ali-portfolio.pdf`, unlinked on the site.
   Rebuild: `python3 tools/portfolio-pdf/prep.py`, then `node tools/portfolio-pdf/build.cjs` (warns if a page overflows).
   He still has to confirm: contact email ali.mcrofton@gmail.com, "four years as an assistant mechanic, about 20 vehicles a week",
