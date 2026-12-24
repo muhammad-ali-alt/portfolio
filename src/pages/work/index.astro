@@ -1,26 +1,12 @@
 ---
-// The Work tab: the featured projects in 3D on one giant mat, then whatever is still being worked on.
+// The Work tab: the featured projects in 3D on one giant mat, and nothing else (he asked).
 import Site from '../../layouts/Site.astro';
 import WorkMat from '../../components/WorkMat.astro';
 import { site } from '../../lib/data';
-import { getProjects, getFeatured } from '../../lib/content';
+import { getFeatured } from '../../lib/content';
 
 const featured = await getFeatured();
-const bench = (await getProjects()).filter((p) => !p.data.featured && !p.data.sample);
 ---
 <Site title="Work" description={`Engineering projects by ${site.name}: CAD, robotics, motorsport and aerospace.`}>
   <WorkMat projects={featured} />
-  {bench.length > 0 && (
-    <section class="wrap bench">
-      <h2>On the bench now</h2>
-      {bench.map((p) => <p><a href={`/work/${p.id}/`}>{p.data.title}</a>, {p.data.context}. {p.data.brief?.how ?? p.data.summary}</p>)}
-    </section>
-  )}
 </Site>
-
-<style>
-  .bench { margin-top: var(--s5); }
-  .bench h2 { font-size: var(--t-3); line-height: 1.05; }
-  .bench p { margin: 12px 0 0; max-width: 62ch; color: var(--ink-2); }
-  .bench a { color: var(--ink); font-weight: 650; }
-</style>
