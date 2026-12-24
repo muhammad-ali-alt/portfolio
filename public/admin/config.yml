@@ -44,7 +44,7 @@ collections:
   - name: projects
     label: Projects
     label_singular: Project
-    description: Each project gets its own page and appears in the Work index. Turn on Featured to show it on the home page.
+    description: Each project gets its own page and appears in the Work index. Turn on Featured to show its pictures on the Work page.
     folder: src/content/projects
     path: '{{slug}}/index'
     create: true
@@ -67,7 +67,7 @@ collections:
         name: brief
         widget: object
         required: false
-        hint: 'One sentence each. Shown on the home cards and at the top of the project page.'
+        hint: 'One sentence each. Shown on the Work page and at the top of the project page.'
         fields:
           - { label: What is it, name: what, widget: text }
           - { label: How (what I did), name: how, widget: text }
@@ -78,7 +78,7 @@ collections:
       - { label: Completion date, name: endDate, widget: datetime, format: 'YYYY-MM-DD', date_format: 'YYYY-MM-DD', time_format: false, required: false }
       - { label: Context, name: context, widget: select, options: [Personal, Academic, Terps Racing, Terps Rockets, Research, Internship, Club, Competition, Other] }
       - { label: Engineering disciplines, name: disciplines, widget: select, multiple: true, min: 1, options: [Mechanical Design, CAD, Robotics, Aerospace, Space, Autonomy, Electronics, Simulation, Manufacturing, 3D Printing, Software, Data Analytics, Research, Product Development] }
-      - { label: Featured on home page, name: featured, widget: boolean, default: false }
+      - { label: Featured on the Work page, name: featured, widget: boolean, default: false }
       - { label: Home page position, name: order, widget: number, value_type: int, required: false, hint: 'Optional. Lower numbers show first among featured projects.' }
       - { label: Hide from the site (draft), name: draft, widget: boolean, default: false, hint: 'On = the project disappears from the public site but stays saved here.' }
       - { label: Archived, name: archived, widget: boolean, default: false, hint: 'On = removed from listings, but its page and links keep working.' }
@@ -93,7 +93,7 @@ collections:
         default: []
         required: false
         summary: '{{fields.value}} {{fields.label}}'
-        hint: 'Up to three real numbers, shown large on the home page. Only numbers you measured or can prove.'
+        hint: 'Up to three real numbers, shown large on the Work page. Only numbers you measured or can prove.'
         fields:
           - { label: Number, name: value, widget: string, hint: 'e.g. 46.5 cm/s' }
           - { label: What it means, name: label, widget: string, hint: 'e.g. measured speed' }
@@ -432,7 +432,7 @@ collections:
         file: src/data/home.json
         fields:
           - { label: Cover introduction, name: lede, widget: text }
-          - { label: Statement, name: statement, widget: string, hint: 'Wrap words in *asterisks* to highlight them.' }
+          - { label: Statement, name: statement, widget: string, hint: 'Shown on the About page. Wrap words in *asterisks* to highlight them.' }
           - { label: Animated cover mosaic, name: heroArt, widget: boolean, default: true, hint: 'Draws the cover image as moving character tiles behind your name.' }
           - { label: Cover image, name: heroImage, widget: image, required: false, hint: 'Any image works and is drawn whole with soft edges. A PNG with a transparent background shows only the subject.' }
           - { label: Cover image for phones, name: heroImageMobile, widget: image, required: false, hint: 'Optional. Drawn with the same moving mosaic on screens under 760 px wide. A tall (portrait) image fits best.' }
@@ -440,20 +440,6 @@ collections:
           - { label: Phone cover credit, name: heroVideoCredit, widget: string, required: false, hint: 'Shown on phones instead of the cover image credit, for the phone image or video.' }
           - { label: Cover image description, name: heroImageAlt, widget: string, required: false }
           - { label: Cover image credit, name: heroCredit, widget: string, required: false, hint: 'The artist, shown on the cover. Required if the image is not yours, e.g. Illustration by Jane Doe' }
-          - label: Sections
-            name: sections
-            widget: list
-            default: []
-            allow_add: false
-            allow_remove: false
-            allow_reorder: true
-            summary: '{{fields.title}}  ({{fields.id}})'
-            hint: 'Drag to reorder. Switch off Visible to hide a section.'
-            fields:
-              - { label: Section, name: id, widget: hidden }
-              - { label: Title, name: title, widget: string }
-              - { label: Small label, name: label, widget: string, required: false }
-              - { label: Visible, name: visible, widget: boolean, default: true }
       - label: Site settings and contact
         name: site
         file: src/data/site.json

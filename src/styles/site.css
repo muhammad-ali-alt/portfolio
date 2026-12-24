@@ -1,11 +1,17 @@
 /* The design system. Every page of the redesign uses these values and nothing else.
-   White page, near black text. The strong colors are only for things you can click and parts that matter. */
+   A warm gray page, near black text and two colors: the orange of the arm, in four steps from the gripper down to the base,
+   and blueprint blue for the drawing and the footer. Orange is only for things you can click and parts that matter. */
 @import '@fontsource-variable/anybody/standard.css';
 @import '@fontsource-variable/archivo/index.css';
 
 :root {
-  --paper: #ffffff; --panel: #f3f4f7; --ink: #10131c; --ink-2: #565c6a; --rule: rgb(16 19 28 / 0.14);
-  --orange: #ff5a1f; --blue: #1f4bff; --yellow: #ffc21a; --night: #0b1230;
+  --paper: #d9d5d0; --panel: #ccc6c0; --ink: #1c140c; --ink-2: #52483e; --rule: color-mix(in oklab, var(--paper), var(--ink) 20%);
+  /* the arm, gripper to base, and the text that sits on each step */
+  --c1: #ffc6ab; --c2: #fd8546; --c3: #a04303; --c4: #441c06;
+  --on1: #1e130e; --on2: #1e130e; --on3: #ffffff; --on4: #ffffff;
+  --accent: var(--c2); --on-accent: var(--on2); --focus: var(--c3);
+  /* the blueprint and the footer. --draft is the line that draws the arm when the page opens */
+  --night: #123f7c; --on-night: #ffffff; --chalk: #cfe2fb; --draft: #1d5c9b;
 
   --display: 'Anybody Variable', 'Arial Black', sans-serif;
   --body: 'Archivo Variable', system-ui, sans-serif;
@@ -21,48 +27,50 @@
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 16px); -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 var(--t-1)/1.55 var(--body); -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { font-family: var(--display); font-weight: 800; font-stretch: 115%; letter-spacing: -0.02em; text-wrap: balance; }
-h2 { font-size: var(--t-4); line-height: 1; margin: 0; }
+h1, h2 { font-size: var(--t-4); line-height: 1; margin: 0; }
 h3 { font-size: var(--t-3); line-height: 1.05; margin: 0; }
 img, video, canvas, svg { max-width: 100%; }
 a { color: inherit; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
 .wrap { width: 100%; max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter); }
-.skip { position: absolute; left: 12px; top: -80px; z-index: 60; background: var(--ink); color: #fff; padding: 12px 16px; border-radius: 10px; }
+.page-top { padding-top: calc(var(--bar) + var(--s5)); }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 60; background: var(--ink); color: var(--paper); padding: 12px 16px; border-radius: 10px; }
 .skip:focus { top: 12px; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 12px;
-  background: var(--ink); color: #fff; border: 1.5px solid var(--ink); cursor: pointer;
+  background: var(--ink); color: var(--paper); border: 1.5px solid var(--ink); cursor: pointer;
   font: 700 var(--t-1)/1 var(--display); font-stretch: 108%; text-decoration: none; transition: background-color 0.18s, border-color 0.18s, color 0.18s;
 }
-.btn:hover { background: var(--orange); border-color: var(--orange); color: var(--ink); }
+.btn:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn-line { background: transparent; color: var(--ink); border-color: var(--rule); }
 .btn-line:hover { background: transparent; border-color: var(--ink); }
 
 /* ── top bar ── */
-.bar { position: fixed; inset: 0 0 auto; z-index: 30; height: var(--bar); transition: color 0.25s; background: linear-gradient(rgb(255 255 255 / 0.94) 60%, rgb(255 255 255 / 0)); }
+.bar { position: fixed; inset: 0 0 auto; z-index: 30; height: var(--bar); transition: color 0.25s; background: linear-gradient(color-mix(in srgb, var(--paper) 94%, transparent) 60%, transparent); }
 .bar .wrap { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .bar a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .bar-name { font: 800 var(--t-1)/1 var(--display); font-stretch: 112%; }
 .bar ul { list-style: none; margin: 0; padding: 0; display: flex; gap: clamp(16px, 2.4vw, 36px); font-size: var(--t-1); }
 .bar li a { border-bottom: 2px solid transparent; }
 .bar li a:hover, .bar [aria-current] { border-bottom-color: currentColor; }
-/* over the scan the bar is part white page, part navy: this keeps the text readable on both */
-.is-scan .bar { color: #fff; background: none; mix-blend-mode: difference; }
+/* over the blueprint each word turns light as the edge passes it */
+.is-scan .bar { background: none; }
+.bar .on-night { color: var(--on-night); }
 .bar-short { display: none; }
 
 /* ── closing block ── */
-.end { background: var(--night); color: #fff; margin-top: var(--s6); padding: var(--s6) 0 var(--s4); }
+.end { background: var(--night); color: var(--on-night); margin-top: var(--s6); padding: var(--s6) 0 var(--s4); }
 .end h2 { max-width: 17ch; }
 .end-mail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: var(--s4) 0 0; }
 .end-mail a { font-size: var(--t-2); font-weight: 600; overflow-wrap: anywhere; }
-.end .btn { background: var(--orange); border-color: var(--orange); color: var(--ink); }
-.end .btn:hover { background: #fff; border-color: #fff; }
-.end-links { list-style: none; margin: var(--s5) 0 0; padding: var(--s3) 0 0; border-top: 1px solid rgb(255 255 255 / 0.2); display: flex; flex-wrap: wrap; gap: 4px var(--s3); }
+.end .btn { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.end .btn:hover { background: var(--on-night); border-color: var(--on-night); color: var(--night); }
+.end-links { list-style: none; margin: var(--s5) 0 0; padding: var(--s3) 0 0; border-top: 1px solid color-mix(in oklab, var(--night), var(--on-night) 25%); display: flex; flex-wrap: wrap; gap: 4px var(--s3); }
 .end-links a { display: inline-flex; align-items: center; min-height: 44px; }
-.end-copy { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px var(--s3); margin: var(--s3) 0 0; color: #b9c8ee; font-size: var(--t-0); }
-.end :focus-visible { outline-color: var(--yellow); }
+.end-copy { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px var(--s3); margin: var(--s3) 0 0; color: var(--chalk); font-size: var(--t-0); }
+.end :focus-visible, .st-in :focus-visible { outline-color: var(--accent); }
 
 @media (max-width: 819px) {
   .bar li a, .bar-name { font-size: var(--t-0); }

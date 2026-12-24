@@ -4,26 +4,6 @@
   "heroImage": "/uploads/hero-arm.png",
   "heroImageAlt": "Render of the six axis desktop robotic arm I modeled in SolidWorks, with callouts on the gripper jaw, lower arm link and base",
   "heroArt": true,
-  "sections": [
-    {
-      "id": "glance",
-      "title": "At a glance",
-      "label": "For recruiters",
-      "visible": true
-    },
-    {
-      "id": "featured",
-      "title": "Selected work",
-      "label": "01",
-      "visible": true
-    },
-    {
-      "id": "about",
-      "title": "About",
-      "label": "05",
-      "visible": true
-    }
-  ],
   "heroCredit": "",
   "heroVideoMobile": "",
   "heroVideoCredit": "",

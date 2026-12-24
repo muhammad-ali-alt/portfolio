@@ -1,212 +1,104 @@
 ---
-// About page: the portrait with a parts list beside it,
-// then the story as a magazine spread.
-// Portrait: save your photo as src/assets/portrait.jpg (portrait
-// orientation, at least 1200 px tall). It appears automatically.
-import { Image } from 'astro:assets';
-import type { ImageMetadata } from 'astro';
-import Base from '../layouts/Base.astro';
-import { about, site, experience, education, achievements } from '../lib/data';
-import { md } from '../lib/markdown';
+// The About tab: the short version for someone in a hurry, then the story, then the record.
+import Site from '../layouts/Site.astro';
+import { about, site, home, education, experience, achievements, skills } from '../lib/data';
+import { md, mdInline } from '../lib/markdown';
 import { photo } from '../lib/responsive';
 
-// Portrait: uploaded in the CMS (about.portrait), or src/assets/portrait.jpg as a fallback.
-const found = import.meta.glob<{ default: ImageMetadata }>('../assets/portrait.{jpg,jpeg,png,webp}', { eager: true });
-const portraitAsset = Object.values(found)[0]?.default;
-const pic = await photo(about.portrait, '(max-width: 860px) 100vw, 45vw');
-const isPh = (s: string) => s.startsWith('PLACEHOLDER');
-const WORK = ['Job', 'Internship', 'Research'];
-const work = experience.filter((e) => WORK.includes(e.type));
-const involvement = experience.filter((e) => !WORK.includes(e.type));
+const school = education[0];
+const teams = experience.filter((e) => e.type === 'Team');
+const shop = experience.find((e) => /mechanic/i.test(e.role));
+const tools = skills.filter((g) => ['Design', 'Making', 'Programming and data'].includes(g.group)).flatMap((g) => g.items.map((i) => i.name));
+const face = await photo(about.portrait, '(max-width: 819px) 100vw, 36vw');
+const PAID = ['Job', 'Internship', 'Research'];
+const jobs = experience.filter((e) => PAID.includes(e.type)), groups = experience.filter((e) => !PAID.includes(e.type));
+const lists = [['Learning now', about.learning], ['Into', about.interests], ['Heading toward', about.goals]] as const;
 ---
-<Base title="About" sheet="05 · About" description={`About ${site.name}, mechanical engineering student at the ${site.school}.`}>
-  <article class="wrap">
-    <header class="page-head">
-      <h1>General assembly, <span class="serif">one engineer</span></h1>
-    </header>
+<Site title="About" description={`About ${site.name}, mechanical engineering track student at the ${site.school}.`}>
+  <section class="wrap page-top me">
+    {about.portrait && <img class="me-pic" {...face} alt={`Portrait of ${site.name}`} decoding="async" />}
+    <div>
+      <h1>About</h1>
+      <p class="me-say" set:html={mdInline(home.statement)} />
+      <dl class="facts">
+        {school && <div><dt>School</dt><dd>{school.institution}<span>{school.program} track, {school.field}</span><span>{school.dates}{school.gpa && `, GPA ${school.gpa}`}</span></dd></div>}
+        {teams.length > 0 && <div><dt>Teams</dt><dd>{teams.map((t) => <span>{t.org.split(',')[0]}, {t.role.toLowerCase()}</span>)}</dd></div>}
+        {shop && <div><dt>Shop time</dt><dd>{shop.dates}<span>{shop.summary}</span></dd></div>}
+        <div><dt>Tools</dt><dd>{tools.join(', ')}</dd></div>
+      </dl>
+    </div>
+  </section>
 
-    <!-- SPREAD 1: portrait + parts list -->
-    <section class="spread" data-edit="/admin/#/collections/pages/entries/about" data-edit-label="Edit intro and portrait">
-      <figure class="portrait">
-        <div class="photo">
-          {about.portrait ? (
-            <img {...pic} alt={`Portrait of ${site.name}`} loading="eager" decoding="async" />
-          ) : portraitAsset ? (
-            <Image src={portraitAsset} alt={`Portrait of ${site.name}`} widths={[500, 800, 1200]} sizes="(max-width: 860px) 100vw, 45vw" loading="eager" />
-          ) : (
-            <div class="ph-photo mono">
-              <span>Portrait goes here</span>
-              <span>Upload one in the CMS: About me, Portrait</span>
-            </div>
-          )}
-        </div>
-        <figcaption class="label">Fig. 1, {site.name}, {site.school}</figcaption>
-      </figure>
+  <section class="wrap part story">
+    <div><h2>Background</h2><Fragment set:html={md(about.story)} /></div>
+    <div><h2>How I work on problems</h2><p>{about.approach}</p></div>
+  </section>
 
-      <div class="bom">
-        <p class="intro">{about.intro}</p>
-        <table>
-          <caption class="label">Parts list</caption>
-          <thead class="label"><tr><th>Item</th><th>Description</th><th>Spec</th></tr></thead>
-          <tbody>
-            {about.callouts.map((c, i) => (
-              <tr><td class="mono">{i + 1}</td><td>{c.label}</td><td>{c.value}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+  <section class="wrap part lists">
+    {lists.map(([title, items]) => <div><h2>{title}</h2><ul>{items.map((x) => <li>{x}</li>)}</ul></div>)}
+  </section>
+
+  <section class="wrap part">
+    <h2>Work history</h2>
+    <ol class="rows">
+      {jobs.map((j) => (
+        <li>
+          <span class="when">{j.dates}</span>
+          <span><b>{j.role}</b><span>{j.link ? <a href={j.link}>{j.org}</a> : j.org}</span></span>
+          <div>{j.summary}{j.highlights.length > 0 && <details><summary>What I did</summary><ul>{j.highlights.map((h) => <li>{h}</li>)}</ul></details>}</div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="wrap part">
+    <h2>Teams and clubs</h2>
+    <ol class="rows">{groups.map((g) => <li><span class="when">{g.dates}</span><span><b>{g.org.split(',')[0]}</b><span>{g.role}</span></span><div>{g.summary}</div></li>)}</ol>
+  </section>
+
+  <section class="wrap part">
+    <h2>Education</h2>
+    <ol class="rows">{education.map((e) => <li><span class="when">{e.dates}</span><span><b>{e.institution}</b><span>{[e === school ? `${e.program} track` : e.program, e.field].filter(Boolean).join(', ')}</span></span><div>{e.description}{e.coursework.length > 0 && <details><summary>Classes</summary><ul>{e.coursework.map((c) => <li>{c}</li>)}</ul></details>}</div></li>)}</ol>
+  </section>
+
+  {achievements.length > 0 && (
+    <section class="wrap part">
+      <h2>Certificates and awards</h2>
+      <ol class="rows">{achievements.map((a) => <li><span class="when">{a.date}</span><span><b>{a.link ? <a href={a.link}>{a.title}</a> : a.title}</b></span><div>{a.issuer}</div></li>)}</ol>
     </section>
+  )}
 
-    <!-- SPREAD 2: story -->
-    <section class="story" data-edit="/admin/#/collections/pages/entries/about" data-edit-label="Edit biography">
-      <div class="col-a">
-        <h2 class="label">Background</h2>
-        <div class="bio" set:html={md(about.story)} />
-        <h2 class="label">How I work on problems</h2>
-        <p class:list={{ ph: isPh(about.approach) }}>{about.approach}</p>
-      </div>
-      <div class="col-b">
-        <div class="box">
-          <h2 class="label">Currently learning</h2>
-          <ul>{about.learning.map((x) => <li class:list={{ ph: isPh(x) }}>{x}</li>)}</ul>
-        </div>
-        <div class="box">
-          <h2 class="label">Drawn to</h2>
-          <ul>{about.interests.map((x) => <li class:list={{ ph: isPh(x) }}>{x}</li>)}</ul>
-        </div>
-        <div class="box">
-          <h2 class="label">Heading toward</h2>
-          <ol>{about.goals.map((x) => <li class:list={{ ph: isPh(x) }}>{x}</li>)}</ol>
-        </div>
-      </div>
-    </section>
-
-    <!-- education -->
-    {education.length > 0 && (
-      <section class="history" data-edit="/admin/#/collections/records/entries/education" data-edit-label="Edit education">
-        <div class="section-head"><h2>Education</h2><span class="label">{education.length}</span></div>
-        <ol class="jobs">
-          {education.map((e) => (
-            <li>
-              <span class="mono when">{e.dates}</span>
-              <span class="role"><strong>{e.institution}</strong><span>{e.program}{e.field && ` · ${e.field}`}</span>{e.gpa && <span class="mono">GPA {e.gpa}</span>}</span>
-              <span class="jnote">
-                {e.description && <span>{e.description} </span>}
-                {e.coursework.length > 0 && <span class="course">{e.coursework.join(' · ')}</span>}
-                {e.achievements.length > 0 && <span class="course">{e.achievements.join(' · ')}</span>}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-    )}
-
-    <!-- work history and involvement -->
-    <section class="history" data-edit="/admin/#/collections/records/entries/experience" data-edit-label="Edit experience">
-      <div class="section-head"><h2>Work history</h2><span class="label">{work.length}</span></div>
-      <ol class="jobs">
-        {work.map((j) => (
-          <li>
-            <span class="mono when">{j.dates}</span>
-            <span class="role"><strong>{j.role}</strong><span>{j.link ? <a href={j.link}>{j.org}</a> : j.org}</span></span>
-            <span class="jnote">{j.summary}{j.highlights.length > 0 && <ul class="hl">{j.highlights.map((h) => <li>{h}</li>)}</ul>}</span>
-          </li>
-        ))}
-      </ol>
-      {involvement.length > 0 && (
-        <>
-          <div class="section-head inv-head"><h2>Teams and involvement</h2><span></span></div>
-          <ul class="inv">{involvement.map((x) => <li><strong>{x.org}</strong>, {x.role.toLowerCase()} <span class="mono when">{x.dates}</span></li>)}</ul>
-        </>
-      )}
-    </section>
-
-    <!-- achievements -->
-    {achievements.length > 0 && (
-      <section class="history" data-edit="/admin/#/collections/records/entries/achievements" data-edit-label="Edit achievements">
-        <div class="section-head"><h2>Achievements and certificates</h2><span class="label">{achievements.length}</span></div>
-        <ul class="inv">
-          {achievements.map((a) => (
-            <li class="ach">
-              <span class="mono when">{a.type}</span>
-              <span>{a.link ? <a href={a.link}>{a.title}</a> : a.title}{a.issuer && <span class="iss">, {a.issuer}</span>}</span>
-              <span class="mono when">{a.date}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
-
-    <!-- small facts, like notes in the margin of a drawing -->
-    <section class="notes">
-      <h2 class="label">Notes</h2>
-      <ol>
-        {about.facts.map((f) => <li class:list={{ ph: isPh(f) }}>{f}</li>)}
-        <li>Unless otherwise specified, all dimensions in millimetres.</li>
-      </ol>
-    </section>
-  </article>
-</Base>
-
+  {about.facts.length > 0 && <section class="wrap part"><h2>Also</h2><ul class="also">{about.facts.map((f) => <li>{f}</li>)}</ul></section>}
+</Site>
 
 <style>
-  .page-head { padding-block: clamp(32px, 6vw, 88px) clamp(24px, 4vw, 48px); display: grid; gap: 14px; }
-  .serif { font-family: var(--f-text); font-style: italic; font-weight: 400; font-stretch: 100%; letter-spacing: -0.02em; color: var(--emph); }
+  .me { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s4) var(--s5); align-items: start; }
+  .me-pic { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r); display: block; }
+  .me-say { font-size: var(--t-2); line-height: 1.4; margin: var(--s3) 0 0; max-width: 34ch; text-wrap: pretty; }
+  .me-say :global(em) { font-style: normal; font-weight: 700; }
+  .facts { margin: var(--s4) 0 0; border-top: 1px solid var(--rule); }
+  .facts > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--s2); padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .facts dt { font-weight: 700; }
+  .facts dd { margin: 0; }
+  .facts dd span { display: block; color: var(--ink-2); }
 
-  .spread { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 5vw, 80px); align-items: end; }
-  @media (max-width: 860px) { .spread { grid-template-columns: 1fr; } }
-  .portrait { margin: 0; }
-  .photo { position: relative; aspect-ratio: 4 / 5; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
-  .photo :global(img) { border-radius: var(--radius); }
-  .photo :global(img) { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); transition: filter 0.6s; }
-  .photo:hover :global(img) { filter: none; }
-  .ph-photo { position: absolute; inset: 12px; border: var(--bw) dashed var(--rule); display: grid; place-content: center; text-align: center; gap: 6px; color: var(--graphite); font-size: 0.75rem; }
-  figcaption { margin-top: 10px; }
-
-  .intro { font-family: var(--f-display); font-size: calc(clamp(1.4rem, 1rem + 1.4vw, 2.1rem) * var(--h-scale)); font-weight: calc(var(--w-heading) - 100); line-height: 1.2; letter-spacing: var(--track); margin-bottom: 1.5em; }
-  table { width: 100%; border-collapse: collapse; }
-  caption { text-align: left; padding-bottom: 8px; }
-  th { text-align: left; font-weight: 450; padding: 8px 10px 8px 0; border-top: calc(var(--bw) * 1.5) solid var(--ink); border-bottom: var(--bw) solid var(--ink); }
-  td { padding: 12px 10px 12px 0; border-bottom: var(--bw) solid var(--rule); font-family: var(--f-heading); font-size: 1rem; vertical-align: top; transition: background 0.2s; }
-  td:first-child { width: 3rem; }
-
-  .story { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(28px, 5vw, 80px); margin-top: clamp(64px, 9vw, 130px); padding-top: 24px; border-top: var(--bw) solid var(--ink); }
-  @media (max-width: 860px) { .story { grid-template-columns: 1fr; } }
-  .story h2 { font-family: var(--f-mono); font-size: var(--t-mono); font-weight: 450; margin: 0 0 12px; }
-  .col-a p { font-size: clamp(1.1rem, 1rem + 0.4vw, 1.3rem); line-height: 1.55; max-width: 58ch; }
-  .col-a h2:not(:first-child) { margin-top: 2.5em; }
-  .dropcap-p:first-of-type::first-letter { font-family: var(--f-display); font-weight: var(--w-display); font-size: 3.3em; float: left; line-height: 0.85; margin: 0.06em 0.1em 0 0; color: var(--emph); }
-  .col-b { display: grid; gap: 28px; align-content: start; }
-  .box ul, .box ol { margin: 0; padding: 0; list-style: none; }
-  .box li { padding: 8px 0; border-bottom: var(--bw) solid var(--rule); font-family: var(--f-heading); font-size: 1rem; }
-  .box ol { counter-reset: g; }
-  .box ol li { counter-increment: g; display: grid; grid-template-columns: 2rem 1fr; }
-  .box ol li::before { content: counter(g, decimal-leading-zero); font-family: var(--f-mono); font-size: 0.75rem; color: var(--graphite); padding-top: 3px; }
-  .ph { color: var(--graphite); font-style: italic; }
-  li.ph, p.ph { border-left: 2px dashed var(--accent); padding-left: 10px; }
-
-  .history { margin-top: clamp(64px, 9vw, 120px); }
-  .jobs, .inv { list-style: none; margin: 0; padding: 0; }
-  .jobs > li { display: grid; grid-template-columns: 11rem minmax(0, 1.2fr) minmax(0, 1.5fr); gap: 1rem; padding: 16px 0; border-bottom: var(--bw) solid var(--rule); align-items: baseline; }
-  .when { color: var(--graphite); }
-  .role { display: grid; gap: 2px; }
-  .role strong { font-family: var(--f-heading); font-weight: 600; font-size: 1.15rem; }
-  .role span { color: var(--graphite); font-size: 0.95rem; }
-  .jnote { font-size: 0.98rem; line-height: 1.45; }
-  @media (max-width: 760px) { .jobs > li { grid-template-columns: 1fr; gap: 4px; } }
-  .inv-head { margin-top: clamp(40px, 6vw, 64px); }
-  .inv li { padding: 12px 0; border-bottom: var(--bw) solid var(--rule); font-family: var(--f-heading); font-size: 1.05rem; }
-  .inv .when { margin-left: 8px; }
-  .ach { display: grid; grid-template-columns: 8rem 1fr auto; gap: 1rem; align-items: baseline; }
-  .ach .when { margin: 0; }
-  .iss { color: var(--graphite); }
-  @media (max-width: 640px) { .ach { grid-template-columns: 1fr; gap: 2px; } }
-  .course { display: block; margin-top: 4px; color: var(--graphite); font-size: 0.9rem; }
-  .hl { margin: 8px 0 0; padding-left: 1.1em; list-style: disc; display: grid; gap: 4px; color: var(--graphite); font-size: 0.94rem; }
-  .hl li { padding: 0; border: 0; }
-  .bio :global(p) { font-size: clamp(1.1rem, 1rem + 0.4vw, 1.3rem); line-height: 1.55; max-width: 58ch; }
-  .bio :global(p:first-child)::first-letter { font-family: var(--f-display); font-weight: var(--w-display); font-size: 3.3em; float: left; line-height: 0.85; margin: 0.06em 0.1em 0 0; color: var(--emph); }
-  .notes { margin-top: clamp(56px, 8vw, 100px); max-width: 60ch; }
-  .notes h2 { font-family: var(--f-mono); font-size: var(--t-mono); font-weight: 450; margin-bottom: 10px; }
-  .notes ol { margin: 0; padding-left: 1.4em; font-family: var(--f-mono); font-size: 0.82rem; line-height: 1.7; }
+  .part { margin-top: var(--s6); }
+  .part h2 { font-size: var(--t-3); }
+  .story, .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--s4) var(--s5); }
+  .story :global(p) { margin: var(--s2) 0 0; max-width: 58ch; text-wrap: pretty; }
+  .lists h2 { font-size: var(--t-2); }
+  ul, ol { list-style: none; margin: 0; padding: 0; }
+  .lists li, .also li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .also { margin-top: var(--s2); max-width: 62ch; }
+  .rows { margin-top: var(--s3); border-top: 1px solid var(--rule); }
+  .rows > li { display: grid; grid-template-columns: 11rem minmax(0, 5fr) minmax(0, 6fr); gap: var(--s1) var(--s4); padding: 18px 0; border-bottom: 1px solid var(--rule); }
+  .rows b, .rows span > span { display: block; }
+  .when, .rows span > span { color: var(--ink-2); }
+  summary { cursor: pointer; font-weight: 650; width: max-content; padding: 10px 0; }
+  details ul { display: grid; gap: 8px; padding: 0 0 6px 18px; list-style: disc; color: var(--ink-2); }
+  @media (max-width: 819px) {
+    .me { grid-template-columns: 1fr; }
+    .facts > div { grid-template-columns: 5.5rem minmax(0, 1fr); }
+    .rows > li { grid-template-columns: 1fr; }
+  }
 </style>

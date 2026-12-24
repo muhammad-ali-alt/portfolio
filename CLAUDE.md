@@ -53,7 +53,7 @@ whether it makes him easier for a recruiter to evaluate.
 | Which viewer a project gets, and its data | `src/lib/viewers.ts` |
 | Viewers (assembly, annotated photo, stages, software, data) | `src/components/viewers/` |
 | Page pieces | `ProjectHero.astro`, `ProjectExplore.astro`, `CaseStudy.astro`, `ModelViewer.astro`, `AsciiPond.astro` (home cover mosaic) |
-| Home page | `src/pages/index.astro` (cover, At a glance, Selected work) |
+| Home page | `src/pages/index.astro` (only the 3D arm, `ArmStage.astro`); projects are on `src/pages/work/index.astro` |
 | CMS fields | `public/admin/config.yml` (add a field here and in the schema) |
 | 3D models | `public/models/*.glb`; arm part positions `src/data/model-parts/robotic-arm-assembly.json` |
 | Photos, resumes | `public/uploads/`, `public/files/` (after adding a JPG, run `python3 tools/images/make-webp.py`; `src/lib/responsive.ts` serves the WebP copies) |
@@ -97,14 +97,18 @@ both egg holders). Always paint from these, never from `public/models/`.
 
 ## Open threads (carry into new sessions)
 
-- Redesign status (Dec 24 2026): the new front page is built on the local `redesign` branch and waits for his approval. Never push it
-  before he says yes. Design system: `src/styles/site.css` (Anybody titles, Archivo text, white page, orange, blue and yellow only on
-  things you can click or parts that matter). Page frame: `src/layouts/Site.astro`. 3D scene: `src/components/ArmStage.astro` and
-  `src/scripts/arm-stage.ts` (the arm draws itself, is the menu, comes apart on scroll). No ring or circle around the arm, he hates it.
+- Redesign status (Dec 24 2026): lives on branch `claude/elegant-clarke-cixaha`, preview https://claude-elegant-clarke-cixaha.aliworks-umd.pages.dev.
+  He approved the first push of the front page only: show him and ask before every new push, and merge to `main` only when he says so.
+  Leave the old GitHub `redesign` branch alone (3 commits exist only there). Done on the new `Site.astro` layout: front page, Work, About.
+  Look he picked: warm gray page (white was too bright), the arm in one orange gradient (light gripper, dark base), and the scroll section
+  as a real blueprint (blue sheet, grid, zones, title block, scale bar). Title font not picked yet. Tokens are in `src/styles/site.css`.
+  Front page is only the arm: Selected work and About live in their own tabs, no description text over the drawing. 3D scene:
+  `src/components/ArmStage.astro` and `src/scripts/arm-stage.ts` (joints follow the cursor through springs, the base part never moves,
+  anything that moves per frame uses transforms only, no garbage, resize only right before a draw). No ring or circle around the arm, he hates it.
   His references: animejs.com engine, rikoutaku.work, Badge Factory (project pages: parts assemble step by step), ishirgupta.com
   (more pictures, fewer words), daoho.dev (calm first screen), jatin4224.info (clear tabs, © footer), teki.gg (leads the design).
-  Next: work index, project pages, About, then move every page off `Base.astro` and delete it with the old home parts
-  (AsciiPond, ProfileCard, the hero fields in `home.json`) and settle what the Studio does.
+  Next: his font pick, then project pages (arm first), CAD, Notebook, Toolbox on `Site.astro`, rerender the arm pictures in the new
+  gradient, wire the CMS edit mode, then delete `Base.astro` with the old home parts (AsciiPond, ProfileCard, hero fields in `home.json`).
 - Portfolio PDF for applications (first used for Figure AI): `public/files/muhammad-ali-portfolio.pdf`, unlinked on the site.
   Rebuild: `python3 tools/portfolio-pdf/prep.py`, then `node tools/portfolio-pdf/build.cjs` (warns if a page overflows).
   He still has to confirm: contact email ali.mcrofton@gmail.com, "four years as an assistant mechanic, about 20 vehicles a week",

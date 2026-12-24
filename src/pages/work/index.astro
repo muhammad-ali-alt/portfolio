@@ -1,192 +1,164 @@
 ---
+// The Work tab: every project as a strip of pictures and clips, words second.
 import { Image } from 'astro:assets';
-import Base from '../../layouts/Base.astro';
-import { getProjects } from '../../lib/content';
-import { plan, VIEWER_LABEL } from '../../lib/viewers';
-import { DISCIPLINES, CONTEXTS } from '../../content.config';
+import Site from '../../layouts/Site.astro';
+import { site } from '../../lib/data';
+import { getProjects, getFeatured, type Project } from '../../lib/content';
+import { photo } from '../../lib/responsive';
 
-const projects = await getProjects();
-// Only offer filters that at least one project uses.
-// Filters only appear once there are enough projects to need them.
-const showFilters = projects.length >= 8;
-const usedD = DISCIPLINES.filter((d) => projects.some((p) => p.data.disciplines.includes(d)));
-const usedC = CONTEXTS.filter((c) => projects.some((p) => p.data.context === c));
+const featured = await getFeatured();
+const bench = (await getProjects()).filter((p) => !p.data.featured && !p.data.sample);
+
+// Pictures and clips first, words second: everything a project can show, in one strip
+type Shot = { video?: string; poster?: string; photo?: Awaited<ReturnType<typeof photo>>; image?: ImageMetadata; caption: string; alt: string };
+async function shots({ data: p }: Project): Promise<Shot[]> {
+  const real: Shot[] = [];
+  for (const c of p.clips) real.push({ video: c.src, poster: c.poster, caption: c.caption ?? '', alt: '' });
+  for (const g of p.gallery) real.push(g.kind === 'Video' ? { video: g.src, caption: g.caption, alt: '' } : { photo: await photo(g.src, '(max-width: 819px) 80vw, 560px'), caption: g.caption, alt: g.caption });
+  if (real.length) return real;
+  return [
+    ...(p.cover ? [{ image: p.cover, caption: '', alt: p.coverAlt ?? p.title }] : []),
+    ...p.models.filter((m) => m.image).map((m) => ({ image: m.image!, caption: [m.label, m.volume ?? m.note].filter(Boolean).join(', '), alt: m.label })),
+  ];
+}
+const work = await Promise.all(featured.map(async (p) => ({ p, shots: await shots(p), chart: p.data.charts?.find((c) => c.kind === 'bar') })));
 ---
-<Base title="Work" sheet="01 · Work index" description="Index of Muhammad Ali's engineering projects: CAD, robotics, motorsport, aerospace and data.">
-  <section class="wrap">
-    <header class="page-head" data-edit="/admin/#/collections/projects/new" data-edit-label="Add project">
-      <h1>Index of work</h1>
-      <p>Every project gets a number and stays here, finished or not. Filter by discipline or by where the work came from.</p>
-    </header>
-
-    <div class="filters" role="group" aria-label="Filter projects" hidden={!showFilters}>
-      <div class="fgroup" data-group="d">
-        <span class="label">Discipline</span>
-        <button type="button" class="btn" data-value="" aria-pressed="true">All</button>
-        {usedD.map((d) => <button type="button" class="btn" data-value={d} aria-pressed="false">{d}</button>)}
+<Site title="Work" description={`Engineering projects by ${site.name}: CAD, robotics, motorsport and aerospace.`}>
+  <div class="wrap page-top"><h1>Work</h1></div>
+  {work.map(({ p, shots, chart }) => (
+    <article class="job">
+      <div class="wrap job-top">
+        <div>
+          <h2><a href={`/work/${p.id}/`}>{p.data.title}</a></h2>
+          <p>{p.data.brief?.what ?? p.data.summary}</p>
+        </div>
+        <dl class="nums">{p.data.numbers.map((n) => <div><dt>{n.label}</dt><dd>{n.value}</dd></div>)}</dl>
       </div>
-      <div class="fgroup" data-group="c">
-        <span class="label">Context</span>
-        <button type="button" class="btn" data-value="" aria-pressed="true">All</button>
-        {usedC.map((c) => <button type="button" class="btn" data-value={c} aria-pressed="false">{c}</button>)}
-      </div>
-    </div>
-
-    <p class="count label" aria-live="polite" hidden={!showFilters}><span>{projects.length}</span> of {projects.length} entries</p>
-
-    <ol class="index">
-      <li class="row head label" aria-hidden="true">
-        <span>No.</span><span>Title</span><span>Discipline</span><span>Context</span><span>Status</span><span>Started</span>
-      </li>
-      {projects.map((p) => (
-        <li class="row" data-edit={`/admin/#/collections/projects/entries/${p.id}/index`} data-edit-label="Edit" data-d={p.data.disciplines.join('|')} data-c={p.data.context}>
-          <a href={`/work/${p.id}/`}>
-            <span class="mono no">{p.data.number}</span>
-            <span class="title">
-              <strong>{p.data.title}</strong>
-              {p.data.sample && <span class="sample-tag">Sample</span>}
-              {(() => { const h = plan(p.data).hero; return h && h !== 'image' && <span class:list={['vtag mono', { live: h === 'assembly' }]}>{VIEWER_LABEL[h]}</span>; })()}
-              <span class="summary">{p.data.summary}</span>
-            </span>
-            <span class="mono disc">{p.data.disciplines.slice(0, 2).join(', ')}</span>
-            <span class="mono ctx">{p.data.context}</span>
-            <span class="mono status" data-status={p.data.status}>{p.data.status}</span>
-            <span class="mono yr">{p.data.date.getUTCFullYear()}</span>
-          </a>
-          {p.data.cover && (
-            <template>
-              {typeof p.data.cover === 'string' ? <img src={p.data.cover} alt="" /> : <Image src={p.data.cover} alt="" width={480} />}
-            </template>
+      <div class="strip-box">
+        <div class="strip" tabindex="0" role="region" aria-label={`Pictures of the ${p.data.title}`}>
+          {shots.map((s) => (
+            <figure class:list={{ cut: !!s.image }}>
+              {s.video ? (
+                <button type="button" class="clip" aria-label={`Play or pause: ${s.caption}`}><video src={s.video} poster={s.poster} muted loop playsinline preload="metadata"></video></button>
+              ) : s.image ? (
+                <Image src={s.image} alt={s.alt} widths={[500, 900]} sizes="(max-width: 819px) 80vw, 520px" loading="lazy" />
+              ) : (
+                <img {...s.photo} alt={s.alt} loading="lazy" decoding="async" />
+              )}
+              {s.caption && <figcaption>{s.caption}</figcaption>}
+            </figure>
+          ))}
+          {chart && (
+            <figure class="chart">
+              <div class="bars" role="img" aria-label={`${chart.y}: ${chart.series[0].points.map((q) => `${q.x} ${q.y}`).join(', ')}`}>
+                {chart.series[0].points.map((q) => {
+                  const max = Math.max(...chart.series[0].points.map((r) => Number(r.y)));
+                  return <div><b>{Number(q.y).toFixed(1)}</b><i style={`height:${(Number(q.y) / max) * 72}%`}></i><span>{String(q.x)}</span></div>;
+                })}
+              </div>
+              <figcaption>{chart.y}</figcaption>
+            </figure>
           )}
-        </li>
-      ))}
-    </ol>
-    <p class="empty-msg" hidden>Nothing matches that combination yet. Which means there is a project to go build.</p>
-  </section>
-
-  <!-- floating preview that follows the cursor on desktop -->
-  <div class="peek" aria-hidden="true"><div class="peek-inner"></div><span class="peek-no mono"></span></div>
-</Base>
+        </div>
+        <div class="wrap strip-nav"><button class="btn btn-line" type="button" data-go="-1" aria-label="Earlier pictures">←</button><button class="btn btn-line" type="button" data-go="1" aria-label="More pictures">→</button></div>
+      </div>
+    </article>
+  ))}
+  {bench.length > 0 && (
+    <section class="wrap bench">
+      <h2>On the bench now</h2>
+      {bench.map((p) => <p><a href={`/work/${p.id}/`}>{p.data.title}</a>, {p.data.context}. {p.data.brief?.how ?? p.data.summary}</p>)}
+    </section>
+  )}
+</Site>
 
 <script>
-  const rows = [...document.querySelectorAll<HTMLLIElement>('.index .row:not(.head)')];
-  const countEl = document.querySelector('.count span')!;
-  const emptyMsg = document.querySelector<HTMLElement>('.empty-msg')!;
-  const state: Record<string, string> = { d: '', c: '' };
-
-  function apply() {
-    let shown = 0;
-    for (const r of rows) {
-      const ok = (!state.d || r.dataset.d!.split('|').includes(state.d)) && (!state.c || r.dataset.c === state.c);
-      r.hidden = !ok;
-      if (ok) shown++;
-    }
-    countEl.textContent = String(shown);
-    emptyMsg.hidden = shown > 0;
-    const q = new URLSearchParams();
-    if (state.d) q.set('d', state.d);
-    if (state.c) q.set('c', state.c);
-    history.replaceState(null, '', q.size ? `?${q}` : location.pathname);
-  }
-
-  for (const group of document.querySelectorAll<HTMLElement>('.fgroup')) {
-    const key = group.dataset.group!;
-    const buttons = [...group.querySelectorAll<HTMLButtonElement>('button')];
-    const select = (val: string) => {
-      state[key] = val;
-      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === val)));
+  // strip arrows
+  document.querySelectorAll<HTMLElement>('.strip-box').forEach((box) => {
+    const strip = box.querySelector<HTMLElement>('.strip')!, nav = box.querySelector<HTMLElement>('.strip-nav')!;
+    const [prev, next] = nav.querySelectorAll<HTMLButtonElement>('button');
+    const sync = () => {
+      const room = strip.scrollWidth - strip.clientWidth;
+      nav.hidden = room < 8; prev.disabled = strip.scrollLeft < 8; next.disabled = strip.scrollLeft > room - 8;
+      box.classList.toggle('at-end', strip.scrollLeft > room - 8);
     };
-    buttons.forEach((b) => b.addEventListener('click', () => { select(b.dataset.value!); apply(); }));
-    // restore from the URL so filtered views can be shared as links
-    const fromUrl = new URLSearchParams(location.search).get(key);
-    if (fromUrl && buttons.some((b) => b.dataset.value === fromUrl)) select(fromUrl);
-  }
-  apply();
-
-  // Hover preview, only for mouse users.
-  const peek = document.querySelector<HTMLElement>('.peek')!;
-  const inner = peek.querySelector<HTMLElement>('.peek-inner')!;
-  const peekNo = peek.querySelector<HTMLElement>('.peek-no')!;
-  if (matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    let x = 0, y = 0, tx = 0, ty = 0, raf = 0;
-    const loop = () => {
-      x += (tx - x) * 0.18; y += (ty - y) * 0.18;
-      peek.style.transform = `translate(${x}px, ${y}px)`;
-      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(loop) : 0;
-    };
-    for (const r of rows) {
-      r.addEventListener('pointerenter', () => {
-        const tpl = r.querySelector('template');
-        inner.replaceChildren(tpl ? tpl.content.cloneNode(true) : document.createTextNode(''));
-        inner.classList.toggle('blank', !tpl);
-        peekNo.textContent = r.querySelector('.no')!.textContent;
-        peek.classList.add('on');
-      });
-      r.addEventListener('pointerleave', () => peek.classList.remove('on'));
-      r.addEventListener('pointermove', (e) => {
-        tx = e.clientX + 24; ty = e.clientY - 90;
-        if (!raf) raf = requestAnimationFrame(loop);
-      });
-    }
-  }
+    nav.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (b) strip.scrollBy({ left: Number(b.dataset.go) * strip.clientWidth * 0.7, behavior: 'smooth' });
+    });
+    strip.addEventListener('scroll', sync, { passive: true });
+    new ResizeObserver(sync).observe(strip);
+    sync();
+  });
+  // clips play while you can see them, a click pauses. They stay still if the visitor asked for less motion.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const watch = new IntersectionObserver((all) => all.forEach((e) => {
+    const v = e.target as HTMLVideoElement;
+    if (e.isIntersecting && !calm && !v.dataset.held) v.play().catch(() => {}); else v.pause();
+  }), { threshold: 0.4 });
+  document.querySelectorAll<HTMLButtonElement>('.clip').forEach((b) => {
+    const v = b.querySelector('video')!;
+    watch.observe(v);
+    b.addEventListener('click', () => { if (v.paused) { delete v.dataset.held; v.play(); } else { v.dataset.held = '1'; v.pause(); } });
+    v.addEventListener('play', () => b.classList.remove('is-held'));
+    v.addEventListener('pause', () => b.classList.add('is-held'));
+  });
 </script>
 
 <style>
-  .page-head { padding-block: clamp(32px, 6vw, 88px) clamp(24px, 4vw, 48px); display: grid; gap: 14px; max-width: 900px; }
-  .page-head p { color: var(--graphite); max-width: 52ch; margin: 0; }
+  .job { margin-top: var(--s5); }
+  .job + .job { margin-top: var(--s6); }
+  .job-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--s3) var(--s5); }
+  .job-top > div { flex: 1 1 420px; max-width: 620px; }
+  .job h2, .bench h2 { font-size: var(--t-3); line-height: 1.05; }
+  .job h2 a { text-decoration: none; }
+  .job h2 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+  .job-top p { margin: 12px 0 0; color: var(--ink-2); max-width: 56ch; text-wrap: pretty; }
+  .nums { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin: 0; }
+  .nums div { display: flex; flex-direction: column-reverse; }
+  .nums dd { margin: 0; font: 800 var(--t-3)/1 var(--display); font-stretch: 105%; letter-spacing: -0.02em; white-space: nowrap; }
+  .nums dt { margin-top: 6px; color: var(--ink-2); font-size: var(--t-0); }
 
-  .filters[hidden], .count[hidden] { display: none; }
-  .filters { display: grid; gap: 10px; border-top: var(--bw) solid var(--ink); padding-top: 16px; }
-  .fgroup { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .fgroup .label { width: 7.5rem; flex-shrink: 0; }
-  .fgroup button { font-family: var(--f-mono); font-size: 0.75rem; padding: 5px 10px; }
-  @media (max-width: 640px) { .fgroup .label { width: 100%; } }
-  .count { margin: 28px 0 8px; }
+  .strip {
+    /* lines up with .wrap: percentages here measure the page, 100vw would also count the scroll bar */
+    --edge: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter)));
+    display: flex; gap: var(--s2); margin-top: var(--s3); padding: 4px var(--edge); scroll-padding-inline: var(--edge);
+    overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+  }
+  .strip::-webkit-scrollbar { display: none; }
+  figure { margin: 0; flex: none; scroll-snap-align: start; --h: clamp(230px, 31vw, 430px); width: min-content; }
+  figure > img, .clip { display: block; height: var(--h); width: auto; max-width: none; border-radius: var(--r); overflow: hidden; }
+  .clip { padding: 0; border: 0; background: var(--panel); cursor: pointer; position: relative; }
+  .clip video { display: block; height: 100%; width: auto; max-width: none; }
+  .clip::after { content: ''; position: absolute; left: 14px; bottom: 14px; width: 44px; height: 44px; border-radius: 12px; background: #10131c center / 18px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='%23fff'%3E%3Cpath d='M4 2h4v14H4zM11 2h4v14h-4z'/%3E%3C/svg%3E"); opacity: 0; transition: opacity 0.2s; }
+  .clip:hover::after, .clip:focus-visible::after { opacity: 1; }
+  .clip.is-held::after { opacity: 1; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='%23fff'%3E%3Cpath d='M4 2l12 7-12 7z'/%3E%3C/svg%3E"); }
+  .cut > img { background: var(--panel); width: calc(var(--h) * 1.05); object-fit: contain; padding: 28px; }
+  .cut:first-child > img { width: calc(var(--h) * 1.5); }
+  figcaption { margin-top: 10px; color: var(--ink-2); font-size: var(--t-0); line-height: 1.4; }
+  .strip-nav { display: flex; gap: 8px; margin-top: var(--s2); }
+  .strip-nav[hidden] { display: none; }
+  .strip-nav .btn { width: 52px; padding: 0; }
+  .strip-nav .btn:disabled { opacity: 0.35; cursor: default; border-color: var(--rule); }
 
-  .index { list-style: none; margin: 0; padding: 0; }
-  .row a, .row.head {
-    display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr) 11rem 8rem 7.5rem 3.5rem;
-    gap: 1rem; align-items: baseline;
-    padding: 16px 0; border-bottom: var(--bw) solid var(--rule);
-    text-decoration: none;
-  }
-  .row.head { padding: 8px 0; border-bottom-color: var(--ink); }
-  .row a { transition: background calc(0.2s * var(--speed)), padding calc(0.3s * var(--speed)) var(--ease); }
-  .row a:hover { color: inherit; background: color-mix(in srgb, var(--highlight) 6%, var(--paper-2)); padding-left: calc(5px * var(--hover-k)); }
-  .row a:hover .no { color: var(--accent-ink); }
-  .title { display: grid; gap: 4px; justify-items: start; }
-  .title strong { font-family: var(--f-heading); font-size: 1.3rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
-  .vtag { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border: var(--bw) solid var(--rule); border-radius: 999px; color: var(--graphite); }
-  .vtag.live { border-color: var(--accent); color: var(--accent-ink); }
-  .vtag.live::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
-  .summary { color: var(--graphite); font-size: 0.95rem; line-height: 1.4; max-width: 60ch; }
-  .disc, .ctx, .yr { color: var(--graphite); }
-  .yr { text-align: right; padding-right: 8px; }
-  .row[hidden] { display: none; }
-  @media (max-width: 1000px) {
-    .row a, .row.head { grid-template-columns: 5rem minmax(0, 1fr) 7.5rem; }
-    .disc, .ctx, .yr, .row.head span:nth-child(n+3):not(:nth-child(5)) { display: none; }
-  }
-  @media (max-width: 560px) {
-    .row.head { display: none; }
-    .row a { grid-template-columns: 1fr auto; gap: 6px 1rem; }
-    .row .title { grid-column: 1 / -1; grid-row: 2; }
-  }
-  .empty-msg { padding: 32px 0; color: var(--graphite); }
+  .bars { height: var(--h); width: calc(var(--h) * 1.2); background: var(--panel); border-radius: var(--r); padding: 28px 28px 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; text-align: center; font-size: var(--t-0); line-height: 1.25; }
+  .bars > div { display: flex; flex-direction: column; justify-content: end; min-height: 0; }
+  .bars b { font: 800 var(--t-2)/1.2 var(--display); }
+  .bars i { background: var(--ink); border-radius: 6px 6px 0 0; margin-top: 6px; }
+  .bars > div:first-child i { background: var(--accent); }
+  .bars span { margin-top: 8px; min-height: 2.5em; }
 
-  .peek {
-    position: fixed; left: 0; top: 0; width: 240px; z-index: 50; pointer-events: none;
-    opacity: 0; scale: calc(1 - 0.03 * var(--hover-k)); transition: opacity calc(0.2s * var(--speed)), scale calc(0.25s * var(--speed)) var(--ease);
+  .bench { margin-top: var(--s6); }
+  .bench p { margin: 12px 0 0; max-width: 62ch; color: var(--ink-2); }
+  .bench a { color: var(--ink); font-weight: 650; }
+  @media (max-width: 819px) {
+    figure, .cut { width: 80vw; }
+    figure > img, .clip, .clip video, .cut > img, .cut:first-child > img { width: 100%; object-fit: cover; }
+    .cut > img, .cut:first-child > img { object-fit: contain; }
+    .bars { width: 100%; }
+    .nums { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: var(--s3); align-items: start; }
+    .nums div { flex-direction: column-reverse; justify-content: flex-end; }
+    .nums dd { font-size: var(--t-2); }
+    .nums dt { line-height: 1.3; }
   }
-  .peek.on { opacity: 1; scale: 1; }
-  .peek-inner { aspect-ratio: 4 / 3; background: var(--surface); border: var(--bw) solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
-  .peek-inner :global(img) { width: 100%; height: 100%; object-fit: cover; }
-  .peek-inner.blank {
-    background:
-      linear-gradient(var(--rule), var(--rule)) center / 100% 1px no-repeat,
-      linear-gradient(var(--rule), var(--rule)) center / 1px 100% no-repeat,
-      var(--paper-2);
-  }
-  .peek-no { position: absolute; left: 0; bottom: -22px; background: var(--ink); color: var(--paper); padding: 2px 6px; font-size: 0.75rem; }
 </style>

@@ -57,15 +57,7 @@ export const achievements = load('achievements.json', z.object({
   items: z.array(z.object({ title: z.string(), type: z.enum(ACHIEVEMENT_TYPES), issuer: str, date: str, description: str, link: str })),
 }), achievementsJson).items;
 
-// Home page sections: titles, visibility and order. Unknown ids are ignored and
-// missing ones are added back, so the CMS can never break the home page layout.
-const HOME_IDS = ['glance', 'featured', 'about'] as const;
-const homeRaw = load('home.json', z.object({
+export const home = load('home.json', z.object({
   lede: str, statement: str,
   heroImage: str, heroImageAlt: str, heroArt: z.boolean().default(false), heroCredit: str, heroVideoMobile: str, heroVideoCredit: str, heroImageMobile: str,
-  sections: z.array(z.object({ id: z.string(), title: z.string(), label: str, visible: z.boolean().default(true) })).default([]),
 }), homeJson);
-const known = homeRaw.sections.filter((s) => (HOME_IDS as readonly string[]).includes(s.id));
-const missing = HOME_IDS.filter((id) => !known.some((s) => s.id === id)).map((id) => ({ id, title: id, label: '', visible: true }));
-export const home = { ...homeRaw, sections: [...known, ...missing] };
-export const homeSection = (id: (typeof HOME_IDS)[number]) => home.sections.find((s) => s.id === id)!;

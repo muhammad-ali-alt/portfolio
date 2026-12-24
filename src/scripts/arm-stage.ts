@@ -1,8 +1,9 @@
 // The front page scene. One live 3D arm does everything:
 //   1. opens as a CAD line drawing, then fills in with color
-//   2. is the menu: each group of parts is a link
-//   3. comes apart, turns into a drawing and goes back together as you scroll
-// The markup (links, part names, captions) lives in ArmStage.astro. This file only moves things.
+//   2. reaches for the pointer, inside the joint limits measured from the CAD
+//   3. is the menu: each group of parts is a link
+//   4. comes apart, turns into a drawing and goes back together as you scroll
+// The markup (links, part names) lives in ArmStage.astro and every color in site.css. This file only moves things.
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -12,11 +13,10 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import rig from '../data/model-joints/robotic-arm-assembly.json';
 
-type Joint = (typeof rig.joints)[number];
-interface Group { link: HTMLAnchorElement; color: T.Color; anchor: T.Vector3; line: SVGPathElement; side: number; lift: number }
+interface Group { link: HTMLAnchorElement; anchor: T.Vector3; line: SVGPathElement; x: number; y: number }
 interface Part {
   name: string; node: T.Object3D; rest: T.Matrix4; center: T.Vector3; group: number; order: number;
-  gray: { value: number }; lines: LineMaterial; rim: { value: T.Color }; verts: T.Vector3[]; slot: T.Vector3; tag: number; half: number;
+  depth: number; gray: { value: number }; lines: LineMaterial; rim: { value: T.Color }; verts: T.Vector3[]; slot: T.Vector3; tag: number; half: number;
 }
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -27,11 +27,27 @@ const span = (x: number, a: number, b: number) => ease(clamp((x - a) / (b - a)))
 /** Up between a and b, holds, down between c and d. */
 const window4 = (x: number, a: number, b: number, c: number, d: number) => span(x, a, b) * (1 - span(x, c, d));
 
+/** A critically damped spring: starts and stops gently, never overshoots, and moves the same at any frame rate. */
+class Spring {
+  v = 0;
+  constructor(public x: number, private speed: number) {}
+  to(goal: number, dt: number) {
+    const d = this.x - goal, k = this.v + this.speed * d, e = Math.exp(-this.speed * dt);
+    this.x = goal + (d + k * dt) * e;
+    this.v = (this.v - this.speed * k * dt) * e;
+    return this.x;
+  }
+  get busy() { return Math.abs(this.v) > 0.02; }
+}
+
 const FOV = 22;
 const TAN = Math.tan((FOV * Math.PI) / 360);
-const INK = new T.Color('#10131c'), GHOST = new T.Color('#a7acb8'), DRAFT = new T.Color('#1f4bff');
 // Base first: the order the parts line up in when the arm is apart
 const ORDER = ['Base', 'Lower Arm Link', 'Upper Arm Link', 'Shoulder Drive Unit', 'Rotary Yoke Joint', 'Wrist Modul', 'Gripper Actuator', 'grip'];
+// Degrees each joint may move from rest while it follows the pointer: inside the CAD limits, and never folded into itself
+const PLAY: Record<string, [number, number]> = { base: [-110, 110], elbow: [-40, 32], shoulder: [-26, 55], yoke: [-50, 50], wrist: [-65, 30] };
+// Every finish in the CAD becomes a shade of the one arm color: how far it moves from the gradient, and toward the dark or the light end
+const FINISH: Record<string, [number, number]> = { orange: [0, 0], red: [0, 0], slate: [0.72, 0], deep: [0.9, 0], cyan: [0.85, 1], steel: [0.45, 1], brass: [0.5, 1] };
 
 export async function startStage(root: HTMLElement) {
   const canvas = root.querySelector('canvas')!;
@@ -39,7 +55,9 @@ export async function startStage(root: HTMLElement) {
   const hero = root.querySelector<HTMLElement>('.st-hero')!;
   const copy = root.querySelector<HTMLElement>('.st-copy')!;
   const tour = root.querySelector<HTMLElement>('.st-tour')!;
-  const cap = root.querySelector<HTMLElement>('.st-cap')!, plan = root.querySelector<HTMLElement>('.st-plan')!;
+  const cap = root.querySelector<HTMLElement>('.st-cap')!, scale = root.querySelector<HTMLElement>('.st-scale')!, corner = root.querySelector<HTMLElement>('.st-corner')!;
+  const wipes = [...root.querySelectorAll<HTMLElement>('.st-wipe')], edge = root.querySelector<HTMLElement>('.st-edge')!, axisLine = root.querySelector<HTMLElement>('.st-axis')!;
+  const bar = [...document.querySelectorAll<HTMLElement>('.bar a')].map((el) => ({ el, x: 0 }));
   const tags = [...root.querySelectorAll<HTMLElement>('.st-tag')];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -62,33 +80,41 @@ export async function startStage(root: HTMLElement) {
   // scan: between these two x positions (in pixels) everything is a drawing on navy, outside it is solid on white.
   // A part drawn flat takes the page color, so it hides the lines behind it like a real drawing.
   const scan = { value: new T.Vector2(0, 0) }, fill = { value: -1 }, ink = { value: -1 }, px = { value: new T.Vector2(1, 1) };
-  const NIGHT = 'vec3(0.0431, 0.0706, 0.1882)', CHALK = 'vec3(0.84, 0.9, 1.0)';
+  const css = getComputedStyle(root), pen = (name: string) => new T.Color(css.getPropertyValue(name).trim());
+  const flat = (name: string) => ({ value: pen(name).convertLinearToSRGB() }); // written after tone mapping, so already in screen color
+  const paper = flat('--paper'), night = flat('--night'), chalk = flat('--chalk');
+  const ramp = { value: ['--c4', '--c3', '--c2', '--c1'].map(pen) }; // base to gripper
+  const INK = pen('--ink'), DRAFT = pen('--draft'), GHOST = pen('--ink').lerp(pen('--paper'), 0.6);
   const INSIDE = 'float inside = step(uScan.x, gl_FragCoord.x) * step(gl_FragCoord.x, uScan.y);';
 
   const groups: Group[] = [...root.querySelectorAll<HTMLAnchorElement>('.st-link')].map((link, i) => ({
-    link, color: new T.Color(link.dataset.color), anchor: new T.Vector3(), side: 1, lift: 0,
+    link, anchor: new T.Vector3(), x: 0, y: 0,
     line: root.querySelectorAll<SVGPathElement>('.st-leads path')[i],
   }));
   const groupOf = (name: string) => groups.findIndex((g) => g.link.dataset.parts!.split('|').includes(name));
 
-  function surface(src: T.MeshStandardMaterial, part: Pick<Part, 'gray' | 'group'>) {
+  function surface(src: T.MeshStandardMaterial, gray: Part['gray']) {
     const m = src.clone();
-    // the "orange" faces of the CAD take the color of the link this part belongs to
-    if (/\|(orange|red)$/.test(src.name)) { m.color.copy(groups[part.group].color); m.roughness = 0.45; }
-    if (/\|cyan$/.test(src.name)) { m.color.set('#ffffff'); m.metalness = 0; }
+    const [shift, end] = FINISH[src.name.split('|')[1]] ?? [0, 0];
+    m.metalness *= 0.5; m.roughness = Math.max(0.42, m.roughness);
     m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1;
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uScan: scan, uFill: fill, uGray: part.gray });
+      Object.assign(s.uniforms, { uScan: scan, uFill: fill, uGray: gray, uRamp: ramp, uPaper: paper, uNight: night, uFinish: { value: new T.Vector2(shift, end) } });
       s.vertexShader = s.vertexShader
-        .replace('void main() {', 'varying float vWy;\nvoid main() {')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvWy = (modelMatrix * vec4(transformed, 1.0)).y;');
+        .replace('void main() {', 'attribute float tone;\nvarying float vWy, vTone;\nvoid main() {')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvWy = (modelMatrix * vec4(transformed, 1.0)).y; vTone = tone;');
       s.fragmentShader = s.fragmentShader
-        .replace('void main() {', 'varying float vWy;\nuniform vec2 uScan;\nuniform float uFill, uGray;\nvoid main() {')
+        .replace('void main() {', `varying float vWy, vTone;
+          uniform vec2 uScan, uFinish; uniform float uFill, uGray; uniform vec3 uRamp[4], uPaper, uNight;
+          void main() {`)
+        .replace('#include <color_fragment>', `float t = clamp(vTone, 0.0, 1.0) * 3.0;
+          vec3 tint = mix(mix(uRamp[0], uRamp[1], clamp(t, 0.0, 1.0)), mix(uRamp[2], uRamp[3], clamp(t - 2.0, 0.0, 1.0)), clamp(t - 1.0, 0.0, 1.0));
+          diffuseColor.rgb = mix(tint, uFinish.y > 0.5 ? uRamp[3] : uRamp[0] * 0.45, uFinish.x);`)
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
           float lum = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11));
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(mix(0.74, 0.98, lum)), uGray);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, uPaper * mix(0.78, 1.0, lum), uGray);
           ${INSIDE}
-          gl_FragColor.rgb = mix(mix(gl_FragColor.rgb, vec3(1.0), step(uFill, vWy)), ${NIGHT}, inside);`);
+          gl_FragColor.rgb = mix(mix(gl_FragColor.rgb, uPaper, step(uFill, vWy)), uNight, inside);`);
     };
     return m;
   }
@@ -96,8 +122,10 @@ export async function startStage(root: HTMLElement) {
   // ── parts ─────────────────────────────────────────────────
   const parts: Part[] = [];
   const assembly = model.getObjectByName('grip-1')!.parent!;
+  const TALL = new T.Box3().setFromObject(assembly).max.y;
   for (const node of [...assembly.children]) {
     const name = node.name.replace(/-\d$/, '').replace(/_/g, ' ');
+    await new Promise((go) => setTimeout(go)); // one part at a time, so the page never freezes while the arm loads
     const gray = { value: 0 }, rim = { value: new T.Color() }, group = groupOf(name);
     const pos: number[] = [], verts: T.Vector3[] = [], done = new Map<string, T.Material>();
     const inv = node.matrixWorld.clone().invert(), v = new T.Vector3();
@@ -105,23 +133,25 @@ export async function startStage(root: HTMLElement) {
       const mesh = o as T.Mesh;
       if (!mesh.isMesh) return;
       const src = mesh.material as T.MeshStandardMaterial;
-      if (!done.has(src.name)) done.set(src.name, surface(src, { gray, group }));
+      if (!done.has(src.name)) done.set(src.name, surface(src, gray));
       mesh.material = done.get(src.name)!;
       mesh.frustumCulled = false;
       const p = mesh.geometry.attributes.position, ix = mesh.geometry.index!, local = inv.clone().multiply(mesh.matrixWorld);
       // edges are found in millimeters: at meter scale the tiny triangles round to nothing
       for (let i = 0; i < ix.count; i++) { v.fromBufferAttribute(p, ix.getX(i)).applyMatrix4(local).multiplyScalar(1000); pos.push(v.x, v.y, v.z); }
+      // where each point sits on the gradient: its height in the assembled arm, so a part keeps its color when it moves
+      mesh.geometry = mesh.geometry.clone().setAttribute('tone', new T.Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld).y / TALL), 1));
       for (let i = 0; i < p.count; i += 4) verts.push(v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld).clone());
     });
     const soup = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     const edges = new T.EdgesGeometry(soup, 30).attributes.position.array as Float32Array;
-    const lines = new LineMaterial({ color: 0x1f4bff, linewidth: 1, transparent: true });
+    const lines = new LineMaterial({ color: DRAFT, linewidth: 1, transparent: true });
     lines.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uInk: ink, uScan: scan });
+      Object.assign(s.uniforms, { uInk: ink, uScan: scan, uChalk: chalk });
       s.vertexShader = s.vertexShader.replace('void main() {', 'varying float vWy;\nvoid main() {\nvWy = (modelMatrix * vec4(position.y < 0.5 ? instanceStart : instanceEnd, 1.0)).y;');
       s.fragmentShader = s.fragmentShader
-        .replace('void main() {', 'varying float vWy;\nuniform float uInk;\nuniform vec2 uScan;\nvoid main() {\nif (vWy > uInk) discard;')
-        .replace('#include <premultiplied_alpha_fragment>', `${INSIDE}\ngl_FragColor = mix(gl_FragColor, vec4(${CHALK}, 1.0), inside);\n#include <premultiplied_alpha_fragment>`);
+        .replace('void main() {', 'varying float vWy;\nuniform float uInk;\nuniform vec2 uScan;\nuniform vec3 uChalk;\nvoid main() {\nif (vWy > uInk) discard;')
+        .replace('#include <premultiplied_alpha_fragment>', `${INSIDE}\ngl_FragColor = mix(gl_FragColor, vec4(uChalk, 1.0), inside);\n#include <premultiplied_alpha_fragment>`);
     };
     // the outline of curved faces: the same shape pushed out by a pixel, seen from behind
     const rims: T.Mesh[] = [];
@@ -129,7 +159,7 @@ export async function startStage(root: HTMLElement) {
       const mesh = o as T.Mesh;
       if (!mesh.isMesh) return;
       const shell = new T.Mesh(mesh.geometry, new T.ShaderMaterial({
-        side: T.BackSide, uniforms: { uScan: scan, uInk: ink, uPx: px, uRim: rim },
+        side: T.BackSide, uniforms: { uScan: scan, uInk: ink, uPx: px, uRim: rim, uChalk: chalk },
         vertexShader: `uniform vec2 uPx; varying float vWy;
           void main() {
             vWy = (modelMatrix * vec4(position, 1.0)).y;
@@ -137,8 +167,8 @@ export async function startStage(root: HTMLElement) {
             vec2 n = (projectionMatrix * vec4(normalMatrix * normal, 0.0)).xy;
             gl_Position.xy += normalize(n + 1e-6) * uPx * gl_Position.w;
           }`,
-        fragmentShader: `uniform vec2 uScan; uniform vec3 uRim; uniform float uInk; varying float vWy;
-          void main() { if (vWy > uInk) discard; ${INSIDE} gl_FragColor = vec4(mix(uRim, ${CHALK}, inside), 1.0); }`,
+        fragmentShader: `uniform vec2 uScan; uniform vec3 uRim, uChalk; uniform float uInk; varying float vWy;
+          void main() { if (vWy > uInk) discard; ${INSIDE} gl_FragColor = vec4(mix(uRim, uChalk, inside), 1.0); }`,
       }));
       shell.matrix.copy(mesh.matrix); shell.matrixAutoUpdate = false; shell.frustumCulled = false; shell.raycast = () => {};
       rims.push(shell); (mesh.parent as T.Object3D).userData.add = [...((mesh.parent as T.Object3D).userData.add ?? []), shell];
@@ -151,9 +181,9 @@ export async function startStage(root: HTMLElement) {
     node.matrixAutoUpdate = false;
     node.updateMatrix();
     const box = new T.Box3().setFromPoints(verts), center = box.getCenter(new T.Vector3());
-    parts.push({ name: node.name.replace(/_/g, ' '), node, rest: node.matrix.clone(), center, group, order: ORDER.indexOf(name), gray, rim, lines, verts, slot: new T.Vector3(), half: Math.min(box.max.x - box.min.x, box.max.z - box.min.z) / 2, tag: tags.findIndex((t) => t.dataset.part === name) });
+    parts.push({ name: node.name.replace(/_/g, ' '), node, rest: node.matrix.clone(), center, group, order: ORDER.indexOf(name), depth: rig.joints.filter((j) => j.moves.includes(node.name.replace(/_/g, ' '))).length, gray, rim, lines, verts, slot: new T.Vector3(), half: Math.min(box.max.x - box.min.x, box.max.z - box.min.z) / 2, tag: tags.findIndex((t) => t.dataset.part === name) });
   }
-  const height = Math.max(...parts.flatMap((p) => p.verts.map((v) => v.y)));
+  const height = TALL;
 
   // soft contact shadow, so the arm stands on the page instead of floating
   const pad = document.createElement('canvas');
@@ -166,29 +196,56 @@ export async function startStage(root: HTMLElement) {
   scene.add(shadow);
 
   // ── joints ────────────────────────────────────────────────
+  // Every vector and matrix below is reused: a frame leaves no garbage, so the browser never pauses to clean up.
+  const v3 = (a: number[]) => new T.Vector3(a[0], a[1], a[2]);
+  const hinges = rig.joints.map((j) => ({ ...j, axis: v3(j.axis).normalize(), point: v3(j.point) }));
+  const jaws = new Map(rig.jaws.map((j) => [j.node, { axis: v3(j.axis).normalize(), point: v3(j.point), open: j.open }]));
+  // heavy joints answer slower than light ones, so the motion runs from the base out to the gripper
+  const swing: Record<string, Spring> = { base: new Spring(0, 6), elbow: new Spring(0, 6.5), shoulder: new Spring(0, 7.5), yoke: new Spring(0, 8.5), wrist: new Spring(0, 9.5), roll: new Spring(0, 8) };
   const angle: Record<string, number> = { base: 0, elbow: 0, shoulder: 0, yoke: 0, wrist: 0, roll: 0 };
   let grip = 0;
-  const turn = (m: T.Matrix4, axis: number[], point: number[], deg: number) => {
-    if (!deg) return;
-    const a = new T.Vector3(...axis).normalize(), p = new T.Vector3(...point);
-    m.premultiply(new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z))
-      .premultiply(new T.Matrix4().makeRotationAxis(a, (deg * Math.PI) / 180))
-      .premultiply(new T.Matrix4().makeTranslation(p));
-  };
+  const M = new T.Matrix4(), S = new T.Vector3();
+  function turn(m: T.Matrix4, axis: T.Vector3, point: T.Vector3, deg: number) {
+    M.makeRotationAxis(axis, (deg * Math.PI) / 180);
+    S.copy(point).applyMatrix4(M);
+    return m.multiply(M.setPosition(point.x - S.x, point.y - S.y, point.z - S.z));
+  }
+  const links = () => Array.from({ length: hinges.length + 1 }, () => new T.Matrix4());
+  /** out[k] is where everything carried by the first k joints sits. The base itself is out[0]: it never moves. */
+  function chain(at: Record<string, number>, to: T.Matrix4[]) {
+    hinges.forEach((h, k) => turn(to[k + 1].copy(to[k]), h.axis, h.point, clamp(at[h.id] ?? 0, h.min, h.max)));
+  }
+  const now = links(), trial = links();
   /** Where a part sits for the current joint angles, following the pivots measured from the CAD. */
-  function posed(name: string) {
-    const m = new T.Matrix4();
-    const jaw = rig.jaws.find((j) => j.node === name);
-    if (jaw) turn(m, jaw.axis, jaw.point, jaw.open * grip);
-    for (let k = rig.joints.length - 1; k >= 0; k--) {
-      const j: Joint = rig.joints[k];
-      if (j.moves.includes(name)) turn(m, j.axis, j.point, clamp(angle[j.id], j.min, j.max));
+  function posed(q: Part, to: T.Matrix4) {
+    to.copy(now[q.depth]);
+    const jaw = jaws.get(q.name);
+    return jaw ? turn(to, jaw.axis, jaw.point, jaw.open * grip) : to;
+  }
+
+  // ── following the pointer ─────────────────────────────────
+  // Each joint in turn swings the gripper a little closer to the goal (cyclic coordinate descent), starting from rest every time.
+  const REACH = 0.15, want: Record<string, number> = { base: 0, elbow: 0, shoulder: 0, yoke: 0, wrist: 0, roll: 0 };
+  const TIP = parts.filter((p) => p.name.startsWith('grip')).reduce((a, p) => a.add(p.center), new T.Vector3()).divideScalar(2);
+  const axis = new T.Vector3(), pivot = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
+  /** Joint angles that bring the gripper to `goal` and point it at `aim`. */
+  function reach(goal: T.Vector3, aim: T.Vector3) {
+    for (const h of hinges) want[h.id] = 0;
+    for (let round = 0; round < 10; round++) for (const k of [0, 4, 3, 2, 1]) {
+      const h = hinges[k];
+      chain(want, trial);
+      axis.copy(h.axis).transformDirection(trial[k]); pivot.copy(h.point).applyMatrix4(trial[k]);
+      a.copy(TIP).applyMatrix4(trial[hinges.length]).sub(pivot).projectOnPlane(axis);
+      b.copy(k > 2 ? aim : goal).sub(pivot).projectOnPlane(axis);
+      const deg = (Math.atan2(axis.dot(c.crossVectors(a, b)), a.dot(b)) * 180) / Math.PI;
+      // the small pull back to rest keeps the pose relaxed and the path smooth
+      want[h.id] = clamp(want[h.id] * 0.985 + deg * 0.5, ...PLAY[h.id]);
     }
-    return m;
   }
 
   // ── layout: measured again whenever the window changes ─────
-  let area2 = 1, W = 1, H = 1, tall = false, heroH = 1, travel = 1, top = 0;
+  let stale = true, sharp = 1; // drops in steps on a slow machine: a softer picture beats a choppy one
+  let W = 1, H = 1, tall = false, heroH = 1, travel = 1, top = 0;
   const heroView = { x: 0, y: 0, dist: 1 }, apart = { dist: 1, y: 0 };
   const AZ = { hero: 62, apart: 84 }, POL = { hero: 76, apart: 80 };
   const axes = (az: number, pol: number) => {
@@ -198,23 +255,58 @@ export async function startStage(root: HTMLElement) {
     return { dir, right, up: new T.Vector3().crossVectors(dir, right) };
   };
   const MID = new T.Vector3(0, height * 0.5, -0.02);
+  const v = new T.Vector3();
+  const toScreen = (p: T.Vector3) => { v.copy(p).project(cam); return { x: (v.x + 1) * 0.5 * W, y: (1 - v.y) * 0.5 * H }; };
+  function shoot(dir: T.Vector3, look: T.Vector3, dist: number, x: number, y: number) {
+    cam.position.copy(look).addScaledVector(dir, dist);
+    cam.lookAt(look);
+    cam.setViewOffset(W, H, -x, -y, W, H);
+    cam.updateMatrixWorld(true);
+  }
+  const lead = (g: Group) => parts.find((q) => q.name.startsWith(g.link.dataset.parts!.split('|')[0]))!;
+  const spot = new T.Matrix4();
+  /** Where a label's line ends: on the side of the part that faces the label, clear of the parts in front. */
+  function anchor(g: Group, right: T.Vector3) {
+    const q = lead(g);
+    g.anchor.copy(q.center).applyMatrix4(posed(q, spot)).addScaledVector(right, Number(g.link.dataset.side) * q.half * Number(g.link.dataset.end));
+    if (q.order === 0) g.anchor.y -= 0.008;
+    return toScreen(g.anchor);
+  }
+
+  /** Resizing empties the canvas, so it only happens right before a frame is drawn. */
+  function resize() {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, tall ? 2 : 1.75) * sharp);
+    renderer.setSize(W, H, false);
+  }
 
   function layout() {
-    W = layer.clientWidth; H = layer.clientHeight; tall = W < 820;
+    W = layer.clientWidth; H = layer.clientHeight; tall = W < 820 || innerHeight > innerWidth; // same rule as the styles
     heroH = hero.clientHeight; top = root.offsetTop; travel = Math.max(1, tour.offsetHeight - H);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, tall ? 2 : 1.75));
-    renderer.setSize(W, H, false);
     cam.aspect = W / H;
 
     // hero: the arm takes the space the text leaves
-    const text = copy.getBoundingClientRect(), box = root.getBoundingClientRect(), nameEnd = copy.querySelector('h1')!.getBoundingClientRect().right;
+    const text = copy.getBoundingClientRect(), box = root.getBoundingClientRect(), textEnd = Math.max(...[...copy.querySelectorAll('h1, .st-lede')].map((e) => e.getBoundingClientRect().right));
     const area = tall
       ? { x: 0, y: text.bottom - box.top, w: W, h: heroH - (text.bottom - box.top) }
-      : { x: nameEnd - box.left, y: 64, w: W - (nameEnd - box.left), h: heroH - 64 };
+      : { x: textEnd - box.left, y: 64, w: W - (textEnd - box.left), h: heroH - 64 };
     const need = Math.max((height * 1.12) / (area.h * (tall ? 0.94 : 0.9)), 0.25 / (area.w * (tall ? 0.6 : 0.64)));
-    heroView.dist = (need * H) / (2 * TAN); area2 = area.w;
+    heroView.dist = (need * H) / (2 * TAN);
     heroView.x = area.x + area.w * (tall ? 0.47 : 0.45) - W / 2;
     heroView.y = area.y + area.h / 2 - H / 2;
+
+    // the labels stay put while the arm moves, so they are easy to hit. Only their lines follow the parts.
+    const front = axes(AZ.hero, POL.hero), pose = { ...angle };
+    for (const id in angle) angle[id] = 0;
+    chain(angle, now);
+    shoot(front.dir, MID, heroView.dist, heroView.x, heroView.y);
+    for (const g of groups) {
+      const s = anchor(g, front.right), side = Number(g.link.dataset.side), cx = W / 2 + heroView.x;
+      const far = tall ? W * 0.32 : area.w * 0.36, edge = tall ? 14 : 40, wide = g.link.offsetWidth;
+      g.x = side > 0 ? Math.min(cx + far, W - edge - wide) : Math.max(cx - far, edge + wide);
+      g.y = s.y + Number(g.link.dataset.lift) * (tall ? 0.6 : 1);
+      g.link.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) translate(${side < 0 ? '-100%' : '0'}, -50%)`;
+    }
+    Object.assign(angle, pose);
 
     // apart: parts line up base to gripper, across on a desktop, upward on a phone
     const { right, up } = axes(AZ.apart, POL.apart);
@@ -239,40 +331,64 @@ export async function startStage(root: HTMLElement) {
         p.slot.copy(goal).add(flatC.sub(c));
       }
     });
-    apart.y = tall ? roof + room / 2 - H / 2 : -H * 0.08;
+    // on a desktop the row sits halfway between the top border and whatever is lettered at the bottom
+    const ceil = 100, foot = Math.min(cap.offsetTop, corner.offsetTop) - 14;
+    apart.y = (tall ? roof + room / 2 : (ceil + foot) / 2) - H / 2;
     apart.dist = tall ? (total * H) / (room * 2 * TAN) : Math.max(total / (0.9 * 2 * TAN * cam.aspect), 0.2 / (0.42 * 2 * TAN));
-    dirty = true;
+    // part names on the blueprint. The camera and the parts' places do not change while it shows, so once is enough.
+    shoot(axes(AZ.apart, POL.apart).dir, MID, apart.dist, 0, apart.y);
+    const perMeter = H / (2 * TAN * apart.dist), edgeX = W - 18 - Math.max(...tags.map((t) => t.offsetWidth));
+    rows.forEach((r, k) => {
+      const tag = tags[r.mine[0].tag], s = toScreen(r.mine.reduce((a, q) => a.add(q.slot), new T.Vector3()).divideScalar(r.mine.length));
+      if (tall) {
+        tag.style.transform = `translate(${edgeX.toFixed(1)}px, ${s.y.toFixed(1)}px) translateY(-50%)`;
+        tag.querySelector('i')!.style.width = `${Math.max(8, edgeX - 14 - s.x - ((r.x1 - r.x0) / 2) * perMeter).toFixed(0)}px`;
+      } else {
+        const down = k % 2 ? 1 : -1, drop = Math.min(H * 0.2, (foot - ceil) / 2 - tag.offsetHeight);
+        s.x = Math.min(s.x, W - 32 - tag.offsetWidth / 2); // stays inside the border
+        tag.style.transform = `translate(${s.x.toFixed(1)}px, ${(H / 2 + apart.y + down * drop).toFixed(1)}px) translate(-50%, ${down > 0 ? '0' : '-100%'})`;
+        tag.querySelector('i')!.style.width = '';
+      }
+      tag.classList.toggle('is-above', !tall && k % 2 === 0);
+    });
+    bar.forEach((b) => { const r = b.el.getBoundingClientRect(); b.x = r.left + r.width / 2; });
+    // 100 mm at the size the parts are drawn
+    scale.style.width = `${(0.1 * perMeter).toFixed(1)}px`;
+    axisLine.style.top = `${(H / 2 + apart.y).toFixed(1)}px`;
+    stale = dirty = true;
   }
 
   // ── input ─────────────────────────────────────────────────
-  let dirty = true, over = -1, focus = -1, spin = 0, spinTo = 0, leaving = -1, leave = 0;
-  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+  let dirty = true, over = -1, focus = -1, spinTo = 0, leaving = -1, leave = 0;
+  const spin = new Spring(0, 9);
+  const mouse = new T.Vector2();
+  let moved = false; // no pointer yet: the arm rests
   const ray = new T.Raycaster();
-  const pick = (e: PointerEvent) => {
-    const r = canvas.getBoundingClientRect();
-    ray.setFromCamera(new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), cam);
+  const pick = () => {
+    ray.setFromCamera(mouse, cam);
     let o = ray.intersectObject(assembly, true)[0]?.object ?? null;
     while (o && o.parent !== assembly) o = o.parent;
     return o ? parts.find((p) => p.node === o)!.group : -1;
   };
   let drag: { x: number; spin: number; far: boolean } | null = null;
   const ready = () => scrollY - top < heroH * 0.5 && intro >= 1 && leaving < 0;
-  layer.addEventListener('pointermove', (e) => {
+  // events only note where the pointer is, the next frame does the work once
+  let probe = false;
+  const note = (e: PointerEvent) => {
+    mouse.set((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2); moved = true; dirty = true;
+    probe = e.pointerType === 'mouse' && e.target === canvas;
+    if (!probe) over = -1;
     if (drag) {
       if (Math.abs(e.clientX - drag.x) > 5) drag.far = true;
       spinTo = drag.spin + (e.clientX - drag.x) * 0.45;
-    } else if (e.pointerType === 'mouse') {
-      mouse.tx = (e.clientX / innerWidth) * 2 - 1; mouse.ty = (e.clientY / innerHeight) * 2 - 1;
-      over = ready() ? pick(e) : -1;
-      canvas.style.cursor = over >= 0 ? 'pointer' : ready() ? 'grab' : '';
     }
-    dirty = true;
-  });
-  // the headline sits above the canvas, so the arm still follows the pointer over there
-  hero.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mouse.tx = (e.clientX / innerWidth) * 2 - 1; mouse.ty = (e.clientY / innerHeight) * 2 - 1; over = -1; dirty = true; } });
+  };
+  // on the whole window, so the arm also follows over the headline and the top bar
+  addEventListener('pointermove', note);
+  addEventListener('pointerdown', note);
   canvas.addEventListener('pointerdown', (e) => { if (ready() && e.button === 0) { drag = { x: e.clientX, spin: spinTo, far: false }; canvas.setPointerCapture(e.pointerId); } });
   canvas.addEventListener('pointerup', (e) => {
-    if (drag && !drag.far) { const hit = pick(e); if (hit >= 0) groups[hit].link.click(); }
+    if (drag && !drag.far) { const hit = pick(); if (hit >= 0) groups[hit].link.click(); }
     drag = null;
   });
   canvas.addEventListener('pointercancel', () => { drag = null; });
@@ -292,12 +408,14 @@ export async function startStage(root: HTMLElement) {
   addEventListener('pageshow', (e) => { if (e.persisted) { leaving = -1; leave = 0; focus = -1; over = -1; root.style.removeProperty('--leave'); dirty = true; } });
 
   // ── one frame ─────────────────────────────────────────────
-  let intro = calm ? 1 : 0, last = performance.now(), clock = 0;
-  const v = new T.Vector3(), color = new T.Color(), look = new T.Vector3();
-  const toScreen = (p: T.Vector3) => { v.copy(p).project(cam); return { x: (v.x + 1) * 0.5 * W, y: (1 - v.y) * 0.5 * H }; };
+  let intro = calm ? 1 : 0, last = performance.now(), clock = 0, shown = -1, slow = 0;
+  const color = new T.Color(), look = new T.Vector3(), aim = new T.Vector3(), goal = new T.Vector3(), glass = new T.Plane();
+  const spotted = TIP.clone(), eye = [new Spring(TIP.x, 12), new Spring(TIP.y, 12), new Spring(TIP.z, 12)], claw = new Spring(0, 12), scroll = new Spring(scrollY - root.offsetTop, 11);
 
   function frame(dt: number) {
-    const y = scrollY - top;
+    if (stale) { stale = false; resize(); }
+    // a mouse wheel moves the page in jumps, the arm glides after it
+    const page = scrollY - top, y = calm ? page : scroll.to(page, dt);
     const h = clamp(y / heroH);                 // 0 at the top, 1 when the headline is gone
     const p = clamp((y - heroH * 0.75) / (travel + heroH * 0.25)); // 0 to 1 through the teardown
     if (intro < 1) intro = Math.min(1, intro + dt / 2.6);
@@ -306,35 +424,44 @@ export async function startStage(root: HTMLElement) {
 
     // timeline
     const open = window4(p, 0.03, 0.32, 0.8, 0.98);
-    const from = W * clamp((p - 0.66) / 0.14), to = W * clamp((p - 0.34) / 0.14); // the scan line crosses twice
+    const from = Math.round(W * clamp((p - 0.66) / 0.14)), to = Math.round(W * clamp((p - 0.34) / 0.14)); // the scan line crosses twice
 
-    // pointer: the arm looks where you look
-    const k = 1 - Math.exp(-dt * 6);
-    mouse.x += (mouse.tx - mouse.x) * k; mouse.y += (mouse.ty - mouse.y) * k; spin += (spinTo - spin) * k;
-    const alive = calm ? 0 : (1 - h) * clamp((intro - 0.85) / 0.15);
+    // the gripper reaches for the pointer. It holds still while you point at a part or a label, so nothing moves away from a click.
+    spin.to(spinTo, dt);
+    if (probe) { probe = false; over = ready() ? pick() : -1; canvas.style.cursor = over >= 0 ? 'pointer' : ready() ? 'grab' : ''; }
+    const alive = calm ? 0 : (1 - clamp(open * 6)) * clamp((intro - 0.85) / 0.15);
     const on = focus >= 0 ? focus : over;
     const lit = leaving >= 0 ? leaving : ready() ? on : -1;
-    angle.base = alive * mouse.x * 16; angle.shoulder = alive * (4 - mouse.y * 7);
-    angle.yoke = alive * (mouse.x * 14 + Math.sin(clock * 0.9) * 3); angle.wrist = alive * (-mouse.y * 9 + Math.sin(clock * 0.7) * 2 - 4);
-    angle.roll = alive * Math.sin(clock * 0.55) * 7;
+    if (moved && lit < 0 && !drag && alive > 0) {
+      ray.setFromCamera(mouse, cam);
+      glass.setFromNormalAndCoplanarPoint(cam.getWorldDirection(v).negate(), goal.copy(MID).addScaledVector(v, 0.07));
+      ray.ray.intersectPlane(glass, spotted);
+    }
+    if (moved && alive > 0) {
+      aim.set(eye[0].to(spotted.x, dt), eye[1].to(spotted.y, dt), eye[2].to(spotted.z, dt));
+      const far = goal.copy(aim).sub(TIP).length(); // stops short of the pointer and never stretches out of the picture
+      goal.multiplyScalar((REACH * Math.tanh(Math.max(0, far - 0.03) / REACH)) / Math.max(far, 1e-4)).add(TIP);
+      goal.y = Math.max(0.07, goal.y);
+      reach(goal, aim);
+    }
+    want.roll = Math.sin(clock * 0.55) * 5;
+    for (const id in angle) angle[id] = swing[id].to(alive * want[id], dt);
+    chain(angle, now);
     const gripTo = lit >= 0 && lit === parts.find((q) => q.name === 'grip-1')!.group ? 0.75 : 0.12 * alive * (1 + Math.sin(clock * 1.3));
-    grip += (gripTo - grip) * (1 - Math.exp(-dt * 9));
+    grip = claw.to(gripTo, dt);
 
     // camera
     const start = out(clamp(intro / 0.8));
-    const az = mix(AZ.hero - (1 - start) * 95, AZ.apart, ease(clamp(h * 0.6 + p * 4))) - spin * (1 - open) * (1 - h);
+    const az = mix(AZ.hero - (1 - start) * 95, AZ.apart, ease(clamp(h * 0.6 + p * 4))) - spin.x * (1 - open) * (1 - h);
     const pol = mix(POL.hero, POL.apart, h);
-    const { dir } = axes(az, pol);
+    const { dir, right } = axes(az, pol);
     const near = ease(leave);
     let dist = mix(heroView.dist, tall ? heroView.dist * 0.95 : heroView.dist * 1.05, h);
     dist = mix(dist, apart.dist, clamp(open * 1.6)) * mix(1, 0.42, near);
     look.copy(MID);
     if (leaving >= 0) look.lerp(groups[leaving].anchor, near);
-    cam.position.copy(look).addScaledVector(dir, dist);
-    cam.lookAt(look);
     const gone = 1 - ease(h);
-    cam.setViewOffset(W, H, -heroView.x * gone, -heroView.y * gone - apart.y * open, W, H);
-    cam.updateMatrixWorld(true);
+    shoot(dir, look, dist, heroView.x * gone, heroView.y * gone + apart.y * open);
     sun.position.copy(look).add(v.set(0.5, 0.9, 0.35).applyAxisAngle(T.Object3D.DEFAULT_UP, (az * Math.PI) / 180 - 1.1));
     sun.target.position.copy(look);
 
@@ -342,10 +469,13 @@ export async function startStage(root: HTMLElement) {
     const ratio = canvas.width / W, on2 = to > from;
     scan.value.set(on2 ? from * ratio : -9, on2 ? to * ratio : -9);
     px.value.set(1.9 / W, 1.9 / H);
-    root.style.setProperty('--from', `${from.toFixed(1)}px`);
-    root.style.setProperty('--to', `${(to >= W ? W + 6 : to).toFixed(1)}px`);
-    plan.style.visibility = on2 ? 'visible' : 'hidden';
+    // two sheets slide over each other, which the browser can do without repainting the page
+    const shift = to < W ? to - W : from;
+    wipes.forEach((w) => { w.style.transform = `translateX(${shift}px)`; (w.firstElementChild as HTMLElement).style.transform = `translateX(${-shift}px)`; w.style.visibility = on2 ? 'visible' : 'hidden'; });
+    edge.style.transform = `translateX(${to < W ? to : from}px)`;
+    edge.style.visibility = on2 && (to < W || from > 0) ? 'visible' : 'hidden';
     document.documentElement.classList.toggle('is-scan', on2);
+    bar.forEach((b) => b.el.classList.toggle('on-night', on2 && b.x > from && b.x < to));
 
     // the opening: lines climb first, color follows
     ink.value = intro >= 1 ? 99 : mix(-0.02, height * 1.05, ease(clamp(intro / 0.55)));
@@ -353,16 +483,14 @@ export async function startStage(root: HTMLElement) {
     const settled = clamp((intro - 0.7) / 0.3);
 
     parts.forEach((q) => {
-      const m = posed(q.name);
+      const m = posed(q, q.node.matrix);
       const e = ease(clamp(open * 1.5 - (7 - q.order) * 0.07)); // the gripper lets go first, the base last
       if (e > 0) {
-        const c = q.center.clone().applyMatrix4(m), to = c.clone().lerp(q.slot, e);
-        to.y += Math.sin(e * Math.PI) * 0.03 * (q.order % 2 ? 1 : -1);
-        m.premultiply(new T.Matrix4().makeTranslation(-c.x, -c.y, -c.z))
-          .premultiply(new T.Matrix4().makeRotationY((p - 0.55) * 1.5 * e))
-          .premultiply(new T.Matrix4().makeTranslation(to));
+        c.copy(q.center).applyMatrix4(m); b.copy(c).lerp(q.slot, e);
+        b.y += Math.sin(e * Math.PI) * 0.03 * (q.order % 2 ? 1 : -1);
+        m.premultiply(M.makeTranslation(-c.x, -c.y, -c.z)).premultiply(M.makeRotationY((p - 0.55) * 1.5 * e)).premultiply(M.makeTranslation(b));
       }
-      q.node.matrix.copy(m.multiply(q.rest));
+      m.multiply(q.rest);
       const dim = lit >= 0 && q.group !== lit ? 1 : 0;
       q.gray.value += (dim - q.gray.value) * (1 - Math.exp(-dt * 12));
       q.lines.color.copy(DRAFT).lerp(INK, settled);
@@ -377,45 +505,20 @@ export async function startStage(root: HTMLElement) {
 
     // menu labels
     const menu = (1 - clamp(h * 3)) * clamp((intro - 0.82) / 0.18) * (1 - leave);
-    layer.style.setProperty('--menu', menu.toFixed(3));
+    if (menu !== shown) layer.style.setProperty('--menu', (shown = menu).toFixed(3));
     layer.classList.toggle('has-menu', menu > 0.4);
     if (menu > 0) groups.forEach((grp, i) => {
-      const q = parts.find((n) => n.name.startsWith(grp.link.dataset.parts!.split('|')[0]))!;
-      grp.anchor.copy(q.center).applyMatrix4(q.node.matrixWorld.clone().multiply(q.rest.clone().invert()));
-      // end the line on the side of the part that faces its label, clear of the parts in front
-      grp.anchor.addScaledVector(axes(az, pol).right, Number(grp.link.dataset.side) * q.half * Number(grp.link.dataset.end));
-      if (q.order === 0) grp.anchor.y -= 0.008;
-      const s = toScreen(grp.anchor), side = Number(grp.link.dataset.side);
-      const cx = W / 2 + heroView.x, reach = tall ? W * 0.32 : area2 * 0.36;
-      const edge = tall ? 14 : 40, wide = grp.link.offsetWidth;
-      const lx = side > 0 ? Math.min(cx + reach, W - edge - wide) : Math.max(cx - reach, edge + wide), ly = s.y + Number(grp.link.dataset.lift) * (tall ? 0.6 : 1);
-      grp.link.style.transform = `translate(${lx.toFixed(1)}px, ${ly.toFixed(1)}px) translate(${side < 0 ? '-100%' : '0'}, -50%)`;
-      grp.line.setAttribute('d', `M${s.x.toFixed(1)} ${s.y.toFixed(1)}L${(lx - side * 26).toFixed(1)} ${ly.toFixed(1)}H${lx.toFixed(1)}`);
+      const s = anchor(grp, right), side = Number(grp.link.dataset.side);
+      grp.line.setAttribute('d', `M${s.x.toFixed(1)} ${s.y.toFixed(1)}L${(grp.x - side * 26).toFixed(1)} ${grp.y.toFixed(1)}H${grp.x.toFixed(1)}`);
       grp.link.classList.toggle('is-on', lit === i);
       grp.link.classList.toggle('is-off', lit >= 0 && lit !== i);
       grp.line.classList.toggle('is-off', lit >= 0 && lit !== i);
     });
     if (leaving >= 0) root.style.setProperty('--leave', String(clamp((leave - 0.45) / 0.55)));
 
-    // part names
-    if (on2) tags.forEach((tag, i) => {
-      const mine = parts.filter((q) => q.tag === i), k = mine[0].order;
-      const c = mine.reduce((a, q) => a.add(q.slot), new T.Vector3()).divideScalar(mine.length), s = toScreen(c);
-      const lead = tag.querySelector<HTMLElement>('i')!;
-      if (tall) {
-        tag.style.transform = `translate(${(W * 0.63).toFixed(1)}px, ${s.y.toFixed(1)}px) translateY(-50%)`;
-        lead.style.width = `${Math.max(16, W * 0.63 - s.x - 58).toFixed(0)}px`;
-      } else {
-        const down = k % 2 ? 1 : -1, drop = H * 0.2;
-        tag.style.transform = `translate(${s.x.toFixed(1)}px, ${(s.y + down * drop).toFixed(1)}px) translate(-50%, ${down > 0 ? '0' : '-100%'})`;
-        tag.classList.toggle('is-above', down < 0);
-      }
-    });
-
     renderer.render(scene, cam);
-    const busy = intro < 1 || leaving >= 0 || Math.abs(spinTo - spin) > 0.05 || Math.abs(mouse.tx - mouse.x) > 0.002 || Math.abs(mouse.ty - mouse.y) > 0.002
-      || parts.some((q) => q.gray.value > 0.004 && q.gray.value < 0.996) || (alive > 0 && !document.hidden);
-    dirty = busy;
+    dirty = intro < 1 || leaving >= 0 || (alive > 0 && !document.hidden) || Math.abs(page - y) > 0.3 || spin.busy || claw.busy
+      || Object.values(swing).some((g) => g.busy) || parts.some((q) => q.gray.value > 0.004 && q.gray.value < 0.996);
   }
 
   // draw only while the scene is on screen and something moves
@@ -425,10 +528,18 @@ export async function startStage(root: HTMLElement) {
   new ResizeObserver(layout).observe(layer);
   await document.fonts.ready;
   layout();
+  scroll.x = scrollY - top;
+  frame(0);
+  await renderer.compileAsync(scene, cam); // shaders are ready before anything moves
   root.classList.add('is-live');
-  renderer.setAnimationLoop((now) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    if (seen && dirty) frame(dt);
+  last = performance.now();
+  renderer.setAnimationLoop((t) => {
+    const gap = Math.max(0, (t - last) / 1000);
+    last = t;
+    if (!seen || !dirty) return;
+    // under about 45 frames a second for half a second: draw fewer pixels
+    if (gap < 0.25) slow = gap > 0.022 ? slow + 1 : Math.max(0, slow - 2);
+    if (slow > 25 && sharp > 0.55) { sharp -= 0.15; slow = 0; stale = true; }
+    frame(Math.min(0.05, gap));
   });
 }
