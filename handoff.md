@@ -50,7 +50,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 
 ## 4. What changed
 
-- New front page, Work and About on the new layout. Titles in Big Shoulders (he picked it on Dec 24, on the session branch, not live until he says yes; the live site still has Cooper Hewitt). Warm gray page, he tried light blue and kept the gray. Arm in one orange gradient.
+- New front page, Work and About on the new layout. Titles in Big Shoulders (he picked it, live since Dec 24). Warm gray page, he tried light blue and kept the gray. Arm in one orange gradient.
 - New robotic arm page and new arm pictures. Volume corrected from 578 to 580 cm³ on the site, because 578 counted only one jaw. The resume still says 578 for eight separate parts.
 - New blueprint on the Work page, seen from the same angle as the mock he sent. Vehicle on its wheels, even gaps, smooth drop.
 - New link preview picture (`public/og.jpg`) and two check scripts.
