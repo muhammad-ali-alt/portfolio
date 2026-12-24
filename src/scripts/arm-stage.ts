@@ -38,7 +38,6 @@ export async function startStage(root: HTMLElement) {
   const tour = root.querySelector<HTMLElement>('.st-tour')!;
   const cap = root.querySelector<HTMLElement>('.st-cap')!, scale = root.querySelector<HTMLElement>('.st-scale')!, corner = root.querySelector<HTMLElement>('.st-corner')!;
   const wipes = [...root.querySelectorAll<HTMLElement>('.st-wipe')], edge = root.querySelector<HTMLElement>('.st-edge')!, axisLine = root.querySelector<HTMLElement>('.st-axis')!;
-  const bar = [...document.querySelectorAll<HTMLElement>('.bar a')].map((el) => ({ el, x: 0 }));
   const tags = [...root.querySelectorAll<HTMLElement>('.st-tag')];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -156,7 +155,7 @@ export async function startStage(root: HTMLElement) {
     const text = copy.getBoundingClientRect(), box = root.getBoundingClientRect(), textEnd = Math.max(...[...copy.querySelectorAll('h1, .st-lede')].map((e) => e.getBoundingClientRect().right));
     const area = tall
       ? { x: 0, y: text.bottom - box.top, w: W, h: heroH - (text.bottom - box.top) }
-      : { x: textEnd - box.left, y: 64, w: W - (textEnd - box.left), h: heroH - 64 };
+      : { x: textEnd - box.left, y: 20, w: W - (textEnd - box.left), h: heroH - 20 };
     const need = Math.max((height * 1.12) / (area.h * (tall ? 0.94 : 0.9)), 0.25 / (area.w * (tall ? 0.6 : 0.64)));
     heroView.dist = (need * H) / (2 * TAN);
     heroView.x = area.x + area.w * (tall ? 0.47 : 0.45) - W / 2;
@@ -200,7 +199,7 @@ export async function startStage(root: HTMLElement) {
       }
     });
     // on a desktop the row sits halfway between the top border and whatever is lettered at the bottom
-    const ceil = 100, foot = Math.min(cap.offsetTop, corner.offsetTop) - 14;
+    const ceil = 56, foot = Math.min(cap.offsetTop, corner.offsetTop) - 14;
     apart.y = (tall ? roof + room / 2 : (ceil + foot) / 2) - H / 2;
     apart.dist = tall ? (total * H) / (room * 2 * TAN) : Math.max(total / (0.9 * 2 * TAN * cam.aspect), 0.2 / (0.42 * 2 * TAN));
     // part names on the blueprint. The camera and the parts' places do not change while it shows, so once is enough.
@@ -219,7 +218,6 @@ export async function startStage(root: HTMLElement) {
       }
       tag.classList.toggle('is-above', !tall && k % 2 === 0);
     });
-    bar.forEach((b) => { const r = b.el.getBoundingClientRect(); b.x = r.left + r.width / 2; });
     // 100 mm at the size the parts are drawn
     scale.style.width = `${(0.1 * perMeter).toFixed(1)}px`;
     axisLine.style.top = `${(H / 2 + apart.y).toFixed(1)}px`;
@@ -256,7 +254,7 @@ export async function startStage(root: HTMLElement) {
     }
   };
   document.documentElement.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { prey = false; dirty = true; } });
-  // on the whole window, so the arm also follows over the headline and the top bar
+  // on the whole window, so the arm also follows over the headline
   addEventListener('pointermove', note);
   addEventListener('pointerdown', note);
   canvas.addEventListener('pointerdown', (e) => { if (ready() && e.button === 0) { drag = { x: e.clientX, spin: spinTo, far: false }; canvas.setPointerCapture(e.pointerId); } });
@@ -409,8 +407,6 @@ export async function startStage(root: HTMLElement) {
     wipes.forEach((w) => { w.style.transform = `translateX(${shift}px)`; (w.firstElementChild as HTMLElement).style.transform = `translateX(${-shift}px)`; w.style.visibility = on2 ? 'visible' : 'hidden'; });
     edge.style.transform = `translateX(${to < W ? to : from}px)`;
     edge.style.visibility = on2 && (to < W || from > 0) ? 'visible' : 'hidden';
-    document.documentElement.classList.toggle('is-scan', on2);
-    bar.forEach((b) => b.el.classList.toggle('on-night', on2 && b.x > from && b.x < to));
 
     // the opening: lines climb first, color follows
     ink.value = intro >= 1 ? 99 : mix(-0.02, height * 1.05, ease(clamp(intro / 0.55)));
@@ -459,7 +455,7 @@ export async function startStage(root: HTMLElement) {
 
   // draw only while the scene is on screen and something moves
   let seen = true;
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) document.documentElement.classList.remove('is-scan'); dirty = true; }).observe(layer);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; dirty = true; }).observe(layer);
   addEventListener('scroll', () => { dirty = true; }, { passive: true });
   new ResizeObserver(layout).observe(layer);
   await document.fonts.ready;

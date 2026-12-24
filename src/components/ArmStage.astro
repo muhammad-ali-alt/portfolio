@@ -38,7 +38,7 @@ const links = [
     <canvas data-src={arm.model} role="img" aria-label="My six axis robotic arm in 3D. Each group of parts opens a page of this site."></canvas>
     <Image class="st-still" src={arm.cover!} alt="" widths={[600, 1000]} sizes="50vw" loading="lazy" />
     <svg class="st-leads" aria-hidden="true">{links.map(() => <path />)}</svg>
-    <nav class="st-menu" aria-label="Parts of the arm">
+    <nav class="st-menu" aria-label="Main">
       {links.map((l) => (
         <a class="st-link" href={l.href} data-parts={l.parts.join('|')} data-side={l.side} data-lift={l.lift} data-end={l.end} style={`--c:var(--c${l.shade});--on:var(--on${l.shade})`}>{l.label}</a>
       ))}
@@ -73,7 +73,7 @@ const links = [
 </script>
 
 <style>
-  .stage { position: relative; --tour: 420vh; }
+  .stage { position: relative; --tour: 420vh; --bar: 20px; } /* no top bar here, only its margin */
   .st-hero { position: absolute; inset: 0 0 auto; height: 100svh; min-height: 600px; z-index: 2; pointer-events: none; display: flex; align-items: center; }
   .st-copy { width: min(46%, 640px); padding-top: var(--bar); pointer-events: auto; }
   h1 { width: max-content; margin: 0; font-size: var(--t-name); line-height: 0.86; letter-spacing: -0.005em; text-transform: uppercase; }

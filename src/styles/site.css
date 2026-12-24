@@ -56,9 +56,6 @@ a:hover { text-decoration-thickness: 2px; }
 .bar ul { list-style: none; margin: 0; padding: 0; display: flex; gap: clamp(16px, 2.4vw, 36px); font-size: var(--t-1); }
 .bar li a { border-bottom: 2px solid transparent; }
 .bar li a:hover, .bar [aria-current] { border-bottom-color: currentColor; }
-/* over the blueprint each word turns light as the edge passes it */
-.is-scan .bar { background: none; }
-.bar .on-night { color: var(--on-night); }
 .bar-short { display: none; }
 
 /* ── closing block ── */
