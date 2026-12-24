@@ -103,7 +103,7 @@ both egg holders). Always paint from these, never from `public/models/`.
   Look he picked: warm gray page (white was too bright), the arm in one orange gradient (light gripper, dark base), and the scroll section
   as a real blueprint (blue sheet, grid, zones, title block, scale bar). Titles in Cooper Hewitt 800 (his pick). Tokens are in `src/styles/site.css`.
   Front page is only the arm: Selected work and About live in their own tabs, no description text over the drawing. 3D scene:
-  `src/components/ArmStage.astro` and `src/scripts/arm-stage.ts` (the arm hunts the cursor like a crocodile, his idea: lurk, coil, strike, death roll or miss, see `MOODS`; springs, the base part never moves, the arm turns its body to face the cursor first so the right side mirrors the left, it stops the moment the cursor touches a part,
+  `src/components/ArmStage.astro` and `src/scripts/arm-stage.ts` (the arm hunts the cursor like a crocodile, his idea: lurk, coil, strike, death roll or miss, see `MOODS`; springs, the base part never moves, the arm turns its body to face the cursor first so the right side mirrors the left, it stops the moment the cursor touches a part, and it must stay right on a moving cursor, he hates it trailing behind (`LEAD`, about 0.07 s),
   anything that moves per frame uses transforms only, no garbage, resize only right before a draw). No ring or circle around the arm, he hates it.
   His references: animejs.com engine, rikoutaku.work, Badge Factory (project pages: parts assemble step by step), ishirgupta.com
   (more pictures, fewer words), daoho.dev (calm first screen), jatin4224.info (clear tabs, © footer), teki.gg (leads the design).

@@ -48,7 +48,7 @@ a:hover { text-decoration-thickness: 2px; }
 .btn-line:hover { background: transparent; border-color: var(--ink); }
 
 /* ── top bar ── */
-.bar { position: fixed; inset: 0 0 auto; z-index: 30; height: var(--bar); transition: color 0.25s; background: linear-gradient(color-mix(in srgb, var(--paper) 94%, transparent) 60%, transparent); }
+.bar { position: fixed; inset: 0 0 auto; z-index: 30; height: var(--bar); transition: color 0.25s; background: linear-gradient(var(--paper) 82%, transparent); }
 .bar .wrap { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .bar a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .bar-name { font: 800 var(--t-1)/1 var(--display); }

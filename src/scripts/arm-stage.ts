@@ -52,13 +52,14 @@ const PLAY: Record<string, [number, number]> = { elbow: [-60, 36], shoulder: [-2
  * gap: how far the jaws stay from the pointer, far: how far the arm stretches (both in meters), haste: how fast the joints answer.
  */
 const MOODS = {
-  lurk: { gap: 0.07, far: 0.17, haste: 0.8 },
-  coil: { gap: 0.125, far: 0.14, haste: 1.5 },
+  lurk: { gap: 0.045, far: 0.24, haste: 2.4 },
+  coil: { gap: 0.125, far: 0.14, haste: 2 },
   strike: { gap: 0, far: 0.28, haste: 4.5 },
   roll: { gap: 0, far: 0.28, haste: 2.5 },
-  chew: { gap: 0.08, far: 0.17, haste: 0.9 },
+  chew: { gap: 0.07, far: 0.2, haste: 1.4 },
   miss: { gap: 0.03, far: 0.23, haste: 1.6 },
 };
+const LEAD = 0.1; // seconds
 const SHUT = -0.64; // the jaws rest half open, this closes them until the teeth meet
 // Every finish in the CAD becomes a shade of the one arm color: how far it moves from the gradient, and toward the dark or the light end
 const FINISH: Record<string, [number, number]> = { orange: [0, 0], red: [0, 0], slate: [0.72, 0], deep: [0.9, 0], cyan: [0.85, 1], steel: [0.45, 1], brass: [0.5, 1] };
@@ -215,7 +216,7 @@ export async function startStage(root: HTMLElement) {
   const hinges = rig.joints.map((j) => ({ ...j, axis: v3(j.axis).normalize(), point: v3(j.point) }));
   const jaws = new Map(rig.jaws.map((j) => [j.node, { axis: v3(j.axis).normalize(), point: v3(j.point), open: j.open }]));
   // heavy joints answer slower than light ones, so the motion runs from the base out to the gripper
-  const swing: Record<string, Spring> = { base: new Spring(0, 7.5), elbow: new Spring(0, 6.5), shoulder: new Spring(0, 7.5), yoke: new Spring(0, 8.5), wrist: new Spring(0, 9.5), roll: new Spring(0, 8) };
+  const swing: Record<string, Spring> = { base: new Spring(0, 14), elbow: new Spring(0, 6.5), shoulder: new Spring(0, 7.5), yoke: new Spring(0, 8.5), wrist: new Spring(0, 9.5), roll: new Spring(0, 8) };
   const angle: Record<string, number> = { base: 0, elbow: 0, shoulder: 0, yoke: 0, wrist: 0, roll: 0 };
   let grip = 0;
   const M = new T.Matrix4(), S = new T.Vector3();
@@ -444,26 +445,31 @@ export async function startStage(root: HTMLElement) {
   let mood: keyof typeof MOODS = 'lurk', since = 0, haste = 1, turns = 0;
   let tries = 0; // two bites at a pointer that sits still, then it lies in wait, so it never nags someone who is reading
   const bitten = { x: 0, y: 0 };
+  const speed = () => Math.hypot(eye[0].v, eye[1].v, eye[2].v); // of the pointer, in meters a second
+  let chase = false; // the pointer is on the run: stay on it with snapping jaws, wind up for a bite once it slows down
   const become = (m: typeof mood) => { mood = m; since = 0; };
   /** Moves the hunt along. `free` is false while a visitor points at a part, drags, or scrolls. */
   function hunt(dt: number, free: boolean) {
     since += dt;
-    if (mood === 'roll') { if (since > 1.15) { turns += 2; become('chew'); } return; } // a roll always finishes, so the gripper never jumps
+    if (mood === 'roll') { if (chase || since > 1.15) { turns = Math.round(angle.roll / 360); become(chase ? 'lurk' : 'chew'); } return; } // it stops on a whole turn, so the gripper never jumps
     if (!free) { if (mood !== 'lurk') become('lurk'); since = Math.min(since, 0.4); return; }
     const missBy = goal.copy(TIP).applyMatrix4(now[hinges.length]).distanceTo(spotted);
     if (mood === 'lurk') {
+      if (chase) since = Math.min(since, 0.4); // let the pointer settle first
       if (touch && tries > 0) prey = false; // a tap feeds it once
       // it only attacks what it faces
-      else if (tries < 2 && Math.abs(swing.base.x - want.base) < 10 && since > (eye.some((s) => s.busy) ? 1.7 : 0.9)) become('coil');
-    } else if (mood === 'coil' && since > 0.34) {
+      else if (tries < 2 && !chase && Math.abs(swing.base.x - want.base) < 10 && since > 0.7) become('coil');
+    } else if (mood === 'coil' && chase) become('lurk');
+    else if (mood === 'coil' && since > 0.34) {
       tries++; bitten.x = ((mouse.x + 1) / 2) * W; bitten.y = ((1 - mouse.y) / 2) * H;
       become('strike');
     } else if (mood === 'strike' && (missBy < 0.012 || since > 0.3)) become(missBy < 0.035 ? 'roll' : 'miss');
-    else if (mood === 'chew' && since > 0.9) become('lurk');
-    else if (mood === 'miss' && since > 0.6) become('lurk');
+    else if (mood === 'chew' && (chase || since > 0.9)) become('lurk');
+    else if (mood === 'miss' && (chase || since > 0.6)) become('lurk');
   }
   /** How far the jaws are open: 1 is wide, SHUT is closed. */
   function gape() {
+    if (mood === 'lurk' && chase) return 0.25 + 0.5 * Math.sin(clock * 16);
     if (mood === 'lurk') return prey && tries < 2 ? 0.1 + 0.6 * ease(clamp(since / 1.2)) : 0.12 * (1 + Math.sin(clock * 1.3));
     if (mood === 'coil') return 1;
     if (mood === 'strike') return since > 0.13 ? SHUT : 1;
@@ -476,7 +482,7 @@ export async function startStage(root: HTMLElement) {
   let intro = calm ? 1 : 0, last = performance.now(), clock = 0, shown = -1, slow = 0;
   const color = new T.Color(), look = new T.Vector3(), aim = new T.Vector3(), goal = new T.Vector3(), glass = new T.Plane();
   const JAWS = parts.find((q) => q.name === 'grip-1')!.group;
-  const SHOULDER = new T.Vector3(0, 0.15, 0), spotted = TIP.clone(), eye = [new Spring(TIP.x, 12), new Spring(TIP.y, 12), new Spring(TIP.z, 12)], claw = new Spring(0, 12), scroll = new Spring(scrollY - root.offsetTop, 11);
+  const SHOULDER = new T.Vector3(0, 0.15, 0), spotted = TIP.clone(), eye = [new Spring(TIP.x, 30), new Spring(TIP.y, 30), new Spring(TIP.z, 30)], claw = new Spring(0, 12), scroll = new Spring(scrollY - root.offsetTop, 11);
 
   function frame(dt: number) {
     if (stale) { stale = false; resize(); }
@@ -494,10 +500,11 @@ export async function startStage(root: HTMLElement) {
 
     // the gripper reaches for the pointer. It holds still while you point at a part or a label, so nothing moves away from a click.
     spin.to(spinTo, dt);
-    if (probe) {
+    chase = prey && speed() > 0.2;
+    if (probe && !chase) { // passing over the arm is not pointing at it
       probe = false;
       let hit = ready() ? pick() : -1;
-      if (hit === JAWS && mood !== 'lurk' && mood !== 'coil') hit = -1; // it is biting the pointer, nobody is pointing at it
+      if (hit === JAWS && (mood === 'strike' || mood === 'roll')) hit = -1; // it is biting the pointer, nobody is pointing at it
       if (hit !== under) { under = hit; dwell = 0; }
       canvas.style.cursor = hit >= 0 ? 'pointer' : ready() ? 'grab' : '';
     }
@@ -505,7 +512,7 @@ export async function startStage(root: HTMLElement) {
     dwell += dt;
     if (calm || under < 0 || over >= 0 || dwell > 0.15) over = under;
     const alive = calm ? 0 : (1 - clamp(open * 6)) * clamp((intro - 0.85) / 0.15);
-    const on = focus >= 0 ? focus : over;
+    const on = focus >= 0 && !chase ? focus : over;
     const lit = leaving >= 0 ? leaving : ready() ? on : -1;
     const stay = lit >= 0 || (ready() && under >= 0); // it stops as soon as it is touched, so a part never slides away from the pointer
     if (prey && !stay && !drag && alive > 0) {
@@ -517,6 +524,7 @@ export async function startStage(root: HTMLElement) {
     const m = MOODS[mood], sharpEyed = mood === 'strike' ? 4 : 1;
     haste += (m.haste - haste) * (1 - Math.exp(-dt * 30));
     aim.set(eye[0].to(spotted.x, dt, sharpEyed), eye[1].to(spotted.y, dt, sharpEyed), eye[2].to(spotted.z, dt, sharpEyed));
+    if (mood !== 'strike') aim.add(v.set(eye[0].v, eye[1].v, eye[2].v).multiplyScalar(LEAD)); // look a little ahead of a moving pointer, or the arm always trails it
     if (stay && !held) Object.assign(want, angle);
     held = stay;
     const home = 360 * Math.round(swing.base.x / 360); // the nearest way back
@@ -531,11 +539,12 @@ export async function startStage(root: HTMLElement) {
     // the gripper sways while it lurks, tilts its head before a lunge and spins twice when it has a catch
     const twist = mood === 'coil' ? -65 : Math.sin(clock * 0.9) * 9;
     for (const id in angle) if (id !== 'roll' && id !== 'base') angle[id] = swing[id].to(alive * want[id], dt, haste);
-    angle.base = swing.base.to(mix(home, want.base, alive), dt); // the whole arm hangs on this turn, so it never moves at lunge speed
+    const face = mix(home, want.base, alive);
+    angle.base = swing.base.to(face, dt, 1 - 0.5 * clamp((Math.abs(face - angle.base) - 30) / 90)); // the whole arm hangs on this turn: small ones are quick, big ones swing around
     angle.roll = swing.roll.to(alive * twist + 360 * (turns + (mood === 'roll' ? 2 * ease(clamp(since / 1.1)) : 0)), dt, Math.max(1.5, haste));
     chain(angle, now);
     const gripTo = lit >= 0 && lit === JAWS ? 0.75 : alive * gape();
-    grip = claw.to(gripTo, dt, mood === 'lurk' ? 0.6 : 3.2);
+    grip = claw.to(gripTo, dt, mood === 'lurk' && !chase ? 0.6 : 3.2);
 
     // camera
     const start = out(clamp(intro / 0.8));
