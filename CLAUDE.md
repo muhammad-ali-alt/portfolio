@@ -96,8 +96,8 @@ both egg holders). Always paint from these, never from `public/models/`.
 ## Open threads (carry into new sessions)
 
 - Redesign status (Dec 24 2026): lives on branch `claude/elegant-clarke-cixaha`, preview https://claude-elegant-clarke-cixaha.aliworks-umd.pages.dev.
-  The front page, Work and About tabs are approved and live on `main` (Dec 24 2026). Show him and ask before every new push, and merge to `main` only when he says so.
-  Leave the old GitHub `redesign` branch alone (3 commits exist only there). Done on the new `Site.astro` layout: front page, Work, About. Built and waiting for his approval: the robotic arm project page and the blueprint on the Work page.
+  Everything on it so far is on `main` (Dec 24 2026). Show him and ask before every new push, and merge to `main` only when he says so.
+  Leave the old GitHub `redesign` branch alone (3 commits exist only there). Done on the new `Site.astro` layout, approved and live: front page, Work with the blueprint, About, the robotic arm project page.
   Look he picked: warm gray page (white was too bright), the arm in one orange gradient (light gripper, dark base), and the scroll section
   as a real blueprint (blue sheet, grid, zones, title block, scale bar). Titles in Cooper Hewitt 800 (his pick). Tokens are in `src/styles/site.css`.
   Front page is only the arm: Selected work and About live in their own tabs, no description text over the drawing. 3D scene:
