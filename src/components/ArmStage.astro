@@ -22,10 +22,10 @@ const links = [
 ---
 <section class="stage" aria-labelledby="name">
   <script is:inline>
-    // The opening plays once per visit. Anything the visitor does ends it, and so does a slow connection, so nobody waits for it.
+    // The opening plays every time the page opens, back button included. Anything the visitor does ends it, and so does a slow connection, so nobody waits for it.
     (() => {
       const root = document.currentScript.parentElement, end = () => root.classList.remove('is-opening');
-      try { if (sessionStorage.opened || location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return; sessionStorage.opened = 1; } catch { return; }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       root.classList.add('is-opening');
       for (const e of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(e, end, { passive: true });
       setTimeout(() => { if (!root.classList.contains('is-live')) end(); }, 2500);

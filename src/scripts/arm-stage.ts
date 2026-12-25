@@ -69,9 +69,9 @@ export async function startStage(root: HTMLElement) {
 
   // and a soft one behind it, on the page and over his name, from a lamp up and to the left of the viewer
   const lamp = new T.DirectionalLight(0xffffff, 0), wall = new T.Mesh(new T.PlaneGeometry(0.86, 0.86), new T.ShadowMaterial({ color: 0x180a02, transparent: true, depthWrite: false, toneMapped: false }));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.VSMShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; // not VSM: that also draws the wall into its own shadow, which shows as a woven pattern on a real graphics card
   lamp.castShadow = wall.receiveShadow = true; wall.renderOrder = -2;
-  lamp.shadow.mapSize.set(512, 512); lamp.shadow.radius = 7; lamp.shadow.blurSamples = 12;
+  lamp.shadow.mapSize.set(256, 256); lamp.shadow.radius = 2; // few, wide pixels: their own blur hides the grain of a wide radius
   Object.assign(lamp.shadow.camera, { left: -0.45, right: 0.45, top: 0.45, bottom: -0.45, near: 0.1, far: 2 });
   wall.material.onBeforeCompile = (s) => { // it fades toward the floor, where the contact shadow takes over, and toward the edge of what the lamp covers
     s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vAt;\nvoid main() {\nvAt = vec3(position.xy, (modelMatrix * vec4(position, 1.0)).y);');
@@ -299,7 +299,7 @@ export async function startStage(root: HTMLElement) {
       setTimeout(() => { location.href = g.link.href; }, 620);
     });
   });
-  addEventListener('pageshow', (e) => { if (e.persisted) { leaving = -1; leave = 0; focus = -1; under = -1; root.style.removeProperty('--leave'); dirty = true; } });
+  addEventListener('pageshow', (e) => { if (e.persisted) { leaving = -1; leave = 0; focus = -1; under = -1; root.style.removeProperty('--leave'); if (!calm) { intro = 0; root.classList.add('is-opening'); } dirty = true; } });
 
   // ── the hunt ──────────────────────────────────────────────
   let mood: keyof typeof MOODS = 'lurk', since = 0, haste = 1, turns = 0;
