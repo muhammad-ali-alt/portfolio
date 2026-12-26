@@ -11,7 +11,7 @@ Redo the whole front end of the portfolio so it is consistent and not "vibe code
 `main` and the preview branch `claude/elegant-clarke-cixaha` had the same site at commit `cdcb9c1`. Live: https://aliworks-umd.pages.dev
 
 **Working, live and approved**
-- Front page: only the 3D arm, which hunts the cursor like a crocodile, and a short blueprint opening that plays every time it opens. His name is huge behind it, and when the cursor is too far the gripper comes apart and the jaws fly out to it.
+- Front page: only the 3D arm, which hunts the cursor like a crocodile, and a short blueprint opening that plays every time it opens. His name is one line of pixel letters across the top, his words are on the left and the pixel buttons on the right. A click draws a vehicle on a blueprint in white lines, and it drives or flies off before the page opens. When the cursor is too far the gripper comes apart and the jaws fly out to it.
 - Work: vehicle, arm and egg holder stand on one giant blueprint. Clicking one flies the camera to it like a drone. The picture strips and On the bench now are gone, he asked.
 - Robotic arm page: the arm builds itself part by part (he asked, no scrolling), a click on a part shows its words, then one scroll down sliders move each joint inside the CAD limits.
 - Vehicle page: live since Dec 24 with three runs. He then asked for one animation like the arm page, laid out like his real run, that ends still so you can turn it around.
