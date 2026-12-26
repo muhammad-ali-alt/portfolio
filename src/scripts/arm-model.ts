@@ -197,7 +197,16 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also
     return { node, verts, ...trace(node, 7) };
   });
 
-  return { renderer, scene, sun, model, others, assembly, parts, height: TALL, pen, INK, DRAFT, GHOST, scan, fill, ink, px };
+  /** Paints a homemade shape like the arm. Its geometry brings its own `tone`. */
+  function dress(shape: T.BufferGeometry) {
+    const node = new T.Group(), mesh = new T.Mesh(shape, surface(new T.MeshStandardMaterial({ metalness: 0.3, roughness: 0.5 }), { value: 0 }));
+    mesh.frustumCulled = false; node.add(mesh);
+    const { lines, rim } = trace(node);
+    lines.color.copy(INK); rim.value.copy(INK).convertLinearToSRGB();
+    return node;
+  }
+
+  return { dress, renderer, scene, sun, model, others, assembly, parts, height: TALL, pen, INK, DRAFT, GHOST, scan, fill, ink, px };
 }
 
 // ── joints ──────────────────────────────────────────────────
