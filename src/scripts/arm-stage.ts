@@ -31,8 +31,8 @@ const MOODS = {
   miss: { gap: 0.03, far: 0.23, haste: 1.6 },
 };
 const SHUT = -0.64; // the jaws rest half open, this closes them until the teeth meet
-/** Dragged around until it faces away: the second each look starts, and how far it turns its body to look (degrees). */
-const LOST = [[0, 0], [0.5, -34], [1.7, 34], [2.9, -34]], AGAIN = 4.1, ENOUGH = 1.5;
+/** Dragged around until it faces away: the second each look starts, how far it turns its body to look, and how far it tips its gripper (degrees). It turns half back, not sure, and looks again. */
+const LOST = [[0, 0, 0], [0.35, -46, 24], [1.15, -8, 24], [1.55, -54, -26], [2.6, 48, 22], [3.5, 10, 22], [3.9, 56, -26]], AGAIN = 5, ENOUGH = 2.7;
 const LEAN = { gap: 0.115, far: 0.2, haste: 1.6 }; // it leans in on a vehicle the visitor points at
 /**
  * A click on a vehicle: it drives off, the camera follows it onto a blueprint sheet beside the page, where it is a drawing, and it drives out the other side into the next page.
@@ -355,7 +355,7 @@ export async function startStage(root: HTMLElement) {
   }
 
   // ── lost ──────────────────────────────────────────────────
-  let lost = -1, lostAt = 0, turn = 0; // seconds since it was turned away, the turn it was at then, and how far it looks to the side now
+  let lost = -1, lostAt = 0, turn = 0, tipped = 0; // seconds since it was turned away, the turn it was at then, and how far it looks to the side and tips its gripper now
   const away = (base: number) => Math.abs(wrap(AZ.hero - spin.x - FORWARD - base)); // degrees from where the arm points to the visitor
   function search(dt: number) {
     if (lost < 0) {
@@ -365,7 +365,7 @@ export async function startStage(root: HTMLElement) {
     lost += dt;
     if (focus >= 0 || go >= 0 || (lost > ENOUGH && (!drag || away(lostAt) < 90))) { lost = -1; tries = 0; return; }
     if (lost > AGAIN) lost = LOST[1][0];
-    for (const [at, deg] of LOST) if (at <= lost) turn = deg;
+    for (const [at, deg, tip] of LOST) if (at <= lost) { turn = deg; tipped = tip; }
   }
 
   // ── one frame ─────────────────────────────────────────────
@@ -454,10 +454,10 @@ export async function startStage(root: HTMLElement) {
     }
     if (lost >= 0) { for (const id of ['elbow', 'shoulder', 'yoke', 'wrist']) want[id] = 0; want.base = lostAt + turn; }
     // the gripper sways while it lurks, tilts its head before a lunge and spins twice when it has a catch
-    const twist = lost >= 0 ? 0 : mood === 'coil' ? -48 : Math.sin(clock * 0.9) * 7;
+    const twist = lost >= 0 ? tipped : mood === 'coil' ? -48 : Math.sin(clock * 0.9) * 7;
     for (const id in angle) if (id !== 'roll' && id !== 'base') angle[id] = swing[id].to(alive * want[id], dt, lost < 0 ? haste : 1);
     const face = mix(home, want.base, alive);
-    angle.base = swing.base.to(face, dt, lost >= 0 ? 0.34 : 1 - 0.5 * clamp((Math.abs(face - angle.base) - 30) / 90)); // the whole arm hangs on this turn: small ones are quick, big ones swing around
+    angle.base = swing.base.to(face, dt, lost >= 0 ? 0.62 : 1 - 0.5 * clamp((Math.abs(face - angle.base) - 30) / 90)); // the whole arm hangs on this turn: small ones are quick, big ones swing around
     angle.roll = swing.roll.to(alive * twist + 360 * (turns + (mood === 'roll' ? ease(clamp(since / 0.95)) : 0)), dt, Math.max(1.5, haste));
     chain(angle, now);
     const gripTo = lost >= 0 ? 0 : prize ? 0.45 : alive * gape();
