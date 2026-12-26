@@ -92,7 +92,7 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also
           void main() {`)
         .replace('#include <color_fragment>', `float t = clamp(vTone, 0.0, 1.0) * 3.0;
           vec3 tint = mix(mix(uRamp[0], uRamp[1], clamp(t, 0.0, 1.0)), mix(uRamp[2], uRamp[3], clamp(t - 2.0, 0.0, 1.0)), clamp(t - 1.0, 0.0, 1.0));
-          diffuseColor.rgb = mix(tint, uFinish.y > 0.5 ? uRamp[3] : uRamp[0] * 0.45, uFinish.x);`)
+          diffuseColor.rgb = vTone < -0.5 ? vec3(0.022) : mix(tint, uFinish.y > 0.5 ? uRamp[3] : uRamp[0] * 0.45, uFinish.x);`)
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
           float lum = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11));
           gl_FragColor.rgb = mix(gl_FragColor.rgb, uPaper * mix(0.78, 1.0, lum), uGray);
@@ -197,12 +197,12 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also
     return { node, verts, ...trace(node, 7) };
   });
 
-  /** Paints a homemade shape like the arm. Its geometry brings its own `tone`. */
+  /** Paints a homemade shape like the arm. Its geometry brings its own `tone`, below 0 is black rubber and carbon. */
   function dress(shape: T.BufferGeometry) {
     const node = new T.Group(), mesh = new T.Mesh(shape, surface(new T.MeshStandardMaterial({ metalness: 0.3, roughness: 0.5 }), { value: 0 }));
     mesh.frustumCulled = false; node.add(mesh);
     const { lines, rim } = trace(node);
-    lines.color.copy(INK); rim.value.copy(INK).convertLinearToSRGB();
+    lines.color.copy(INK); lines.opacity = 0.35; lines.linewidth = 0.8; rim.value.copy(INK).convertLinearToSRGB();
     return node;
   }
 

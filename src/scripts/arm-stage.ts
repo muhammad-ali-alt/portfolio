@@ -2,15 +2,15 @@
 //   1. opens on a blueprint: the parts lie in a row, build the arm, and the sheet slides off the page
 //   2. reaches for the pointer, inside the joint limits measured from the CAD
 //      and when the pointer is too far away, the gripper comes apart along its center line and the jaws fly out to it
-//   3. eats the menu: a race car, a gear, a plane and a wrench float beside it. Click one and it bites, chews and swallows it, then its jaws shut on the page
-//   4. gets lost when a visitor drags it around until it faces away: question marks, a double take, then it whips around and finds them
+//   3. carries the menu: vehicles float beside it, and clicking one opens its page (four ways to do that while he picks one, see WAY)
+//   4. looks for the visitor when they drag it around until it faces away: it stops, looks slowly to both sides, and turns back once they let go
 // The markup (links, part names) lives in ArmStage.astro and every color in site.css. This file only moves things.
 import * as T from 'three';
-import { TOYS, nut } from './toys';
+import { TOYS } from './toys';
 import { loadArm, hinges, links, chain, posed as place, ORDER, Spring, clamp, mix, ease, type Part as Base } from './arm-model';
 
-/** x, y: its middle on the screen, wide: its length there (pixels). at: its middle in the scene. pop: how far it has popped up. */
-interface Toy { link: HTMLAnchorElement; node: T.Object3D; spinner?: T.Object3D; tilt: number[]; size: number; turn: number; x: number; y: number; wide: number; at: T.Vector3; pop: { x: number; v: number } }
+/** x, y: its middle on the screen, wide: its length there (pixels). at: its middle in the scene. pop: how much of its size it has. */
+interface Toy { link: HTMLAnchorElement; node: T.Object3D; spinner?: T.Object3D; wheels: T.Object3D[]; tilt: number[]; size: number; turn: number; x: number; y: number; wide: number; at: T.Vector3; pop: Spring }
 interface Part extends Base { slot: T.Vector3; tag: number; go?: [number, number] }
 
 const FOV = 22;
@@ -30,35 +30,20 @@ const MOODS = {
   chew: { gap: 0.07, far: 0.2, haste: 1.4 },
   miss: { gap: 0.03, far: 0.23, haste: 1.6 },
 };
+const HOLD = -0.1; // closed on a vehicle
 const SHUT = -0.64; // the jaws rest half open, this closes them until the teeth meet
+/** Dragged around until it faces away: the second each look starts, and how far it turns its body to look (degrees). */
+const LOST = [[0, 0], [0.5, -34], [1.7, 34], [2.9, -34]], AGAIN = 4.1, ENOUGH = 1.5;
+const LEAN = { gap: 0.115, far: 0.2, haste: 1.6 }; // it leans in on a vehicle the visitor points at
 /**
- * Dragged around until it faces away, the arm is lost. Let go, it finds the visitor again. Both are played pose to pose like a cartoon, the springs do the rest.
- * Each row: the second it starts, then degrees for the body turn, elbow, shoulder, yoke, wrist and roll, how far the jaws open, and how tall it stands (1 is its real size).
+ * What happens between a click and the next page. a: the arm picks the vehicle up and holds it out to the visitor. b: it drives off and the camera pans after it.
+ * c: a blueprint sheet slides over the page and the vehicle becomes a drawing on it. d: the camera flies to the vehicle. The number is when the next page opens (seconds).
  */
-const LOST = [
-  [0, 0, 14, 50, 0, -34, 0, 1, 1.12], // huh?
-  [0.38, -62, 10, 44, -16, 0, -22, 0.2, 1], // nobody on this side
-  [0.86, 62, 10, 44, 16, 0, 22, 0.2, 1], // or on that one
-  [1.3, -44, 26, 44, 0, 10, 0, -0.3, 0.9], // looks twice
-  [1.5, 44, 26, 44, 0, 10, 0, -0.3, 0.9],
-  [1.72, 42, 8, 40, 28, -22, 70, 0.6, 1.06], // tilts its head like a dog
-  [2.5, -42, 8, 40, -28, -22, -70, 0.6, 1.02],
-  [3.3, 0, 14, 50, 0, -34, 0, 1, 1.1],
-];
-const AGAIN = 3.5, ENOUGH = 2.3; // it starts looking around again, and the least it plays before it finds the visitor
-const FOUND = [
-  [0, 0, 12, 48, 0, -44, 0, 1, 1.12], // there you are
-  [0.34, -34, 36, 18, 0, 22, 0, SHUT, 0.72], // winds up
-  [0.58, 0, 8, 42, 0, -28, 0, 1, 1.16], // whips around
-  [0.84, 0, 28, 14, 0, 6, 0, SHUT, 0.8], // lands
-  [1, 0, 0, 0, 0, 0, 0, SHUT, 1], // shakes it off
-];
-const WHIP = 0.58, DONE = 1.7, NECK = ['elbow', 'shoulder', 'yoke', 'wrist'];
-const HUNGRY = { gap: 0.115, far: 0.2, haste: 2 }; // it leans in on a toy the visitor points at
-/** A meal in seconds: the jaws land, three chews, the lump starts down, it turns to the visitor, its jaws start to shut on the page, the next page opens. */
-const MEAL = { bite: 0.34, chews: [0.49, 0.64, 0.79], gulp: 0.8, turn: 0.98, shut: 1.34, done: 1.65 }, CHEW = 0.15;
+const WAYS = { a: 1.85, b: 1.1, c: 1.75, d: 1.4 }, WAY = (new URLSearchParams(location.search).get('way') ?? 'a') as keyof typeof WAYS;
+const GRAB = 0.46, LIFT = 0.62; // a: the jaws close, and carry it away
 const AROUND = [[0.185, 0], [0.075, 0.25], [0.07, 0.66], [0.165, 1]]; // where each toy floats on a wide screen: how far toward the arm (of the width), how far down
 const LEAD = 0.1; // seconds
+const HUBS = 0.36 / 5.5; // radius of the car's wheels, of its length
 const OPENING = 1.8; // seconds, he asked for less than two
 /** How far each part of the gripper goes: apart by itself (in gaps between two parts), and out to a far pointer (of the whole way). */
 const APART: Record<string, [number, number]> = { 'Wrist Modul': [0.55, 0.1], 'Gripper Actuator': [1.25, 0.4], grip: [1.95, 1] };
@@ -77,17 +62,13 @@ export async function startStage(root: HTMLElement) {
   const cam = new T.PerspectiveCamera(FOV, 1, 0.05, 20);
 
   const toys: Toy[] = [...root.querySelectorAll<HTMLAnchorElement>('.st-link')].map((link) => {
-    const { make, spinner, tilt, size, turn = 0 } = TOYS[link.dataset.toy!], node = dress(make()), blades = spinner && dress(spinner());
+    const { make, spinner, wheels = [], tilt, size, turn = 0 } = TOYS[link.dataset.toy!], node = dress(make()), blades = spinner && dress(spinner());
     if (blades) node.add(blades);
+    const axles = wheels.map(([shape, x, y]) => { const w = dress(shape()); w.position.set(x, y, 0); node.add(w); return w; });
     node.matrixAutoUpdate = node.visible = false;
     scene.add(node);
-    return { link, node, spinner: blades, tilt, size, turn, x: 0, y: 0, wide: 1, at: new T.Vector3(), pop: { x: 0, v: 0 } };
+    return { link, node, spinner: blades, wheels: axles, tilt, size, turn, x: 0, y: 0, wide: 1, at: new T.Vector3(), pop: new Spring(0, 11) };
   });
-  const crumbs = new T.InstancedMesh(nut(), new T.MeshStandardMaterial({ metalness: 0.3, roughness: 0.5 }), 24); // nuts that fly out while it chews
-  for (let i = 0; i < crumbs.count; i++) crumbs.setColorAt(i, pen(['--c1', '--c2', '--c3', '--c4'][i % 4]));
-  crumbs.frustumCulled = crumbs.visible = false;
-  scene.add(crumbs);
-
   const parts: Part[] = loaded.map((p) => {
     const name = ORDER[p.order];
     return { ...p, slot: new T.Vector3(), tag: tags.findIndex((t) => t.dataset.part === name), go: APART[name] };
@@ -124,12 +105,8 @@ export async function startStage(root: HTMLElement) {
   let grip = 0;
   const M = new T.Matrix4();
   const now = links(), trial = links();
-  // It stretches, squashes and leans like a cartoon. The base part never does, so it stays planted.
-  const rubber = new T.Matrix4(), stretch = { x: 1, v: 0 }, sway = { x: 0, v: 0 };
-  /** A spring that overshoots and wobbles, unlike the calm ones the joints use. */
-  const boing = (s: { x: number; v: number }, goal: number, dt: number) => { s.v += (420 * (goal - s.x) - 13 * s.v) * dt; s.x += s.v * dt; };
   /** Where a part sits for the current joint angles. */
-  const posed = (q: Part, to: T.Matrix4) => { place(q, now, grip, to); return q.order ? to.premultiply(rubber) : to; };
+  const posed = (q: Part, to: T.Matrix4) => place(q, now, grip, to);
 
   // ── following the pointer ─────────────────────────────────
   // Each joint in turn swings the gripper a little closer to the goal (cyclic coordinate descent), starting from rest every time.
@@ -272,19 +249,18 @@ export async function startStage(root: HTMLElement) {
     // 100 mm at the size the parts are drawn
     scale.style.width = `${(0.1 * perMeter).toFixed(1)}px`;
     axisLine.style.top = `${(H / 2 + apart.y).toFixed(1)}px`;
-    mark = parseFloat(getComputedStyle(huh).fontSize);
     stale = dirty = true;
   }
 
   // ── input ─────────────────────────────────────────────────
-  let dirty = true, under = false, held = false, focus = -1, spinTo = 0, meal = -1, fed = 0, leave = 0; // focus: the toy the visitor points at, meal: the one it eats, fed: for how long
+  let dirty = true, under = false, held = false, focus = -1, spinTo = 0, go = -1, run = 0; // focus: the vehicle the visitor points at, go: the one they clicked, run: how long ago
   const spin = new Spring(0, 9);
   const mouse = new T.Vector2();
   let prey = false; // is there a pointer to hunt
   const ray = new T.Raycaster(), flat = new T.Vector2();
   const onArm = () => { ray.setFromCamera(mouse, cam); return ray.intersectObject(assembly, true).length > 0; };
   let drag: { x: number; spin: number; far: boolean } | null = null;
-  const ready = () => intro >= 1 && meal < 0;
+  const ready = () => intro >= 1 && go < 0;
   // events only note where the pointer is, the next frame does the work once
   let probe = false, touch = false;
   const note = (e: PointerEvent) => {
@@ -313,14 +289,16 @@ export async function startStage(root: HTMLElement) {
     link.addEventListener('focus', () => { focus = i; dirty = true; });
     link.addEventListener('blur', () => { focus = -1; dirty = true; });
     link.addEventListener('click', (e) => {
-      if (calm || e.metaKey || e.ctrlKey || e.shiftKey || (intro < 1 && meal < 0)) return;
+      if (calm || e.metaKey || e.ctrlKey || e.shiftKey || (intro < 1 && go < 0)) return;
       e.preventDefault();
-      if (meal >= 0) return open(); // a second click does not wait for it to finish
-      meal = i; fed = 0; drag = null; thrown = false; dirty = true; become('coil');
-      setTimeout(() => { open(); if (pdf) { meal = focus = -1; leave = 0; toys[i].pop.x = 0; become('lurk'); } }, 1000 * (pdf ? MEAL.turn : MEAL.done)); // a file may download and leave this page open, so there it goes on as if nothing happened
+      if (go >= 0) return open(); // a second click does not wait for it to finish
+      go = i; run = 0; drag = null; thrown = false; dirty = true; become('lurk'); held0 = false; cap.dataset.was ??= cap.textContent!; cap.textContent = link.textContent;
+      setTimeout(() => { open(); if (pdf) reset(); }, 1000 * WAYS[WAY]); // a file may download and leave this page open, so there it goes on as if nothing happened
     });
   });
-  addEventListener('pageshow', (e) => { if (e.persisted) { meal = focus = -1; leave = 0; under = false; for (const t of toys) t.pop.x = 0; become('lurk'); root.classList.remove('is-eating'); root.style.removeProperty('--leave'); if (!calm) { intro = 0; root.classList.add('is-opening'); } dirty = true; } }); // back button
+  /** Everything back in its place, after the back button or a download. */
+  function reset() { go = focus = -1; under = false; become('lurk'); root.classList.remove('is-leaving', 'is-drawing', 'is-covered'); for (const k of ['--leave', '--pan', '--near']) root.style.removeProperty(k); wipes.forEach((w) => { w.style.clipPath = ''; }); if (cap.dataset.was) cap.textContent = cap.dataset.was; dirty = true; }
+  addEventListener('pageshow', (e) => { if (e.persisted) { reset(); for (const t of toys) t.pop.x = 0; if (!calm) { intro = 0; root.classList.add('is-opening'); } } });
 
   // ── the hunt ──────────────────────────────────────────────
   let mood: keyof typeof MOODS = 'lurk', since = 0, haste = 1, turns = 0;
@@ -341,7 +319,7 @@ export async function startStage(root: HTMLElement) {
   /** Moves the hunt along. `free` is false while a visitor points at a part or drags. */
   function hunt(dt: number, free: boolean) {
     since += dt;
-    if (mood === 'roll') { if (chase || since > 1.15) { turns = Math.round(angle.roll / 360); become(chase ? 'lurk' : 'chew'); } return; } // it stops on a whole turn, so the gripper never jumps
+    if (mood === 'roll') { if (chase || since > 1) { turns = Math.round(angle.roll / 360); become(chase ? 'lurk' : 'chew'); } return; } // it stops on a whole turn, so the gripper never jumps
     if (!free) { if (mood !== 'lurk') become('lurk'); since = Math.min(since, 0.4); return; }
     const missBy = goal.copy(tip).addScaledVector(flung, tether.x).distanceTo(spotted);
     if (mood === 'lurk') {
@@ -360,98 +338,75 @@ export async function startStage(root: HTMLElement) {
   }
   /** How far the jaws are open: 1 is wide, SHUT is closed. */
   function gape() {
-    if (mood === 'lurk' && chase) return 0.25 + 0.5 * Math.sin(clock * 16);
+    if (mood === 'lurk' && chase) return 0.35 + 0.22 * Math.sin(clock * 9);
     if (mood === 'lurk') return prey && tries < 2 ? 0.1 + 0.6 * ease(clamp(since / 1.2)) : 0.12 * (1 + Math.sin(clock * 1.3));
     if (mood === 'coil') return 1;
     if (mood === 'strike') return since > (thrown ? 0.2 : 0.13) ? SHUT : 1;
-    if (mood === 'chew') return mix(SHUT, 0.15, Math.abs(Math.sin(since * 10)) * clamp(since * 3));
+    if (mood === 'chew') return mix(SHUT, 0, Math.abs(Math.sin(since * 7)) * clamp(since * 3));
     if (mood === 'miss') return since % 0.3 < 0.13 ? 0.6 : SHUT;
     return SHUT;
   }
 
   // ── lost ──────────────────────────────────────────────────
-  let lost = -1, found = -1, lostAt = 0; // seconds since it got lost and since it found the visitor, and the turn it got lost at
-  let play = LOST[0], mark = 1; // the size of a question mark in pixels
-  const huh = root.querySelector<HTMLElement>('.st-huh')!;
-  /** Degrees from where the arm points, with its body turned `base`, to the visitor. */
-  const off = (base: number) => wrap(AZ.hero - spin.x - FORWARD - base), away = (base: number) => Math.abs(off(base));
-  /** It searches the far side, so it never looks past the visitor. */
-  const getLost = () => { lost = 0; found = -1; const o = off(angle.base); lostAt = angle.base - Math.sign(o) * Math.min(35, 180 - Math.abs(o)); };
+  let lost = -1, lostAt = 0, turn = 0; // seconds since it was turned away, the turn it was at then, and how far it looks to the side now
+  const away = (base: number) => Math.abs(wrap(AZ.hero - spin.x - FORWARD - base)); // degrees from where the arm points to the visitor
   function search(dt: number) {
     if (lost < 0) {
       if (calm || !drag?.far || away(angle.base) < 120) return;
-      getLost(); thrown = false; become('lurk');
-    } else if (found < 0) {
-      lost += dt;
-      if (focus >= 0 || meal >= 0) lost = -1; // someone wants the menu
-      else if (lost > ENOUGH && (!drag || away(lostAt) < 90)) found = 0;
-      else if (lost > AGAIN) lost = LOST[1][0];
-    } else {
-      found += dt;
-      if (drag?.far && away(angle.base) > 120) getLost(); // turned away again
-      else if (found > DONE || focus >= 0 || meal >= 0) { lost = found = -1; tries = 0; become('lurk'); }
+      lost = 0; lostAt = angle.base; thrown = false; become('lurk');
     }
-    const rows = found < 0 ? LOST : FOUND, at = found < 0 ? lost : found;
-    for (const r of rows) if (r[0] <= at) play = r;
-    layer.classList.toggle('is-lost', lost >= 0 && found < 0);
-    layer.classList.toggle('is-found', found >= 0 && found < WHIP + 0.3);
+    lost += dt;
+    if (focus >= 0 || go >= 0 || (lost > ENOUGH && (!drag || away(lostAt) < 90))) { lost = -1; tries = 0; return; }
+    if (lost > AGAIN) lost = LOST[1][0];
+    for (const [at, deg] of LOST) if (at <= lost) turn = deg;
   }
 
   // ── one frame ─────────────────────────────────────────────
+  let sheet = [0, 0]; // c: the left and right edge of the sheet
   let intro = 0, last = performance.now(), clock = 0, shown = -1, slow = 0;
   const look = new T.Vector3(), aim = new T.Vector3(), goal = new T.Vector3(), glass = new T.Plane();
-  const mouth = new T.Vector3(), turned = new T.Quaternion(), tilted = new T.Quaternion(), euler = new T.Euler(), size3 = new T.Vector3(), burst = MEAL.chews.map(() => new T.Vector3());
-  let born = 0, chewed = 0;
-  const SHOULDER = new T.Vector3(0, 0.15, 0), spotted = TIP.clone(), eye = [new Spring(TIP.x, 30), new Spring(TIP.y, 30), new Spring(TIP.z, 30)], claw = new Spring(0, 12);
+  const turned = new T.Quaternion(), tilted = new T.Quaternion(), euler = new T.Euler(), size3 = new T.Vector3(), upright = new T.Quaternion(), nose = new T.Vector3(), grabbed = new T.Matrix4(), here = new T.Vector3(), tail = new T.Vector3();
+  let born = 0, held0 = false; // held0: the jaws have it
+  const heroDir = new T.Vector3(), home0 = new T.Vector3(), SHOULDER = new T.Vector3(0, 0.15, 0), spotted = TIP.clone(), eye = [new Spring(TIP.x, 30), new Spring(TIP.y, 30), new Spring(TIP.z, 30)], claw = new Spring(0, 12);
 
-  /** How far the jaws are open for a toy: they water while it is pointed at, snap shut on it, chew, and open wide for the visitor. */
-  function bite() {
-    if (meal < 0) return 0.6 + 0.3 * Math.sin(clock * 9);
-    if (fed < MEAL.bite - 0.03 || fed > MEAL.turn) return 1.25;
-    return fed > MEAL.gulp ? SHUT : mix(SHUT, 0.6, Math.abs(Math.sin((Math.PI * (fed - MEAL.bite)) / CHEW)));
-  }
-
-  /** Draws the toys: they pop up, float, tremble when the arm looks at them, and the one that is eaten goes along in the jaws and gets smaller with every bite. */
-  function serve(dt: number, landed: number, dir: T.Vector3) {
+  /** b: how far the car has driven (in screen widths), and how far it has turned into the straight. */
+  const gone = (t: number) => 0.5 * 3.5 * Math.max(0, t - 0.12) ** 2, steer = (t: number) => ease(clamp((t - 0.1) / 0.4));
+  /** Draws the vehicles: they float beside the arm, and the one that was clicked goes its way. `here` is where that one is. */
+  function serve(dt: number, landed: number, dir: T.Vector3, right: T.Vector3, up: T.Vector3) {
     born = landed < 1 ? 0 : born + dt;
     const perPixel = (2 * TAN * heroView.dist) / H;
     glass.setFromNormalAndCoplanarPoint(dir, MID);
-    mouth.copy(tip).addScaledVector(flung, tether.x);
+    if (go < 0) upright.copy(cam.quaternion);
     toys.forEach((t, i) => {
-      const eaten = meal === i, hot = eaten || (meal < 0 && focus === i), scared = !calm && lost < 0 && (hot || meal >= 0), at = clock * 1.6 + i * 1.7;
-      if (calm) t.pop.x = landed; else boing(t.pop, landed < 1 || born < i * 0.08 || (leave > 0 && !eaten) ? 0 : hot ? 1.14 : 1, dt);
-      if (!eaten || !fed) { flat.set((t.x / W) * 2 - 1, 1 - (t.y / H) * 2); ray.setFromCamera(flat, cam); ray.ray.intersectPlane(glass, t.at); }
-      let s = Math.max(0, t.pop.x), squash = 1;
-      c.copy(t.at); b.set(0, 1, 0).applyQuaternion(cam.quaternion);
-      if (!calm) c.addScaledVector(b, Math.sin(at) * 4 * perPixel);
-      if (scared) c.addScaledVector(b.set(1, 0, 0).applyQuaternion(cam.quaternion), Math.sin(clock * 75 + i) * 1.7 * perPixel);
-      if (eaten && fed < MEAL.bite) squash = 1 + 0.35 * Math.sin(Math.min(1, fed / 0.16) * Math.PI); // it jumps
-      if (eaten && fed >= MEAL.bite) {
-        c.copy(mouth);
-        const n = MEAL.chews.filter((x) => fed > x).length;
-        if (n > chewed) burst[n - 1].copy(mouth);
-        chewed = n;
-        s *= [0.85, 0.62, 0.38, 0][n]; squash = 1 - 0.35 * Math.abs(Math.cos((Math.PI * (fed - MEAL.bite)) / CHEW));
+      const mine = go === i, at = clock * 1.1 + i * 1.7;
+      t.pop.to(landed < 1 || born < i * 0.08 ? 0 : mine || focus === i ? 1.06 : 1, dt);
+      if (go < 0) { flat.set((t.x / W) * 2 - 1, 1 - (t.y / H) * 2); ray.setFromCamera(flat, cam); ray.ray.intersectPlane(glass, t.at); }
+      const still = mine ? 1 - ease(clamp(run / 0.3)) : 1; // it stops floating once it is clicked
+      let s = (calm ? landed : t.pop.x) * t.wide * perPixel * t.size, roll = 0;
+      c.copy(t.at).addScaledVector(b.set(0, 1, 0).applyQuaternion(upright), calm ? 0 : Math.sin(at) * 2.5 * perPixel * still);
+      euler.set(t.tilt[0], t.tilt[1] + (calm ? 0 : Math.sin(at * 0.6) * 0.07 * still), t.tilt[2] + (calm ? 0 : t.turn ? clock * t.turn : 0));
+      turned.copy(upright).multiply(tilted.setFromEuler(euler));
+      if (mine && WAY === 'b') {
+        const far = gone(run) * W * perPixel; turned.copy(upright).multiply(tilted.setFromEuler(euler.set(euler.x * (1 - 0.35 * steer(run)), euler.y - 0.38 * steer(run), 0)));
+        roll = far / (HUBS * s); c.addScaledVector(nose.set(1, 0, 0).applyQuaternion(turned), far); }
+      if (mine && WAY === 'c') { // to the middle of the sheet, in front of the arm, turning to its side
+        const k = ease(clamp(run / 0.7));
+        c.lerp(b.copy(cam.position).addScaledVector(dir, -heroView.dist * 0.6).addScaledVector(right, -heroView.x * perPixel * 0.6).addScaledVector(up, heroView.y * perPixel * 0.6), k); s *= mix(1, ((tall ? 0.86 : 0.62) * W * 0.6) / (t.wide * t.size), k);
+        turned.copy(upright).multiply(tilted.setFromEuler(euler.set(mix(euler.x, 0.2, k), mix(euler.y, Math.PI + 0.3 - 0.12 * (run - 0.7), k), 0)));
       }
-      t.node.visible = s > 0.01;
-      if (!t.node.visible) return;
-      s *= t.wide * perPixel * t.size;
-      euler.set(t.tilt[0], t.tilt[1] + (calm ? 0 : Math.sin(at * 0.6) * 0.16), t.tilt[2] + (calm ? 0 : t.turn ? clock * t.turn : Math.sin(at * 0.8) * 0.06));
-      turned.copy(cam.quaternion).multiply(tilted.setFromEuler(euler));
-      t.node.matrix.compose(c, turned, size3.set(s / Math.sqrt(squash), s * squash, s / Math.sqrt(squash)));
+      t.node.visible = s > 1e-4;
+      const m = t.node.matrix.compose(c, turned, size3.setScalar(s));
+      if (mine && WAY === 'a' && run >= LIFT) { // from here on it is part of the gripper
+        if (!held0) { held0 = true; grabbed.copy(now[hinges.length]).invert().multiply(m); }
+        m.multiplyMatrices(now[hinges.length], grabbed).decompose(c, turned, size3);
+        turned.slerp(tilted.setFromEuler(euler.set(0.3, -Math.PI / 2 + 0.5, 0)).premultiply(upright), ease(clamp((run - LIFT) / 0.75))); // it turns the car level on the way, nose toward the visitor
+        m.compose(c, turned, size3);
+      }
+      if (mine || (go < 0 && focus === i)) { here.setFromMatrixPosition(m); tail.set(1, 0, 0).applyQuaternion(turned).multiplyScalar(-0.22 * s).add(here); }
       t.node.matrixWorldNeedsUpdate = true;
-      if (t.spinner && !calm) t.spinner.rotation.x += dt * (scared ? 40 : 14);
+      if (t.spinner && !calm) t.spinner.rotation.x += dt * 14;
+      for (const w of t.wheels) w.rotation.z = -roll;
     });
-    // nuts fly out with every chew and drop
-    crumbs.visible = chewed > 0 && meal >= 0;
-    if (!crumbs.visible) { if (meal < 0) chewed = 0; return; }
-    for (let j = 0; j < crumbs.count; j++) {
-      const k = j % 3, age = fed - MEAL.chews[k], r = (n: number) => { const x = Math.sin(j * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
-      const s = age < 0 || k >= chewed ? 0 : (0.0035 + 0.004 * r(1)) * clamp((0.6 - age) / 0.2);
-      c.copy(burst[k]).add(b.set((r(2) - 0.5) * 0.7, 0.15 + r(3) * 0.4, (r(4) - 0.5) * 0.7).multiplyScalar(Math.max(0, age))); c.y -= 1.5 * age * age;
-      crumbs.setMatrixAt(j, M.compose(c, tilted.setFromEuler(euler.set(age * 14 * r(5), age * 17 * r(6), j)), size3.setScalar(s)));
-    }
-    crumbs.instanceMatrix.needsUpdate = true;
   }
 
   function frame(dt: number) {
@@ -462,7 +417,8 @@ export async function startStage(root: HTMLElement) {
     }
     const open = 1 - clamp((intro - 0.28) / 0.47); // the parts hold still, then come together
     const from = Math.round(W * ease(clamp((intro - 0.56) / 0.32))), landed = clamp((intro - 0.86) / 0.14); // then the sheet slides off, and the menu comes in
-    if (meal >= 0) { fed += dt; leave = clamp((fed - MEAL.turn) / (MEAL.shut + 0.1 - MEAL.turn)); }
+    if (go >= 0) run += dt;
+    const carry = go >= 0 && WAY === 'a';
     clock += dt;
 
     // the gripper reaches for the pointer. It holds still while you point at a part or a label, so nothing moves away from a click.
@@ -475,54 +431,39 @@ export async function startStage(root: HTMLElement) {
     }
     const alive = calm ? 0 : landed;
     search(dt);
-    const prize = meal >= 0 ? toys[meal] : focus >= 0 && alive > 0 ? toys[focus] : null;
+    const prize = go >= 0 ? toys[go] : focus >= 0 && alive > 0 ? toys[focus] : null;
     const stay = !prize && lost < 0 && under; // it stops as soon as it is touched
-    if (prize) spotted.copy(meal >= 0 && fed > MEAL.turn ? cam.position : prize.at);
+    if (prize) spotted.copy(carry && run > LIFT ? home0.copy(MID).addScaledVector(v.copy(heroDir), 0.6) : go >= 0 && !carry ? here : go >= 0 ? tail : prize.at);
     else if (prey && !stay && !drag && alive > 0) {
       ray.setFromCamera(mouse, cam);
       glass.setFromNormalAndCoplanarPoint(cam.getWorldDirection(v).negate(), goal.copy(MID).addScaledVector(v, 0.07));
       ray.ray.intersectPlane(glass, spotted);
     }
-    if (meal < 0) hunt(dt, prey && !stay && !drag && !prize && lost < 0 && alive > 0.95);
-    else {
-      since += dt;
-      if (mood === 'coil' && fed > 0.13) { thrown = !reachable(); become('strike'); }
-      if (mood === 'strike' && fed > MEAL.bite) become('chew');
-    }
-    const m = prize && meal < 0 ? HUNGRY : MOODS[mood], sharpEyed = mood === 'strike' ? 4 : 1;
+    if (go < 0) hunt(dt, prey && !stay && !drag && !prize && lost < 0 && alive > 0.95);
+    const m = carry ? (run < LIFT ? { gap: 0, far: 0.3, haste: 1.7 } : { gap: 0.1, far: 0.24, haste: 1 }) : go >= 0 ? { gap: 0.17, far: 0.17, haste: 1.2 } : prize ? LEAN : MOODS[mood], sharpEyed = mood === 'strike' ? 4 : 1;
     haste += (m.haste - haste) * (1 - Math.exp(-dt * 30));
     aim.set(eye[0].to(spotted.x, dt, sharpEyed), eye[1].to(spotted.y, dt, sharpEyed), eye[2].to(spotted.z, dt, sharpEyed));
-    if (mood !== 'strike') aim.add(v.set(eye[0].v, eye[1].v, eye[2].v).multiplyScalar(LEAD)); // look a little ahead of a moving pointer, or the arm always trails it
+    if (mood !== 'strike' && go < 0) aim.add(v.set(eye[0].v, eye[1].v, eye[2].v).multiplyScalar(LEAD)); // look a little ahead of a moving pointer, or the arm always trails it
     if (stay && !held) Object.assign(want, angle);
     held = stay;
     const rest = calm ? 0 : -spinTo, home = rest + 360 * Math.round((swing.base.x - rest) / 360); // the nearest way back, as the visitor sees it
     if (!prey && !prize) { for (const id in want) want[id] = 0; want.base = home; }
     else if (!stay && !drag) {
-      if (lost >= 0) front += 360 * Math.round((lostAt - front) / 360); // the short way around
       // the jaws travel on the line from the shoulder to the pointer
-      const away = goal.copy(aim).sub(SHOULDER).length(), tug = mood === 'roll' ? 0.012 * (1 - Math.cos(since * 14)) : 0;
+      const away = goal.copy(aim).sub(SHOULDER).length(), tug = mood === 'roll' ? 0.006 * (1 - Math.cos(since * 14)) : 0;
       goal.multiplyScalar((clamp(away - m.gap, 0.08, m.far) - tug) / Math.max(away, 1e-4)).add(SHOULDER);
       goal.y = Math.max(0.07, goal.y);
-      reach(goal, aim, mood === 'strike' || mood === 'roll');
+      reach(goal, aim, mood === 'strike' || mood === 'roll' || (carry && run < LIFT));
     }
-    if (lost >= 0) {
-      let turn = lostAt + play[1] * (found < 0 ? 1 : Math.sign(want.base - lostAt) || 1);
-      if (found >= WHIP) turn = want.base + 60 * Math.sin((found - 1) * 36) * clamp((DONE - found) / 0.6) * Number(found > 1);
-      for (let i = 0; i < 4; i++) want[NECK[i]] = mix(play[i + 2], want[NECK[i]], clamp((found - 1) / 0.5));
-      want.base = turn;
-    }
+    if (lost >= 0) { for (const id of ['elbow', 'shoulder', 'yoke', 'wrist']) want[id] = 0; want.base = lostAt + turn; }
     // the gripper sways while it lurks, tilts its head before a lunge and spins twice when it has a catch
-    const twist = lost >= 0 ? play[6] : meal >= 0 && fed > MEAL.gulp ? 38 : mood === 'coil' ? -65 : Math.sin(clock * 0.9) * 9;
-    for (const id in angle) if (id !== 'roll' && id !== 'base') angle[id] = swing[id].to(alive * want[id], dt, lost < 0 ? haste : 2.6);
+    const twist = lost >= 0 || carry ? 0 : mood === 'coil' ? -48 : Math.sin(clock * 0.9) * 7;
+    for (const id in angle) if (id !== 'roll' && id !== 'base') angle[id] = swing[id].to(alive * want[id], dt, lost < 0 ? haste : 1);
     const face = mix(home, want.base, alive);
-    angle.base = swing.base.to(face, dt, lost >= 0 ? 1.5 : meal >= 0 ? 1.4 : 1 - 0.5 * clamp((Math.abs(face - angle.base) - 30) / 90)); // the whole arm hangs on this turn: small ones are quick, big ones swing around
-    angle.roll = swing.roll.to(alive * twist + 360 * (turns + (mood === 'roll' ? 2 * ease(clamp(since / 1.1)) : 0)), dt, Math.max(1.5, haste));
-    boing(stretch, lost < 0 ? 1 : play[8], dt);
-    boing(sway, lost < 0 ? 0 : clamp(swing.base.v / -2600, -0.4, 0.4), dt); // the head trails behind a fast turn
-    const y0 = hinges[0].point.y, thin = 1 / Math.sqrt(stretch.x), points = ((FORWARD + angle.base) * Math.PI) / 180, kx = -sway.x * Math.cos(points), kz = sway.x * Math.sin(points);
-    rubber.set(thin, kx, 0, -kx * y0, 0, stretch.x, 0, y0 * (1 - stretch.x), 0, kz, thin, -kz * y0, 0, 0, 0, 1);
+    angle.base = swing.base.to(face, dt, lost >= 0 ? 0.34 : carry ? (run < LIFT ? 1.1 : 0.62) : 1 - 0.5 * clamp((Math.abs(face - angle.base) - 30) / 90)); // the whole arm hangs on this turn: small ones are quick, big ones swing around
+    angle.roll = swing.roll.to(alive * twist + 360 * (turns + (mood === 'roll' ? ease(clamp(since / 0.95)) : 0)), dt, Math.max(1.5, haste));
     chain(angle, now);
-    const gripTo = lost >= 0 ? play[7] : prize ? bite() : alive * gape();
+    const gripTo = lost >= 0 ? 0 : carry ? (run < GRAB ? 0.95 : HOLD) : prize ? 0.45 : alive * gape();
     grip = claw.to(gripTo, dt, mood === 'lurk' && !chase && !prize ? 0.6 : 3.2);
     // the gripper comes loose before a throw, and flies to a pointer the arm cannot reach
     const loose = mood === 'coil' && thrown;
@@ -533,12 +474,12 @@ export async function startStage(root: HTMLElement) {
     flung.copy(aim).sub(tip);
 
     // camera
-    const o = ease(open), near = ease(leave);
-    const az = mix(AZ.hero, AZ.apart, o) - spin.x, pol = mix(POL.hero, POL.apart, o);
-    const { dir, right, up } = axes(az, pol);
-    look.copy(MID);
-    if (leave > 0) look.lerp(tip, near);
-    shoot(dir, look, mix(heroView.dist, apart.dist, o) * mix(1, 0.42, near), heroView.x * (1 - o), mix(heroView.y, apart.y, o));
+    const o = ease(open), near = go < 0 ? 0 : carry ? clamp((run - 0.8) / 0.95) ** 2 : WAY === 'd' ? ease(clamp(run / 1.25)) : 0;
+    const az = mix(AZ.hero, AZ.apart, o) - spin.x + (WAY === 'd' ? -62 * near : 0), pol = mix(POL.hero, POL.apart, o) + (WAY === 'd' ? 4 * near : 0);
+    const { dir, right, up } = axes(az, pol), pan = go >= 0 && WAY === 'b' ? 0.94 * gone(run) * W : 0;
+    if (go < 0) heroDir.copy(dir);
+    look.copy(MID).lerp(here, WAY === 'd' ? ease(clamp(near * 1.6)) : near);
+    shoot(dir, look, mix(heroView.dist, apart.dist, o) * mix(1, carry ? 0.14 : 0.105, near), heroView.x * (1 - o) * (1 - near) + pan, mix(heroView.y, apart.y, o) * (1 - near));
     sun.position.copy(look).add(v.set(0.5, 0.9, 0.35).applyAxisAngle(T.Object3D.DEFAULT_UP, (az * Math.PI) / 180 - 1.1));
     sun.target.position.copy(look);
 
@@ -548,9 +489,14 @@ export async function startStage(root: HTMLElement) {
       scan.value.set((from * canvas.width) / W, canvas.width);
       wipes.forEach((w) => { w.style.transform = `translateX(${from}px)`; (w.firstElementChild as HTMLElement).style.transform = `translateX(${-from}px)`; });
       layer.style.setProperty('--apart', clamp((open - 0.85) / 0.15).toFixed(3));
+    } else if (go >= 0 && WAY === 'c') { // the sheet comes back from the right, stays for a moment and leaves to the left
+      const edge = Math.round(W * (1 - ease(clamp(run / 0.62)))), end = Math.round(W * (1 - ease(clamp((run - 1.2) / 0.45))));
+      sheet = [edge, end];
+      scan.value.set((edge * canvas.width) / W, (end * canvas.width) / W);
+      wipes.forEach((w) => { w.style.transform = `translateX(${edge}px)`; w.style.clipPath = `inset(0 ${W - end + edge}px 0 0)`; (w.firstElementChild as HTMLElement).style.transform = `translateX(${-edge}px)`; });
+      root.classList.toggle('is-covered', edge < 1);
     } else scan.value.set(-9, -9);
 
-    const lump = meal >= 0 && fed > MEAL.gulp ? 7.6 - ((fed - MEAL.gulp) / 0.3) * 8 : -9; // the part the lump in its throat is at
     parts.forEach((q) => {
       const m = posed(q, q.node.matrix);
       if (q.go) m.premultiply(M.makeTranslation(c.copy(along).multiplyScalar(q.go[0] * GAP * ajar.x).addScaledVector(flung, q.go[1] * tether.x)));
@@ -560,7 +506,6 @@ export async function startStage(root: HTMLElement) {
         b.y += Math.sin(e * Math.PI) * 0.03 * (q.order % 2 ? 1 : -1);
         m.premultiply(M.makeTranslation(b.sub(c)));
       }
-      if (lump > -2 && q.order) { const k = 1 + 0.4 * Math.exp(-(((q.order - lump) / 0.8) ** 2)); m.multiply(M.makeScale(k, k, k).setPosition(c.copy(q.center).multiplyScalar(1 - k))); }
       m.multiply(q.rest);
       q.lines.color.copy(INK);
       q.lines.opacity = mix(1, 0.5, landed);
@@ -575,15 +520,9 @@ export async function startStage(root: HTMLElement) {
     renderer.shadowMap.needsUpdate = true;
 
     // menu labels
-    const menu = landed * (1 - clamp(leave * 4));
-    if (menu !== shown) layer.style.setProperty('--menu', (shown = menu).toFixed(3));
-    layer.classList.toggle('has-menu', menu > 0.4);
-    layer.classList.toggle('is-fed', meal >= 0);
-    serve(dt, landed, dir);
-    if (lost >= 0) { // over its head, and never off the top or the sides
-      const s = toScreen(a.copy(mid('Wrist Modul')).applyMatrix4(now[hinges.length]).applyMatrix4(rubber));
-      huh.style.transform = `translate(${clamp(s.x, mark * 1.35, W - mark * 1.7).toFixed(1)}px, ${Math.max(s.y, mark * 1.7).toFixed(1)}px)`;
-    }
+    if (landed !== shown) layer.style.setProperty('--menu', (shown = landed).toFixed(3));
+    layer.classList.toggle('has-menu', landed > 0.4);
+    serve(dt, landed, dir, right, up);
     // the center line, from the wrist out through the jaws
     const gone2 = Math.max(ajar.x * 1.95 * GAP, tether.x * flung.length());
     if (gone2 > 0.006) {
@@ -592,14 +531,23 @@ export async function startStage(root: HTMLElement) {
       string.setAttribute('d', `M${fx.toFixed(1)} ${fy.toFixed(1)}L${to.x.toFixed(1)} ${to.y.toFixed(1)}`);
     }
     string.style.opacity = String(clamp((gone2 - 0.006) / 0.02));
-    if (meal >= 0) {
-      root.classList.toggle('is-eating', fed > MEAL.shut);
-      root.style.setProperty('--bite', (clamp((fed - MEAL.shut) / 0.16) ** 2).toFixed(3));
-      root.style.setProperty('--leave', clamp((fed - MEAL.shut - 0.2) / 0.1).toFixed(3));
+    if (go >= 0) {
+      root.classList.add('is-leaving'); root.classList.toggle('is-drawing', WAY === 'c');
+      root.style.setProperty('--pan', `${pan.toFixed(1)}px`); root.style.setProperty('--near', near.toFixed(3));
+      root.style.setProperty('--at', `${toys[go].x.toFixed(0)}px ${toys[go].y.toFixed(0)}px`); root.style.setProperty('--way', WAY);
+      root.dataset.way = WAY;
+      root.style.setProperty('--leave', clamp((run - WAYS[WAY] + (WAY === 'c' ? 0.05 : 0.17)) / (WAY === 'c' ? 0.04 : 0.15)).toFixed(3));
     }
 
-    renderer.render(scene, cam);
-    dirty = intro < 1 || meal >= 0 || (alive > 0 && !document.hidden) || spin.busy || claw.busy || ajar.busy || tether.busy || Object.values(swing).some((g) => g.busy);
+    if (go >= 0 && WAY === 'c') { // left of the sheet the page as it was, on the sheet only the vehicle
+      const [edge, end] = sheet, show = (all: boolean) => { assembly.visible = shadow.visible = wall.visible = all; toys.forEach((t, i) => { t.node.visible = all || i === go; }); };
+      renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
+      if (edge > 0) { renderer.setScissor(0, 0, edge, H); renderer.render(scene, cam); }
+      show(false);
+      if (end > edge) { renderer.setScissor(edge, 0, end - edge, H); renderer.render(scene, cam); }
+      show(true); renderer.setScissorTest(false);
+    } else renderer.render(scene, cam);
+    dirty = intro < 1 || go >= 0 || (alive > 0 && !document.hidden) || spin.busy || claw.busy || ajar.busy || tether.busy || Object.values(swing).some((g) => g.busy);
   }
 
   // draw only while the scene is on screen and something moves
