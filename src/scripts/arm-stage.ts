@@ -3,6 +3,7 @@
 //   2. reaches for the pointer, inside the joint limits measured from the CAD
 //      and when the pointer is too far away, the gripper comes apart along its center line and the jaws fly out to it
 //   3. is the menu: each group of parts is a link
+//   4. gets lost when a visitor drags it around until it faces away: question marks, a double take, then it whips around and finds them
 // The markup (links, part names) lives in ArmStage.astro and every color in site.css. This file only moves things.
 import * as T from 'three';
 import { loadArm, hinges, links, chain, posed as place, ORDER, Spring, clamp, mix, ease, type Part as Base } from './arm-model';
@@ -27,11 +28,34 @@ const MOODS = {
   chew: { gap: 0.07, far: 0.2, haste: 1.4 },
   miss: { gap: 0.03, far: 0.23, haste: 1.6 },
 };
+const SHUT = -0.64; // the jaws rest half open, this closes them until the teeth meet
+/**
+ * Dragged around until it faces away, the arm is lost. Let go, it finds the visitor again. Both are played pose to pose like a cartoon, the springs do the rest.
+ * Each row: the second it starts, then degrees for the body turn, elbow, shoulder, yoke, wrist and roll, how far the jaws open, and how tall it stands (1 is its real size).
+ */
+const LOST = [
+  [0, 0, 14, 50, 0, -34, 0, 1, 1.12], // huh?
+  [0.38, -62, 10, 44, -16, 0, -22, 0.2, 1], // nobody on this side
+  [0.86, 62, 10, 44, 16, 0, 22, 0.2, 1], // or on that one
+  [1.3, -44, 26, 44, 0, 10, 0, -0.3, 0.9], // looks twice
+  [1.5, 44, 26, 44, 0, 10, 0, -0.3, 0.9],
+  [1.72, 42, 8, 40, 28, -22, 70, 0.6, 1.06], // tilts its head like a dog
+  [2.5, -42, 8, 40, -28, -22, -70, 0.6, 1.02],
+  [3.3, 0, 14, 50, 0, -34, 0, 1, 1.1],
+];
+const AGAIN = 3.5, ENOUGH = 2.3; // it starts looking around again, and the least it plays before it finds the visitor
+const FOUND = [
+  [0, 0, 12, 48, 0, -44, 0, 1, 1.12], // there you are
+  [0.34, -34, 36, 18, 0, 22, 0, SHUT, 0.72], // winds up
+  [0.58, 0, 8, 42, 0, -28, 0, 1, 1.16], // whips around
+  [0.84, 0, 28, 14, 0, 6, 0, SHUT, 0.8], // lands
+  [1, 0, 0, 0, 0, 0, 0, SHUT, 1], // shakes it off
+];
+const WHIP = 0.58, DONE = 1.7, NECK = ['elbow', 'shoulder', 'yoke', 'wrist'];
 const LEAD = 0.1; // seconds
 const OPENING = 1.8; // seconds, he asked for less than two
 /** How far each part of the gripper goes: apart by itself (in gaps between two parts), and out to a far pointer (of the whole way). */
 const APART: Record<string, [number, number]> = { 'Wrist Modul': [0.55, 0.1], 'Gripper Actuator': [1.25, 0.4], grip: [1.95, 1] };
-const SHUT = -0.64; // the jaws rest half open, this closes them until the teeth meet
 
 export async function startStage(root: HTMLElement) {
   const canvas = root.querySelector('canvas')!;
@@ -88,8 +112,12 @@ export async function startStage(root: HTMLElement) {
   let grip = 0;
   const M = new T.Matrix4();
   const now = links(), trial = links();
+  // It stretches, squashes and leans like a cartoon. The base part never does, so it stays planted.
+  const rubber = new T.Matrix4(), stretch = { x: 1, v: 0 }, sway = { x: 0, v: 0 };
+  /** A spring that overshoots and wobbles, unlike the calm ones the joints use. */
+  const boing = (s: { x: number; v: number }, goal: number, dt: number) => { s.v += (420 * (goal - s.x) - 13 * s.v) * dt; s.x += s.v * dt; };
   /** Where a part sits for the current joint angles. */
-  const posed = (q: Part, to: T.Matrix4) => place(q, now, grip, to);
+  const posed = (q: Part, to: T.Matrix4) => { place(q, now, grip, to); return q.order ? to.premultiply(rubber) : to; };
 
   // ── following the pointer ─────────────────────────────────
   // Each joint in turn swings the gripper a little closer to the goal (cyclic coordinate descent), starting from rest every time.
@@ -136,6 +164,7 @@ export async function startStage(root: HTMLElement) {
   // ── layout: measured again whenever the window changes ─────
   let stale = true, sharp = 1; // drops in steps on a slow machine: a softer picture beats a choppy one
   let W = 1, H = 1, tall = false, top = 0;
+  const letter = document.createRange(); letter.setStart(firstName.firstChild!, 0); letter.setEnd(firstName.firstChild!, 1); // the M of his name
   const heroView = { x: 0, y: 0, dist: 1 }, apart = { dist: 1, y: 0 };
   const AZ = { hero: 62, apart: 84 }, POL = { hero: 76, apart: 80 };
   const axes = (az: number, pol: number) => {
@@ -187,10 +216,10 @@ export async function startStage(root: HTMLElement) {
     for (const id in angle) angle[id] = 0;
     chain(angle, now);
     shoot(front.dir, MID, heroView.dist, heroView.x, heroView.y);
-    // one column under the start of his name, evenly spaced from the top of the last name to the end of the words
+    // one column under the M of his name, evenly spaced from the top of the last name to the end of the words
     const colTop = (tall ? last.bottom + 16 : last.top) - box.top + 22, colEnd = (tall ? words.top - 14 : words.bottom) - box.top - 22;
     groups.forEach((g, i) => {
-      g.x = first.left - box.left + firstName.offsetHeight * 0.038 + g.link.offsetWidth;
+      g.x = tall ? first.left - box.left + firstName.offsetHeight * 0.038 + g.link.offsetWidth : letter.getBoundingClientRect().right - box.left - firstName.offsetHeight * 0.038;
       g.y = mix(colTop, colEnd, i / (groups.length - 1));
       g.link.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) translate(-100%, -50%)`;
     });
@@ -243,6 +272,7 @@ export async function startStage(root: HTMLElement) {
     // 100 mm at the size the parts are drawn
     scale.style.width = `${(0.1 * perMeter).toFixed(1)}px`;
     axisLine.style.top = `${(H / 2 + apart.y).toFixed(1)}px`;
+    mark = parseFloat(getComputedStyle(huh).fontSize);
     stale = dirty = true;
   }
 
@@ -348,6 +378,34 @@ export async function startStage(root: HTMLElement) {
     return SHUT;
   }
 
+  // ── lost ──────────────────────────────────────────────────
+  let lost = -1, found = -1, lostAt = 0; // seconds since it got lost and since it found the visitor, and the turn it got lost at
+  let play = LOST[0], mark = 1; // the size of a question mark in pixels
+  const huh = root.querySelector<HTMLElement>('.st-huh')!;
+  /** Degrees from where the arm points, with its body turned `base`, to the visitor. */
+  const off = (base: number) => wrap(AZ.hero - spin.x - FORWARD - base), away = (base: number) => Math.abs(off(base));
+  /** It searches the far side, so it never looks past the visitor. */
+  const getLost = () => { lost = 0; found = -1; const o = off(angle.base); lostAt = angle.base - Math.sign(o) * Math.min(35, 180 - Math.abs(o)); };
+  function search(dt: number) {
+    if (lost < 0) {
+      if (calm || !drag?.far || away(angle.base) < 120) return;
+      getLost(); thrown = false; become('lurk');
+    } else if (found < 0) {
+      lost += dt;
+      if (focus >= 0 || leaving >= 0) lost = -1; // someone wants the menu
+      else if (lost > ENOUGH && (!drag || away(lostAt) < 90)) found = 0;
+      else if (lost > AGAIN) lost = LOST[1][0];
+    } else {
+      found += dt;
+      if (drag?.far && away(angle.base) > 120) getLost(); // turned away again
+      else if (found > DONE || focus >= 0 || leaving >= 0) { lost = found = -1; tries = 0; become('lurk'); }
+    }
+    const rows = found < 0 ? LOST : FOUND, at = found < 0 ? lost : found;
+    for (const r of rows) if (r[0] <= at) play = r;
+    layer.classList.toggle('is-lost', lost >= 0 && found < 0);
+    layer.classList.toggle('is-found', found >= 0 && found < WHIP + 0.3);
+  }
+
   // ── one frame ─────────────────────────────────────────────
   let intro = 0, last = performance.now(), clock = 0, shown = -1, slow = 0;
   const color = new T.Color(), look = new T.Vector3(), aim = new T.Vector3(), goal = new T.Vector3(), glass = new T.Plane();
@@ -379,15 +437,16 @@ export async function startStage(root: HTMLElement) {
     dwell += dt;
     if (calm || under < 0 || over >= 0 || dwell > 0.15) over = under;
     const alive = calm ? 0 : landed;
-    const on = focus >= 0 && !chase ? focus : over;
+    search(dt);
+    const on = focus >= 0 && !chase ? focus : lost >= 0 ? -1 : over;
     const lit = leaving >= 0 ? leaving : ready() ? on : -1;
-    const stay = lit >= 0 || (ready() && under >= 0); // it stops as soon as it is touched, so a part never slides away from the pointer
+    const stay = lost < 0 && (lit >= 0 || (ready() && under >= 0)); // it stops as soon as it is touched, so a part never slides away from the pointer
     if (prey && !stay && !drag && alive > 0) {
       ray.setFromCamera(mouse, cam);
       glass.setFromNormalAndCoplanarPoint(cam.getWorldDirection(v).negate(), goal.copy(MID).addScaledVector(v, 0.07));
       ray.ray.intersectPlane(glass, spotted);
     }
-    hunt(dt, prey && !stay && !drag && alive > 0.95);
+    hunt(dt, prey && !stay && !drag && lost < 0 && alive > 0.95);
     const m = MOODS[mood], sharpEyed = mood === 'strike' ? 4 : 1;
     haste += (m.haste - haste) * (1 - Math.exp(-dt * 30));
     aim.set(eye[0].to(spotted.x, dt, sharpEyed), eye[1].to(spotted.y, dt, sharpEyed), eye[2].to(spotted.z, dt, sharpEyed));
@@ -395,23 +454,34 @@ export async function startStage(root: HTMLElement) {
     const shows = focus >= 0 && lit === focus; // pointing at a label: it backs off to its resting pose and shows that part
     if (stay && !shows && !held) Object.assign(want, angle);
     held = stay && !shows;
-    const home = 360 * Math.round(swing.base.x / 360); // the nearest way back
+    const rest = calm ? 0 : -spinTo, home = rest + 360 * Math.round((swing.base.x - rest) / 360); // the nearest way back, as the visitor sees it
     if (!prey || shows) { for (const id in want) want[id] = 0; want.base = home; }
     else if (!stay && !drag) {
+      if (lost >= 0) front += 360 * Math.round((lostAt - front) / 360); // the short way around
       // the jaws travel on the line from the shoulder to the pointer
       const away = goal.copy(aim).sub(SHOULDER).length(), tug = mood === 'roll' ? 0.012 * (1 - Math.cos(since * 14)) : 0;
       goal.multiplyScalar((clamp(away - m.gap, 0.08, m.far) - tug) / Math.max(away, 1e-4)).add(SHOULDER);
       goal.y = Math.max(0.07, goal.y);
       reach(goal, aim, mood === 'strike' || mood === 'roll');
     }
+    if (lost >= 0) {
+      let turn = lostAt + play[1] * (found < 0 ? 1 : Math.sign(want.base - lostAt) || 1);
+      if (found >= WHIP) turn = want.base + 60 * Math.sin((found - 1) * 36) * clamp((DONE - found) / 0.6) * Number(found > 1);
+      for (let i = 0; i < 4; i++) want[NECK[i]] = mix(play[i + 2], want[NECK[i]], clamp((found - 1) / 0.5));
+      want.base = turn;
+    }
     // the gripper sways while it lurks, tilts its head before a lunge and spins twice when it has a catch
-    const twist = mood === 'coil' ? -65 : Math.sin(clock * 0.9) * 9;
-    for (const id in angle) if (id !== 'roll' && id !== 'base') angle[id] = swing[id].to(alive * want[id], dt, haste);
+    const twist = lost >= 0 ? play[6] : mood === 'coil' ? -65 : Math.sin(clock * 0.9) * 9;
+    for (const id in angle) if (id !== 'roll' && id !== 'base') angle[id] = swing[id].to(alive * want[id], dt, lost < 0 ? haste : 2.6);
     const face = mix(home, want.base, alive);
-    angle.base = swing.base.to(face, dt, 1 - 0.5 * clamp((Math.abs(face - angle.base) - 30) / 90)); // the whole arm hangs on this turn: small ones are quick, big ones swing around
+    angle.base = swing.base.to(face, dt, lost >= 0 ? 1.5 : 1 - 0.5 * clamp((Math.abs(face - angle.base) - 30) / 90)); // the whole arm hangs on this turn: small ones are quick, big ones swing around
     angle.roll = swing.roll.to(alive * twist + 360 * (turns + (mood === 'roll' ? 2 * ease(clamp(since / 1.1)) : 0)), dt, Math.max(1.5, haste));
+    boing(stretch, lost < 0 ? 1 : play[8], dt);
+    boing(sway, lost < 0 ? 0 : clamp(swing.base.v / -2600, -0.4, 0.4), dt); // the head trails behind a fast turn
+    const y0 = hinges[0].point.y, thin = 1 / Math.sqrt(stretch.x), points = ((FORWARD + angle.base) * Math.PI) / 180, kx = -sway.x * Math.cos(points), kz = sway.x * Math.sin(points);
+    rubber.set(thin, kx, 0, -kx * y0, 0, stretch.x, 0, y0 * (1 - stretch.x), 0, kz, thin, -kz * y0, 0, 0, 0, 1);
     chain(angle, now);
-    const gripTo = lit >= 0 && lit === JAWS ? 0.75 : alive * gape();
+    const gripTo = lit >= 0 && lit === JAWS ? 0.75 : lost >= 0 ? play[7] : alive * gape();
     grip = claw.to(gripTo, dt, mood === 'lurk' && !chase ? 0.6 : 3.2);
     // the gripper slides apart when you point at its label, comes loose before a throw, and flies to a pointer the arm cannot reach
     const loose = mood === 'coil' && thrown;
@@ -476,6 +546,10 @@ export async function startStage(root: HTMLElement) {
       grp.link.classList.toggle('is-off', lit >= 0 && lit !== i);
       grp.line.classList.toggle('is-off', lit >= 0 && lit !== i);
     });
+    if (lost >= 0) { // over its head, and never off the top or the sides
+      const s = toScreen(a.copy(mid('Wrist Modul')).applyMatrix4(now[hinges.length]).applyMatrix4(rubber));
+      huh.style.transform = `translate(${clamp(s.x, mark * 1.35, W - mark * 1.7).toFixed(1)}px, ${Math.max(s.y, mark * 1.7).toFixed(1)}px)`;
+    }
     // the center line, from the wrist out through the jaws
     const gone2 = Math.max(ajar.x * 1.95 * GAP, tether.x * flung.length());
     if (gone2 > 0.006) {

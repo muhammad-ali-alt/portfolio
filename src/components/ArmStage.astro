@@ -56,6 +56,7 @@ const links = [
       ))}
     </nav>
     <p class="st-hint">Drag to turn it</p>
+    <p class="st-huh" aria-hidden="true"><b>?</b><b>?</b><b>?</b><b>!</b></p>
     <!-- the lettering on the sheet, in front of the parts -->
     <div class="st-wipe" inert><div class="st-in">
       <ul class="st-tags">
@@ -124,15 +125,35 @@ const links = [
   .st-leads .st-tether { stroke: var(--c2); stroke-width: 1.75; stroke-dasharray: 16 5 3 5; transition: none; }
   .st-link {
     position: absolute; left: 0; top: 0; opacity: var(--menu); visibility: hidden;
-    display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 12px;
-    background: var(--c); color: var(--on); font: 800 var(--t-label)/1 var(--display); text-decoration: none;
-    transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+    display: inline-flex; align-items: center; justify-content: center; min-width: 116px; min-height: 50px; padding: 0 20px 4px; border-radius: 12px;
+    color: var(--on); font: 800 var(--t-label)/1 var(--display); text-decoration: none;
   }
+  /* buttons are drawn like the arm: a dark outline, light from the top left, a shadow on the page, and a lower edge that gives when you press it */
+  .st-link, .st-cta .btn {
+    --lip: color-mix(in oklab, var(--c), var(--c4) 45%); --drop: 5px;
+    background: linear-gradient(color-mix(in oklab, var(--c), #fff 16%), var(--c) 60%); border: 2px solid var(--ink);
+    box-shadow: inset 0 calc(-1 * var(--drop)) var(--lip), 5px 9px 12px -3px rgb(24 10 2 / 0.38);
+    transition: color 0.2s, box-shadow 0.16s, translate 0.16s;
+  }
+  .st-cta .btn { --c: var(--ink); --lip: var(--c4); padding-bottom: 4px; }
+  .st-link:global(.is-on), .st-cta .btn:hover { translate: 0 -2px; --drop: 7px; }
+  .st-link:active, .st-cta .btn:active { translate: 0 3px; --drop: 2px; }
   .has-menu .st-link { visibility: visible; }
-  .st-link:global(.is-on) { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--c); }
-  .st-link:global(.is-off) { background: color-mix(in oklab, var(--paper), var(--ink) 9%); color: var(--ink-2); }
+  .st-link:global(.is-off) { background: color-mix(in oklab, var(--paper), var(--ink) 9%); --lip: color-mix(in oklab, var(--paper), var(--ink) 26%); border-color: var(--ink-2); color: var(--ink-2); }
 
   .st-hint { position: absolute; left: 50%; bottom: 8px; translate: -50%; margin: 0; color: var(--ink-2); font-size: var(--t-0); opacity: var(--menu); pointer-events: none; }
+
+  /* lost and found: three question marks pop up around its head, then one exclamation mark */
+  .st-huh { position: absolute; left: 0; top: 0; margin: 0; pointer-events: none; font: 900 calc(var(--hero) * 0.17)/1 var(--display); color: #fff; -webkit-text-stroke: 0.1em var(--ink); paint-order: stroke fill; }
+  .st-huh b { position: absolute; font-weight: 900; translate: -50% -50%; scale: 0; transition: scale 0.14s; }
+  .st-huh b:nth-child(1) { left: 0.1em; top: -1.05em; }
+  .st-huh b:nth-child(2) { left: -0.95em; top: -0.55em; font-size: 0.72em; }
+  .st-huh b:nth-child(3) { left: 1.35em; top: -0.75em; font-size: 0.6em; }
+  .st-huh b:nth-child(4) { left: 0.1em; top: -0.8em; font-size: 1.2em; }
+  .is-lost .st-huh b:not(:last-child), .is-found .st-huh b:last-child { scale: 1; animation: st-pop 0.42s backwards, st-wag 0.5s 0.42s ease-in-out infinite alternate; }
+  .is-lost .st-huh b:nth-child(2) { animation-delay: 0.45s, 0.87s; } .is-lost .st-huh b:nth-child(3) { animation-delay: 0.95s, 1.37s; }
+  @keyframes st-pop { 0% { scale: 0; rotate: -50deg; } 55% { scale: 1.35 1.5; rotate: 14deg; } 78% { scale: 1.1 0.8; rotate: -6deg; } 100% { scale: 1; rotate: -9deg; } }
+  @keyframes st-wag { from { rotate: -9deg; } to { rotate: 11deg; } }
 
   /* The blueprint. Two sheets slide over each other, so uncovering it only moves layers and never repaints them. */
   .st-wipe { position: absolute; inset: 0; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; pointer-events: none; }
@@ -188,10 +209,10 @@ const links = [
     .st-lede { font-size: 1rem; line-height: 1.38; max-width: 42ch; }
     .st-seek { margin-top: 8px; font-size: 1rem; line-height: 1.35; max-width: 34ch; }
     .st-cta { margin-top: 12px; }
-    .st-link { padding: 0 14px; font-size: var(--t-1); }
+    .st-link { min-width: 86px; min-height: 46px; padding-inline: 10px; font-size: var(--t-1); }
     .st-tag { text-align: left; font-size: 0.8125rem; line-height: 1.25; }
     .st-tag i { width: 40px; height: 1px; left: auto; right: calc(100% + 8px); top: 50%; bottom: auto; }
-    .st-hint { display: none; }
+    .st-hint { display: none; } .st-huh { font-size: calc(var(--hero) * 0.095); }
     .st-frame { inset: calc(var(--bar) - 2px) 10px 10px; outline: none; } .st-frame ol, .st-axis, .st-corner { display: none; }
     .st-cap { left: 24px; right: 24px; top: calc(var(--bar) + 10px); bottom: auto; max-width: none; font-size: var(--t-2); }
   }
