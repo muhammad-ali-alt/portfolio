@@ -179,17 +179,11 @@ const links = [
   @media (max-width: 1100px) { .st-tag { font-size: 0.8125rem; } .st-cap { font-size: var(--t-2); } }
   @media (max-height: 740px) { .st-title div { padding: 4px 14px 5px; } .st-tag i { height: 26px; } .st-cap { font-size: var(--t-2); } }
 
-  /* on the way to the next page. b: the page pans with the camera, d: his name comes closer with it */
-  .stage { --from: var(--at); }
-  .stage[data-way='b'] :is(.st-name, .st-hero, .st-menu, .st-hint) { translate: var(--pan, 0); }
-  .stage:is([data-way='a'], [data-way='d']):global(.is-leaving) .st-name { transform-origin: var(--from); scale: calc(1 + 2.6 * var(--near)); opacity: calc(1 - 1.6 * var(--near)); }
-  .stage[data-way='a'] { --from: 50% 45%; }
-  .stage[data-way='c']:global(.is-leaving) :is(.st-menu, .st-hint) { opacity: 0; transition: opacity 0.12s; }
-  .stage:global(.is-leaving) :is(.st-hero, .st-menu, .st-hint) { transition: opacity 0.25s; } .stage:is([data-way='a'], [data-way='d']):global(.is-leaving) :is(.st-hero, .st-menu, .st-hint) { opacity: 0; }
-  .stage:global(.is-drawing) .st-wipe { opacity: 1; visibility: visible; transition: none; } .stage:global(.is-drawing) .st-layer { z-index: 3; }
-  .stage:global(.is-drawing) .st-corner { display: none; } .stage:global(.is-drawing) .st-cap { font-size: var(--t-5, 4.5rem); }
-  .stage:global(.is-covered) :is(.st-name, .st-hero, .st-menu, .st-hint) { visibility: hidden; }
-  .stage:global(.is-covered) .st-link { visibility: hidden; }
+  /* on the way to the next page: the camera pans to a sheet that lies beside this one */
+  .stage:global(.is-leaving) :is(.st-name, .st-hero, .st-menu, .st-hint) { translate: var(--pan, 0); }
+  .stage:global(.is-leaving) .st-layer { z-index: 3; }
+  .stage:global(.is-leaving) .st-wipe { opacity: 1; visibility: visible; transition: none; will-change: transform; left: auto; width: 112%; }
+  .stage:global(.is-leaving) .st-corner { display: none; } .stage:global(.is-leaving) .st-cap { left: 17%; font-size: var(--t-5, 4.5rem); }
   .st-leave { position: fixed; inset: 0; z-index: 40; background: var(--paper); opacity: var(--leave, 0); pointer-events: none; }
 
   @media (max-width: 819px), (orientation: portrait) {

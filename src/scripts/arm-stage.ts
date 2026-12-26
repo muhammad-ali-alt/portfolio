@@ -2,7 +2,7 @@
 //   1. opens on a blueprint: the parts lie in a row, build the arm, and the sheet slides off the page
 //   2. reaches for the pointer, inside the joint limits measured from the CAD
 //      and when the pointer is too far away, the gripper comes apart along its center line and the jaws fly out to it
-//   3. carries the menu: vehicles float beside it, and clicking one opens its page (four ways to do that while he picks one, see WAY)
+//   3. carries the menu: vehicles float beside it, and clicking one opens its page (it drives off onto a blueprint, see TRIP)
 //   4. looks for the visitor when they drag it around until it faces away: it stops, looks slowly to both sides, and turns back once they let go
 // The markup (links, part names) lives in ArmStage.astro and every color in site.css. This file only moves things.
 import * as T from 'three';
@@ -30,17 +30,22 @@ const MOODS = {
   chew: { gap: 0.07, far: 0.2, haste: 1.4 },
   miss: { gap: 0.03, far: 0.23, haste: 1.6 },
 };
-const HOLD = -0.1; // closed on a vehicle
 const SHUT = -0.64; // the jaws rest half open, this closes them until the teeth meet
 /** Dragged around until it faces away: the second each look starts, and how far it turns its body to look (degrees). */
 const LOST = [[0, 0], [0.5, -34], [1.7, 34], [2.9, -34]], AGAIN = 4.1, ENOUGH = 1.5;
 const LEAN = { gap: 0.115, far: 0.2, haste: 1.6 }; // it leans in on a vehicle the visitor points at
 /**
- * What happens between a click and the next page. a: the arm picks the vehicle up and holds it out to the visitor. b: it drives off and the camera pans after it.
- * c: a blueprint sheet slides over the page and the vehicle becomes a drawing on it. d: the camera flies to the vehicle. The number is when the next page opens (seconds).
+ * A click on a vehicle: it drives off, the camera follows it onto a blueprint sheet beside the page, where it is a drawing, and it drives out the other side into the next page.
+ * TRIP is how far the camera has gone and DRIVE where the vehicle is on the screen, both in screen widths: [seconds, where, speed]. The sheet is a little longer than the screen.
  */
-const WAYS = { a: 1.85, b: 1.1, c: 1.75, d: 1.4 }, WAY = (new URLSearchParams(location.search).get('way') ?? 'a') as keyof typeof WAYS;
-const GRAB = 0.46, LIFT = 0.62; // a: the jaws close, and carry it away
+const TRIP = [[0.08, 0, 0], [0.72, 1, 0.3], [1.04, 1.1, 0.4], [1.55, 2.12, 3.2]], DRIVE = [[0.72, 0.53, -0.1], [1.04, 0.47, -0.35], [1.5, -0.75, -4]], SHEET = 1.12, ARRIVE = 1.6;
+/** A smooth way through points that each have a speed. */
+function track(t: number, keys: number[][]) {
+  const n = keys.findIndex(([at]) => t < at), [t1, b, v1] = keys.at(n)!;
+  if (n < 1) return b;
+  const [t0, a, v0] = keys[n - 1], h = t1 - t0, u = (t - t0) / h;
+  return a + (b - a) * u * u * (3 - 2 * u) + h * u * (1 - u) * (v0 * (1 - u) - v1 * u);
+}
 const AROUND = [[0.185, 0], [0.075, 0.25], [0.07, 0.66], [0.165, 1]]; // where each toy floats on a wide screen: how far toward the arm (of the width), how far down
 const LEAD = 0.1; // seconds
 const HUBS = 0.36 / 5.5; // radius of the car's wheels, of its length
@@ -292,12 +297,12 @@ export async function startStage(root: HTMLElement) {
       if (calm || e.metaKey || e.ctrlKey || e.shiftKey || (intro < 1 && go < 0)) return;
       e.preventDefault();
       if (go >= 0) return open(); // a second click does not wait for it to finish
-      go = i; run = 0; drag = null; thrown = false; dirty = true; become('lurk'); held0 = false; cap.dataset.was ??= cap.textContent!; cap.textContent = link.textContent;
-      setTimeout(() => { open(); if (pdf) reset(); }, 1000 * WAYS[WAY]); // a file may download and leave this page open, so there it goes on as if nothing happened
+      go = i; run = 0; drag = null; thrown = false; dirty = true; become('lurk'); rolled = drove = 0; cap.dataset.was ??= cap.textContent!; cap.textContent = link.textContent;
+      setTimeout(() => { open(); if (pdf) reset(); }, 1000 * ARRIVE); // a file may download and leave this page open, so there it goes on as if nothing happened
     });
   });
   /** Everything back in its place, after the back button or a download. */
-  function reset() { go = focus = -1; under = false; become('lurk'); root.classList.remove('is-leaving', 'is-drawing', 'is-covered'); for (const k of ['--leave', '--pan', '--near']) root.style.removeProperty(k); wipes.forEach((w) => { w.style.clipPath = ''; }); if (cap.dataset.was) cap.textContent = cap.dataset.was; dirty = true; }
+  function reset() { go = focus = -1; under = false; become('lurk'); root.classList.remove('is-leaving'); for (const k of ['--leave', '--pan']) root.style.removeProperty(k); if (cap.dataset.was) cap.textContent = cap.dataset.was; dirty = true; }
   addEventListener('pageshow', (e) => { if (e.persisted) { reset(); for (const t of toys) t.pop.x = 0; if (!calm) { intro = 0; root.classList.add('is-opening'); } } });
 
   // ── the hunt ──────────────────────────────────────────────
@@ -362,17 +367,14 @@ export async function startStage(root: HTMLElement) {
   }
 
   // ── one frame ─────────────────────────────────────────────
-  let sheet = [0, 0]; // c: the left and right edge of the sheet
   let intro = 0, last = performance.now(), clock = 0, shown = -1, slow = 0;
   const look = new T.Vector3(), aim = new T.Vector3(), goal = new T.Vector3(), glass = new T.Plane();
-  const turned = new T.Quaternion(), tilted = new T.Quaternion(), euler = new T.Euler(), size3 = new T.Vector3(), upright = new T.Quaternion(), nose = new T.Vector3(), grabbed = new T.Matrix4(), here = new T.Vector3(), tail = new T.Vector3();
-  let born = 0, held0 = false; // held0: the jaws have it
-  const heroDir = new T.Vector3(), home0 = new T.Vector3(), SHOULDER = new T.Vector3(0, 0.15, 0), spotted = TIP.clone(), eye = [new Spring(TIP.x, 30), new Spring(TIP.y, 30), new Spring(TIP.z, 30)], claw = new Spring(0, 12);
+  const turned = new T.Quaternion(), tilted = new T.Quaternion(), euler = new T.Euler(), size3 = new T.Vector3(), upright = new T.Quaternion(), here = new T.Vector3();
+  let born = 0, rolled = 0, drove = 0; // the clicked vehicle: how far its wheels turned, and how far it drove (pixels)
+  const SHOULDER = new T.Vector3(0, 0.15, 0), spotted = TIP.clone(), eye = [new Spring(TIP.x, 30), new Spring(TIP.y, 30), new Spring(TIP.z, 30)], claw = new Spring(0, 12);
 
-  /** b: how far the car has driven (in screen widths), and how far it has turned into the straight. */
-  const gone = (t: number) => 0.5 * 3.5 * Math.max(0, t - 0.12) ** 2, steer = (t: number) => ease(clamp((t - 0.1) / 0.4));
-  /** Draws the vehicles: they float beside the arm, and the one that was clicked goes its way. `here` is where that one is. */
-  function serve(dt: number, landed: number, dir: T.Vector3, right: T.Vector3, up: T.Vector3) {
+  /** Draws the vehicles: they float beside the arm, and the one that was clicked drives off. `here` is where that one is. */
+  function serve(dt: number, landed: number, dir: T.Vector3, pan: number) {
     born = landed < 1 ? 0 : born + dt;
     const perPixel = (2 * TAN * heroView.dist) / H;
     glass.setFromNormalAndCoplanarPoint(dir, MID);
@@ -382,30 +384,24 @@ export async function startStage(root: HTMLElement) {
       t.pop.to(landed < 1 || born < i * 0.08 ? 0 : mine || focus === i ? 1.06 : 1, dt);
       if (go < 0) { flat.set((t.x / W) * 2 - 1, 1 - (t.y / H) * 2); ray.setFromCamera(flat, cam); ray.ray.intersectPlane(glass, t.at); }
       const still = mine ? 1 - ease(clamp(run / 0.3)) : 1; // it stops floating once it is clicked
-      let s = (calm ? landed : t.pop.x) * t.wide * perPixel * t.size, roll = 0;
+      let s = (calm ? landed : t.pop.x) * t.wide * perPixel * t.size;
       c.copy(t.at).addScaledVector(b.set(0, 1, 0).applyQuaternion(upright), calm ? 0 : Math.sin(at) * 2.5 * perPixel * still);
       euler.set(t.tilt[0], t.tilt[1] + (calm ? 0 : Math.sin(at * 0.6) * 0.07 * still), t.tilt[2] + (calm ? 0 : t.turn ? clock * t.turn : 0));
       turned.copy(upright).multiply(tilted.setFromEuler(euler));
-      if (mine && WAY === 'b') {
-        const far = gone(run) * W * perPixel; turned.copy(upright).multiply(tilted.setFromEuler(euler.set(euler.x * (1 - 0.35 * steer(run)), euler.y - 0.38 * steer(run), 0)));
-        roll = far / (HUBS * s); c.addScaledVector(nose.set(1, 0, 0).applyQuaternion(turned), far); }
-      if (mine && WAY === 'c') { // to the middle of the sheet, in front of the arm, turning to its side
-        const k = ease(clamp(run / 0.7));
-        c.lerp(b.copy(cam.position).addScaledVector(dir, -heroView.dist * 0.6).addScaledVector(right, -heroView.x * perPixel * 0.6).addScaledVector(up, heroView.y * perPixel * 0.6), k); s *= mix(1, ((tall ? 0.86 : 0.62) * W * 0.6) / (t.wide * t.size), k);
-        turned.copy(upright).multiply(tilted.setFromEuler(euler.set(mix(euler.x, 0.2, k), mix(euler.y, Math.PI + 0.3 - 0.12 * (run - 0.7), k), 0)));
+      if (mine) { // onto the sheet it comes closer to the camera, in front of the arm, and turns its side to the visitor
+        const k = ease(clamp((run - 0.08) / 0.64)), near = mix(1, 0.6, k), from = t.x / W, x = track(run, [[0, from, 0], [0.22, from - 0.05, 0], ...DRIVE]) * W, y = mix(t.y, H * 0.52, k), big = mix(t.wide * t.size, (tall ? 0.86 : 0.62) * W, k);
+        ray.setFromCamera(flat.set((x / W) * 2 - 1, 1 - (y / H) * 2), cam);
+        ray.ray.intersectPlane(glass.setFromNormalAndCoplanarPoint(dir, b.copy(cam.position).addScaledVector(dir, -heroView.dist * near)), c);
+        s = big * near * perPixel;
+        turned.copy(upright).multiply(tilted.setFromEuler(euler.set(mix(euler.x, 0.2, k), mix(euler.y, Math.PI + 0.32, k) - 0.16 * ease(clamp((run - 0.6) / 0.8)), mix(euler.z, 0, k))));
+        rolled += (pan - x + t.x - drove) / (HUBS * big); drove = pan - x + t.x;
+        here.copy(c);
       }
       t.node.visible = s > 1e-4;
-      const m = t.node.matrix.compose(c, turned, size3.setScalar(s));
-      if (mine && WAY === 'a' && run >= LIFT) { // from here on it is part of the gripper
-        if (!held0) { held0 = true; grabbed.copy(now[hinges.length]).invert().multiply(m); }
-        m.multiplyMatrices(now[hinges.length], grabbed).decompose(c, turned, size3);
-        turned.slerp(tilted.setFromEuler(euler.set(0.3, -Math.PI / 2 + 0.5, 0)).premultiply(upright), ease(clamp((run - LIFT) / 0.75))); // it turns the car level on the way, nose toward the visitor
-        m.compose(c, turned, size3);
-      }
-      if (mine || (go < 0 && focus === i)) { here.setFromMatrixPosition(m); tail.set(1, 0, 0).applyQuaternion(turned).multiplyScalar(-0.22 * s).add(here); }
+      t.node.matrix.compose(c, turned, size3.setScalar(s));
       t.node.matrixWorldNeedsUpdate = true;
       if (t.spinner && !calm) t.spinner.rotation.x += dt * 14;
-      for (const w of t.wheels) w.rotation.z = -roll;
+      for (const w of t.wheels) w.rotation.z = mine ? rolled : 0;
     });
   }
 
@@ -418,7 +414,6 @@ export async function startStage(root: HTMLElement) {
     const open = 1 - clamp((intro - 0.28) / 0.47); // the parts hold still, then come together
     const from = Math.round(W * ease(clamp((intro - 0.56) / 0.32))), landed = clamp((intro - 0.86) / 0.14); // then the sheet slides off, and the menu comes in
     if (go >= 0) run += dt;
-    const carry = go >= 0 && WAY === 'a';
     clock += dt;
 
     // the gripper reaches for the pointer. It holds still while you point at a part or a label, so nothing moves away from a click.
@@ -433,14 +428,14 @@ export async function startStage(root: HTMLElement) {
     search(dt);
     const prize = go >= 0 ? toys[go] : focus >= 0 && alive > 0 ? toys[focus] : null;
     const stay = !prize && lost < 0 && under; // it stops as soon as it is touched
-    if (prize) spotted.copy(carry && run > LIFT ? home0.copy(MID).addScaledVector(v.copy(heroDir), 0.6) : go >= 0 && !carry ? here : go >= 0 ? tail : prize.at);
+    if (prize) spotted.copy(go >= 0 ? here : prize.at);
     else if (prey && !stay && !drag && alive > 0) {
       ray.setFromCamera(mouse, cam);
       glass.setFromNormalAndCoplanarPoint(cam.getWorldDirection(v).negate(), goal.copy(MID).addScaledVector(v, 0.07));
       ray.ray.intersectPlane(glass, spotted);
     }
     if (go < 0) hunt(dt, prey && !stay && !drag && !prize && lost < 0 && alive > 0.95);
-    const m = carry ? (run < LIFT ? { gap: 0, far: 0.3, haste: 1.7 } : { gap: 0.1, far: 0.24, haste: 1 }) : go >= 0 ? { gap: 0.17, far: 0.17, haste: 1.2 } : prize ? LEAN : MOODS[mood], sharpEyed = mood === 'strike' ? 4 : 1;
+    const m = go >= 0 ? { gap: 0.17, far: 0.17, haste: 1.2 } : prize ? LEAN : MOODS[mood], sharpEyed = mood === 'strike' ? 4 : 1;
     haste += (m.haste - haste) * (1 - Math.exp(-dt * 30));
     aim.set(eye[0].to(spotted.x, dt, sharpEyed), eye[1].to(spotted.y, dt, sharpEyed), eye[2].to(spotted.z, dt, sharpEyed));
     if (mood !== 'strike' && go < 0) aim.add(v.set(eye[0].v, eye[1].v, eye[2].v).multiplyScalar(LEAD)); // look a little ahead of a moving pointer, or the arm always trails it
@@ -453,17 +448,17 @@ export async function startStage(root: HTMLElement) {
       const away = goal.copy(aim).sub(SHOULDER).length(), tug = mood === 'roll' ? 0.006 * (1 - Math.cos(since * 14)) : 0;
       goal.multiplyScalar((clamp(away - m.gap, 0.08, m.far) - tug) / Math.max(away, 1e-4)).add(SHOULDER);
       goal.y = Math.max(0.07, goal.y);
-      reach(goal, aim, mood === 'strike' || mood === 'roll' || (carry && run < LIFT));
+      reach(goal, aim, mood === 'strike' || mood === 'roll');
     }
     if (lost >= 0) { for (const id of ['elbow', 'shoulder', 'yoke', 'wrist']) want[id] = 0; want.base = lostAt + turn; }
     // the gripper sways while it lurks, tilts its head before a lunge and spins twice when it has a catch
-    const twist = lost >= 0 || carry ? 0 : mood === 'coil' ? -48 : Math.sin(clock * 0.9) * 7;
+    const twist = lost >= 0 ? 0 : mood === 'coil' ? -48 : Math.sin(clock * 0.9) * 7;
     for (const id in angle) if (id !== 'roll' && id !== 'base') angle[id] = swing[id].to(alive * want[id], dt, lost < 0 ? haste : 1);
     const face = mix(home, want.base, alive);
-    angle.base = swing.base.to(face, dt, lost >= 0 ? 0.34 : carry ? (run < LIFT ? 1.1 : 0.62) : 1 - 0.5 * clamp((Math.abs(face - angle.base) - 30) / 90)); // the whole arm hangs on this turn: small ones are quick, big ones swing around
+    angle.base = swing.base.to(face, dt, lost >= 0 ? 0.34 : 1 - 0.5 * clamp((Math.abs(face - angle.base) - 30) / 90)); // the whole arm hangs on this turn: small ones are quick, big ones swing around
     angle.roll = swing.roll.to(alive * twist + 360 * (turns + (mood === 'roll' ? ease(clamp(since / 0.95)) : 0)), dt, Math.max(1.5, haste));
     chain(angle, now);
-    const gripTo = lost >= 0 ? 0 : carry ? (run < GRAB ? 0.95 : HOLD) : prize ? 0.45 : alive * gape();
+    const gripTo = lost >= 0 ? 0 : prize ? 0.45 : alive * gape();
     grip = claw.to(gripTo, dt, mood === 'lurk' && !chase && !prize ? 0.6 : 3.2);
     // the gripper comes loose before a throw, and flies to a pointer the arm cannot reach
     const loose = mood === 'coil' && thrown;
@@ -474,12 +469,10 @@ export async function startStage(root: HTMLElement) {
     flung.copy(aim).sub(tip);
 
     // camera
-    const o = ease(open), near = go < 0 ? 0 : carry ? clamp((run - 0.8) / 0.95) ** 2 : WAY === 'd' ? ease(clamp(run / 1.25)) : 0;
-    const az = mix(AZ.hero, AZ.apart, o) - spin.x + (WAY === 'd' ? -62 * near : 0), pol = mix(POL.hero, POL.apart, o) + (WAY === 'd' ? 4 * near : 0);
-    const { dir, right, up } = axes(az, pol), pan = go >= 0 && WAY === 'b' ? 0.94 * gone(run) * W : 0;
-    if (go < 0) heroDir.copy(dir);
-    look.copy(MID).lerp(here, WAY === 'd' ? ease(clamp(near * 1.6)) : near);
-    shoot(dir, look, mix(heroView.dist, apart.dist, o) * mix(1, carry ? 0.14 : 0.105, near), heroView.x * (1 - o) * (1 - near) + pan, mix(heroView.y, apart.y, o) * (1 - near));
+    const o = ease(open), pan = go < 0 ? 0 : Math.round(track(run, TRIP) * W);
+    const az = mix(AZ.hero, AZ.apart, o) - spin.x, { dir, right, up } = axes(az, mix(POL.hero, POL.apart, o));
+    look.copy(MID);
+    shoot(dir, look, mix(heroView.dist, apart.dist, o), heroView.x * (1 - o) + pan, mix(heroView.y, apart.y, o));
     sun.position.copy(look).add(v.set(0.5, 0.9, 0.35).applyAxisAngle(T.Object3D.DEFAULT_UP, (az * Math.PI) / 180 - 1.1));
     sun.target.position.copy(look);
 
@@ -489,12 +482,9 @@ export async function startStage(root: HTMLElement) {
       scan.value.set((from * canvas.width) / W, canvas.width);
       wipes.forEach((w) => { w.style.transform = `translateX(${from}px)`; (w.firstElementChild as HTMLElement).style.transform = `translateX(${-from}px)`; });
       layer.style.setProperty('--apart', clamp((open - 0.85) / 0.15).toFixed(3));
-    } else if (go >= 0 && WAY === 'c') { // the sheet comes back from the right, stays for a moment and leaves to the left
-      const edge = Math.round(W * (1 - ease(clamp(run / 0.62)))), end = Math.round(W * (1 - ease(clamp((run - 1.2) / 0.45))));
-      sheet = [edge, end];
-      scan.value.set((edge * canvas.width) / W, (end * canvas.width) / W);
-      wipes.forEach((w) => { w.style.transform = `translateX(${edge}px)`; w.style.clipPath = `inset(0 ${W - end + edge}px 0 0)`; (w.firstElementChild as HTMLElement).style.transform = `translateX(${-edge}px)`; });
-      root.classList.toggle('is-covered', edge < 1);
+    } else if (go >= 0) { // the sheet lies to the left of the page and passes by with it
+      scan.value.set(((pan - SHEET * W) * canvas.width) / W, (pan * canvas.width) / W);
+      wipes.forEach((w) => { w.style.transform = `translateX(${pan - W}px)`; (w.firstElementChild as HTMLElement).style.transform = ''; });
     } else scan.value.set(-9, -9);
 
     parts.forEach((q) => {
@@ -522,7 +512,7 @@ export async function startStage(root: HTMLElement) {
     // menu labels
     if (landed !== shown) layer.style.setProperty('--menu', (shown = landed).toFixed(3));
     layer.classList.toggle('has-menu', landed > 0.4);
-    serve(dt, landed, dir, right, up);
+    serve(dt, landed, dir, pan);
     // the center line, from the wrist out through the jaws
     const gone2 = Math.max(ajar.x * 1.95 * GAP, tether.x * flung.length());
     if (gone2 > 0.006) {
@@ -532,19 +522,16 @@ export async function startStage(root: HTMLElement) {
     }
     string.style.opacity = String(clamp((gone2 - 0.006) / 0.02));
     if (go >= 0) {
-      root.classList.add('is-leaving'); root.classList.toggle('is-drawing', WAY === 'c');
-      root.style.setProperty('--pan', `${pan.toFixed(1)}px`); root.style.setProperty('--near', near.toFixed(3));
-      root.style.setProperty('--at', `${toys[go].x.toFixed(0)}px ${toys[go].y.toFixed(0)}px`); root.style.setProperty('--way', WAY);
-      root.dataset.way = WAY;
-      root.style.setProperty('--leave', clamp((run - WAYS[WAY] + (WAY === 'c' ? 0.05 : 0.17)) / (WAY === 'c' ? 0.04 : 0.15)).toFixed(3));
+      root.classList.add('is-leaving');
+      root.style.setProperty('--pan', `${pan}px`);
+      root.style.setProperty('--leave', clamp((run - ARRIVE + 0.06) / 0.05).toFixed(3));
     }
 
-    if (go >= 0 && WAY === 'c') { // left of the sheet the page as it was, on the sheet only the vehicle
-      const [edge, end] = sheet, show = (all: boolean) => { assembly.visible = shadow.visible = wall.visible = all; toys.forEach((t, i) => { t.node.visible = all || i === go; }); };
+    if (pan > 0) { // the page as it was, and beside it only the vehicle
+      const show = (all: boolean) => { assembly.visible = shadow.visible = wall.visible = all; toys.forEach((t, i) => { t.node.visible = all || i === go; }); };
       renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
-      if (edge > 0) { renderer.setScissor(0, 0, edge, H); renderer.render(scene, cam); }
-      show(false);
-      if (end > edge) { renderer.setScissor(edge, 0, end - edge, H); renderer.render(scene, cam); }
+      if (pan < W) { renderer.setScissor(pan, 0, W - pan, H); renderer.render(scene, cam); }
+      show(false); renderer.setScissor(0, 0, Math.min(pan, W), H); renderer.render(scene, cam);
       show(true); renderer.setScissorTest(false);
     } else renderer.render(scene, cam);
     dirty = intro < 1 || go >= 0 || (alive > 0 && !document.hidden) || spin.busy || claw.busy || ajar.busy || tether.busy || Object.values(swing).some((g) => g.busy);
