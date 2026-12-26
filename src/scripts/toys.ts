@@ -162,10 +162,10 @@ function rocket() {
   ]).scale(SLS, SLS, SLS);
 }
 
-/** The shape, props that spin with where they sit, wheels that roll with where their axle is, and how it is turned toward the visitor on the blueprint (radians). */
-export const TOYS: Record<string, { make: () => T.BufferGeometry; props?: [() => T.BufferGeometry, number, number, number][]; wheels?: [() => T.BufferGeometry, number, number][]; drawn?: [number, number, number] }> = {
-  car: { make: car, wheels: [[axle(0.305), FRONT * CAR, (HUB - 0.5) * CAR], [axle(0.405), REAR * CAR, (HUB - 0.5) * CAR]] },
-  drone: { make: drone, props: MOTORS.map(([x, z]) => [propeller, x * DRONE, -5 * DRONE, z * DRONE]), drawn: [0.4, Math.PI + 0.3, 0] },
-  jet: { make: jet, drawn: [1.05, Math.PI - 0.3, 0] },
-  rocket: { make: rocket, drawn: [0.04, Math.PI + 0.5, Math.PI / 2] },
+/** The shape, props that spin with where they sit, wheels that roll with where their axle is, and how it is turned toward the visitor on the blueprint (radians). Straight, like the views of a real drawing: from the side, the jet from above, the rocket upright. */
+export const TOYS: Record<string, { make: () => T.BufferGeometry; props?: [() => T.BufferGeometry, number, number, number][]; wheels?: [() => T.BufferGeometry, number, number][]; drawn: [number, number, number] }> = {
+  car: { make: car, wheels: [[axle(0.305), FRONT * CAR, (HUB - 0.5) * CAR], [axle(0.405), REAR * CAR, (HUB - 0.5) * CAR]], drawn: [0.07, Math.PI, 0] },
+  drone: { make: drone, props: MOTORS.map(([x, z]) => [propeller, x * DRONE, -5 * DRONE, z * DRONE]), drawn: [0.16, Math.PI, 0] },
+  jet: { make: jet, drawn: [Math.PI / 2, Math.PI, 0] },
+  rocket: { make: rocket, drawn: [0, Math.PI, Math.PI / 2] },
 };

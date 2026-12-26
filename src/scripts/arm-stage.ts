@@ -37,9 +37,9 @@ const SHUT = -0.64; // the jaws rest half open, this closes them until the teeth
 const LOST = [[0, 0, 0], [0.35, -46, 24], [1.15, -8, 24], [1.55, -54, -26], [2.6, 48, 22], [3.5, 10, 22], [3.9, 56, -26]], AGAIN = 5, ENOUGH = 2.7;
 const LEAN = { gap: 0.115, far: 0.2, haste: 1.6 }; // it leans in on a button the visitor points at
 /**
- * A click on a button: its picture floats off, the camera follows it onto a blueprint sheet beside the page and stays there. The picture turns into lines, the lines unfold into a vehicle, color runs over it,
- * and it leaves under its own power (moves.ts). Only when it is GONE the camera goes on, past the sheet to the next page.
- * TRIP is how far the camera has gone in screen widths: [seconds, where, speed]. The picture floats until LAND, is a line drawing at INKED, that is a vehicle at FORMED, and it has its color when it wakes up.
+ * A click on a button: its picture floats off, the camera follows it onto a blueprint sheet beside the page and stays there. The picture turns into lines, the lines unfold into a vehicle,
+ * and it leaves under its own power (moves.ts), still a line drawing. Only when it is GONE the camera goes on, past the sheet to the next page.
+ * TRIP is how far the camera has gone in screen widths: [seconds, where, speed]. The picture floats until LAND, is a line drawing at INKED, and that is a vehicle at FORMED.
  */
 const TRIP = [[0, 0, 0], [1, 1, 0], [GONE, 1, 0], [GONE + 0.42, 2, 0]], ARRIVE = GONE + 0.42;
 const LAND = 0.92, INKED = 1, FORMED = 1.55;
@@ -70,7 +70,7 @@ export async function startStage(root: HTMLElement) {
   const cam = new T.PerspectiveCamera(FOV, 1, 0.05, 20);
 
   const toys: Toy[] = [...root.querySelectorAll<HTMLAnchorElement>('.st-link')].map((link) => {
-    const kind = link.dataset.toy!, { make, props = [], wheels = [], drawn = [0.2, Math.PI + 0.32, 0] } = TOYS[kind], node = dress(make()), prop = root.querySelector<HTMLElement>(`.st-prop[data-toy="${kind}"]`)!;
+    const kind = link.dataset.toy!, { make, props = [], wheels = [], drawn } = TOYS[kind], node = dress(make()), prop = root.querySelector<HTMLElement>(`.st-prop[data-toy="${kind}"]`)!;
     const blades = props.map(([shape, x, y, z]) => { const b = dress(shape()); b.position.set(x, y, z); node.add(b); return b; });
     const axles = wheels.map(([shape, x, y]) => { const w = dress(shape()); w.position.set(x, y, 0); node.add(w); return w; });
     const from = kind === 'car' ? new T.Vector3(wheels[1][1], wheels[1][2], -CAR) : new T.Vector3(); // what the picture turns into first
@@ -177,9 +177,11 @@ export async function startStage(root: HTMLElement) {
   function shoot(dir: T.Vector3, look: T.Vector3, dist: number, x: number, y: number) {
     cam.position.copy(look).addScaledVector(dir, dist);
     cam.lookAt(look);
-    cam.setViewOffset(W, H, -x, -y, W, H);
     cam.updateMatrixWorld(true);
+    slide(x, y);
   }
+  /** Moves the picture on the screen without moving the camera. */
+  function slide(x: number, y: number) { cam.setViewOffset(W, H, -x, -y, W, H); }
   /** Resizing empties the canvas, so it only happens right before a frame is drawn. */
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, tall ? 2 : 1.75) * sharp);
@@ -366,7 +368,7 @@ export async function startStage(root: HTMLElement) {
   }
 
   // ── one frame ─────────────────────────────────────────────
-  const moves = makeMoves((shadow.material as T.MeshBasicMaterial).map!, toys.flatMap((t) => t.props));
+  const moves = makeMoves(toys.flatMap((t) => t.props));
   scene.add(moves.stage);
   let intro = 0, last = performance.now(), clock = 0, shown = -1, slow = 0;
   const look = new T.Vector3(), aim = new T.Vector3(), goal = new T.Vector3(), glass = new T.Plane();
@@ -387,21 +389,21 @@ export async function startStage(root: HTMLElement) {
     t.steps.forEach((s, i) => { s.style.opacity = i === step ? seen.toFixed(3) : '0'; });
     if (t.inked) t.inked.style.opacity = inked.toFixed(3);
     t.prop.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(3)}rad) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
-    under3d(x, y, here); // the arm watches it go
   }
   /** From 0 to 1 between two moments of the trip, with a soft start and a soft end. */
   const during = (from: number, to: number) => { const u = clamp((run - from) / (to - from)); return u * u * u * (u * (u * 6 - 15) + 10); };
   /** The clicked button: a gear floats down and is the back wheel of the car, a pencil draws the drone, a page folds into a plane that becomes the jet, a badge turns over and the rocket on its patch is the real one. */
-  function serve(t: Toy, dt: number, dir: T.Vector3, pan: number) {
+  function serve(t: Toy, dt: number, dir: T.Vector3, pan: number, armX: number, armY: number) {
     const big = long(t.kind), near = 0.6, perPixel = (2 * TAN * heroView.dist) / H; // on the sheet it is closer to the camera than the arm
     const float = during(0, LAND), x = W * 0.5, y = H * 0.52, dot = parseFloat(t.prop.style.getPropertyValue('--d')), pencil = t.kind === 'drone', scale = big * near * perPixel;
-    ray.setFromCamera(flat.set((x + Math.max(0, pan - W)) / W * 2 - 1, 1 - (y / H) * 2), cam); // when the sheet goes, its smoke goes with it
+    const off = Math.max(0, pan - W); // when the sheet goes, its smoke goes with it
+    slide(off, 0); // the camera stands right in front of the sheet, from the arm's side a straight vehicle would look turned
+    ray.setFromCamera(flat.set(((x + off) / W) * 2 - 1, 1 - (y / H) * 2), cam);
     ray.ray.intersectPlane(glass.setFromNormalAndCoplanarPoint(dir, b.copy(cam.position).addScaledVector(dir, -heroView.dist * near)), c);
     turned.copy(cam.quaternion).multiply(tilted.setFromEuler(euler.set(t.drawn[0], t.drawn[1], t.drawn[2])));
     moves.stage.matrix.compose(c, turned, size3.setScalar(scale));
     moves.stage.matrixWorldNeedsUpdate = true;
-    forming.uPaint.value = clamp((run - FORMED + 0.12) / 0.4);
-    moves.play(t, run, dt, during(FORMED - 0.1, WAKE + 0.1), t.node.matrix);
+    moves.play(t, run, dt, t.node.matrix);
     t.node.matrix.premultiply(moves.stage.matrix);
     t.node.matrixWorldNeedsUpdate = true;
 
@@ -432,6 +434,7 @@ export async function startStage(root: HTMLElement) {
     forming.uFormed.value = pencil ? sketched : clamp((run - INKED) / (FORMED - INKED));
     forming.uWave.value = pencil ? WAVE : t.kind === 'rocket' ? 0.08 : 0.4;
     forming.uDrawn.value = pencil ? clamp((run - LAND) / 0.1) : during(INKED - 0.06, INKED + 0.24);
+    slide(armX, armY); under3d(px, py, here); // the arm watches it go
   }
 
   function frame(dt: number) {
@@ -502,7 +505,8 @@ export async function startStage(root: HTMLElement) {
     const o = ease(open), pan = go < 0 ? 0 : Math.round(track(run, TRIP) * W);
     const az = mix(AZ.hero, AZ.apart, o) - spin.x, { dir, right, up } = axes(az, mix(POL.hero, POL.apart, o));
     look.copy(MID);
-    shoot(dir, look, mix(heroView.dist, apart.dist, o), heroView.x * (1 - o) + pan, mix(heroView.y, apart.y, o));
+    const armX = heroView.x * (1 - o) + pan, armY = mix(heroView.y, apart.y, o);
+    shoot(dir, look, mix(heroView.dist, apart.dist, o), armX, armY);
     sun.position.copy(look).add(v.set(0.5, 0.9, 0.35).applyAxisAngle(T.Object3D.DEFAULT_UP, (az * Math.PI) / 180 - 1.1));
     sun.target.position.copy(look);
 
@@ -542,7 +546,7 @@ export async function startStage(root: HTMLElement) {
     // menu labels
     if (landed !== shown) layer.style.setProperty('--menu', (shown = landed).toFixed(3));
     layer.classList.toggle('has-menu', landed > 0.4);
-    if (go >= 0) serve(toys[go], dt, dir, pan);
+    if (go >= 0) serve(toys[go], dt, dir, pan, armX, armY);
     // the center line, from the wrist out through the jaws
     const gone2 = Math.max(ajar.x * 1.95 * GAP, tether.x * flung.length());
     if (gone2 > 0.006) {
@@ -561,7 +565,7 @@ export async function startStage(root: HTMLElement) {
       const only = (mine: boolean) => { assembly.visible = shadow.visible = wall.visible = !mine; toys[go].node.visible = moves.stage.visible = mine; };
       renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
       if (pan < W) { only(false); renderer.setScissor(pan, 0, W - pan, H); renderer.render(scene, cam); }
-      if (run > LAND - 0.06) { only(true); renderer.setScissor(Math.max(0, pan - W), 0, W - Math.abs(pan - W), H); renderer.render(scene, cam); }
+      if (run > LAND - 0.06) { only(true); slide(Math.max(0, pan - W), 0); renderer.setScissor(Math.max(0, pan - W), 0, W - Math.abs(pan - W), H); renderer.render(scene, cam); }
       only(false); renderer.setScissorTest(false);
     } else renderer.render(scene, cam);
     dirty = intro < 1 || go >= 0 || (alive > 0 && !document.hidden) || spin.busy || claw.busy || ajar.busy || tether.busy || Object.values(swing).some((g) => g.busy);

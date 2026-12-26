@@ -198,9 +198,9 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also
   });
 
   // How far a homemade shape is drawn on the blueprint. seed: the middle of the picture it unfolds from, as the camera sees it, and how big one of its dots is.
-  // formed: how far it has unfolded. wave: 0 is everything at once, more is one part after the other. drawn: how clear it is. paint: how far the color has come, it runs over the vehicle the way the lines did.
-  const forming = { uSeed: { value: new T.Vector4() }, uFormed: { value: 1 }, uWave: { value: 0 }, uDrawn: { value: 1 }, uPaint: { value: 0 } };
-  const UNFOLD = `uniform vec4 uSeed; uniform float uFormed, uWave, uPaint; varying float vPaint;
+  // formed: how far it has unfolded. wave: 0 is everything at once, more is one part after the other. drawn: how clear it is.
+  const forming = { uSeed: { value: new T.Vector4() }, uFormed: { value: 1 }, uWave: { value: 0 }, uDrawn: { value: 1 } };
+  const UNFOLD = `uniform vec4 uSeed; uniform float uFormed, uWave;
     vec3 unfold(vec4 seed, vec3 to) {
       float k = clamp(uFormed * (1.0 + uWave) - seed.w * uWave, 0.0, 1.0);
       return uFormed < 1.0 ? mix(uSeed.xyz + seed.xyz * uSeed.w, to, k * k * k * (k * (k * 6.0 - 15.0) + 10.0)) : to;
@@ -211,26 +211,26 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also
     const node = new T.Group(), mesh = new T.Mesh(shape, surface(new T.MeshStandardMaterial({ metalness: 0.3, roughness: 0.5 }), { value: 0 }));
     mesh.frustumCulled = false; node.add(mesh);
     const { lines, rim } = trace(node), paint = mesh.material, plain = paint.onBeforeCompile, ruled = lines.onBeforeCompile;
-    const clear = (code: string) => code.replace('void main() {', 'uniform float uDrawn; varying float vPaint;\nvoid main() {').replace('uNight, inside)', 'uNight, inside * (1.0 - vPaint))').replace('uChalk, inside)', 'uChalk, inside * (1.0 - vPaint))').replace(/}\s*$/, 'gl_FragColor *= mix(1.0, uDrawn, inside);\n}');
+    const clear = (code: string) => code.replace('void main() {', 'uniform float uDrawn;\nvoid main() {').replace(/}\s*$/, 'gl_FragColor *= mix(1.0, uDrawn, inside);\n}');
     paint.side = T.DoubleSide; // while it unfolds a piece can turn over for a moment
     lines.color.copy(INK); lines.opacity = 0.35; lines.linewidth = 0.8; rim.value.copy(INK).convertLinearToSRGB();
     paint.onBeforeCompile = (s, r) => {
       plain.call(paint, s, r); Object.assign(s.uniforms, forming);
-      s.vertexShader = s.vertexShader.replace('void main() {', `attribute vec4 seed; ${UNFOLD}`).replace('#include <project_vertex>', '#include <project_vertex>\nvPaint = clamp(uPaint * 1.7 - seed.w * 0.7, 0.0, 1.0); mvPosition.xyz = unfold(seed, mvPosition.xyz); gl_Position = projectionMatrix * mvPosition;');
+      s.vertexShader = s.vertexShader.replace('void main() {', `attribute vec4 seed; ${UNFOLD}`).replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz = unfold(seed, mvPosition.xyz); gl_Position = projectionMatrix * mvPosition;');
       s.fragmentShader = clear(s.fragmentShader);
     };
     node.traverse((o) => { // the outline
       const m = (o as T.Mesh).material as T.ShaderMaterial;
       if (!m?.isShaderMaterial || m === (lines as T.ShaderMaterial)) return;
       Object.assign(m.uniforms, forming); m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 4; // behind its own face, so only the pixel around it shows
-      m.vertexShader = m.vertexShader.replace('void main() {', `attribute vec4 seed; ${UNFOLD}`).replace('gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0)', 'vPaint = clamp(uPaint * 1.7 - seed.w * 0.7, 0.0, 1.0); gl_Position = projectionMatrix * vec4(unfold(seed, (modelViewMatrix * vec4(position, 1.0)).xyz), 1.0)');
+      m.vertexShader = m.vertexShader.replace('void main() {', `attribute vec4 seed; ${UNFOLD}`).replace('projectionMatrix * modelViewMatrix * vec4(position, 1.0)', 'projectionMatrix * vec4(unfold(seed, (modelViewMatrix * vec4(position, 1.0)).xyz), 1.0)');
       m.fragmentShader = clear(m.fragmentShader);
     });
     lines.onBeforeCompile = (s, r) => {
       ruled.call(lines, s, r); Object.assign(s.uniforms, forming);
       s.vertexShader = s.vertexShader.replace('void main() {', `attribute vec4 seedA, seedB; ${UNFOLD}`)
-        .replace('vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );', 'vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );\nvPaint = clamp(uPaint * 1.7 - seedA.w * 0.7, 0.0, 1.0); start.xyz = unfold(seedA, start.xyz); end.xyz = unfold(seedB, end.xyz);');
-      s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uDrawn; varying float vPaint;\nvoid main() {').replace('vec4(uChalk, 1.0), inside)', 'vec4(uChalk, 1.0), inside * (1.0 - vPaint))').replace('#include <premultiplied_alpha_fragment>', 'gl_FragColor.a *= mix(1.0, uDrawn, inside);\n#include <premultiplied_alpha_fragment>');
+        .replace('vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );', 'vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );\nstart.xyz = unfold(seedA, start.xyz); end.xyz = unfold(seedB, end.xyz);');
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uDrawn;\nvoid main() {').replace('#include <premultiplied_alpha_fragment>', 'gl_FragColor.a *= mix(1.0, uDrawn, inside);\n#include <premultiplied_alpha_fragment>');
     };
     return node;
   }

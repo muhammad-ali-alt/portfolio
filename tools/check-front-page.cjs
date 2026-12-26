@@ -18,11 +18,17 @@ const clock = () => { let now = 0, id = 0; const q = new Map(); for (const k of 
     await p.tick(2.5);
     return p;
   };
-  /** How many dots on the screen are the color of a vehicle: black tires and carbon, or orange. */
-  const vehicle = async (p) => { await p.evaluate(() => { window.paint = true; window.tick(1 / 60); window.paint = false; }); return p.evaluate(async (jpg) => {
-    const pic = await createImageBitmap(await (await fetch('data:image/png;base64,' + jpg)).blob()), g = new OffscreenCanvas(pic.width, pic.height).getContext('2d'); g.drawImage(pic, 0, 0);
-    const d = g.getImageData(0, 0, pic.width, pic.height).data; let sum = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) < 42 || (d[i] > 150 && d[i + 2] < 60)) sum++; return sum;
-  }, (await p.screenshot()).toString('base64')); };
+  /** How many dots of thin line the 3D scene adds to the sheet. Smoke is soft and hardly counts, so without the vehicle there are almost none. */
+  const vehicle = async (p) => {
+    await p.evaluate(() => { window.paint = true; window.tick(1 / 60); window.paint = false; });
+    const see = async (clear) => { await p.addStyleTag({ content: `.stage canvas { transition: none !important; opacity: ${clear} !important; }` }); return (await p.screenshot()).toString('base64'); }, both = [await see(1), await see(0)]; await see(1);
+    return p.evaluate(async (both) => {
+      const [on, off] = await Promise.all(both.map(async (png) => { const pic = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()), g = new OffscreenCanvas(pic.width, pic.height).getContext('2d'); g.drawImage(pic, 0, 0); return g.getImageData(0, 0, pic.width, pic.height); }));
+      const W = on.width, more = (i) => on.data[i * 4] - off.data[i * 4]; let sum = 0;
+      for (let y = 5; y < on.height - 5; y++) for (let x = 5; x < W - 5; x++) { const i = y * W + x, d = more(i); if (d > 50 && ((d - more(i - 5) > 40 && d - more(i + 5) > 40) || (d - more(i - 5 * W) > 40 && d - more(i + 5 * W) > 40))) sum++; }
+      return sum;
+    }, both);
+  };
   /** Drags from the right to the left in 0.8 s, the arm turns with it. */
   const drag = async (p, by = 400) => { await p.mouse.move(850, 500); await p.tick(0.3); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(850 - (by * i) / 8, 500); await p.tick(0.1); } await p.tick(0.5); };
   await Promise.all([
@@ -40,7 +46,7 @@ const clock = () => { let now = 0, id = 0; const q = new Map(); for (const k of 
         ok(word + ' lifts its picture off the button', lifted.alone && lifted.clear > 0.9 && lifted.icon === '0', JSON.stringify(lifted));
       } }
       if (n !== 2) { // the resume downloads and puts the page back, so its trip cannot be measured
-        ok(word + ' is off the screen before the blueprint goes', on[0] > 5000 && on[1] < 20, `${on[0]} dots of it, then ${on[1]}`);
+        ok(word + ' is off the screen before the blueprint goes', on[0] > 2000 && on[1] < on[0] / 10, `${on[0]} dots of line, then ${on[1]}`);
         ok(word + ' has a blueprint that holds still in between', way.every((x, k) => !k || x >= way[k - 1]) && way.slice(10, 29).every((x) => x === 1280) && way[33] > 2400, way.join(' '));
       }
       ok(word + ' is written on the blueprint', (await p.locator('.st-cap').textContent()) === word);
