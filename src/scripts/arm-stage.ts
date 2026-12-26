@@ -7,6 +7,7 @@
 // The markup (links, part names) lives in ArmStage.astro and every color in site.css. This file only moves things.
 import * as T from 'three';
 import { TOYS, CAR } from './toys';
+import { makeMoves, WAKE, GONE } from './moves';
 import { seed } from './form';
 import { loadArm, hinges, links, chain, posed as place, ORDER, Spring, clamp, mix, ease, type Part as Base } from './arm-model';
 
@@ -36,12 +37,12 @@ const SHUT = -0.64; // the jaws rest half open, this closes them until the teeth
 const LOST = [[0, 0, 0], [0.35, -46, 24], [1.15, -8, 24], [1.55, -54, -26], [2.6, 48, 22], [3.5, 10, 22], [3.9, 56, -26]], AGAIN = 5, ENOUGH = 2.7;
 const LEAN = { gap: 0.115, far: 0.2, haste: 1.6 }; // it leans in on a button the visitor points at
 /**
- * A click on a button: its picture floats off, the camera follows it onto a blueprint sheet beside the page, there it turns into lines, the lines flow into a vehicle, and that drives out the other side into the next page.
- * TRIP is how far the camera has gone and DRIVE where the vehicle is on the screen, both in screen widths: [seconds, where, speed]. The sheet is a little longer than the screen.
- * Each step starts before the last one ends, so nothing ever stands still: the picture floats until LAND, is a line drawing at INKED, and that has unfolded into a vehicle at FORMED.
+ * A click on a button: its picture floats off, the camera follows it onto a blueprint sheet beside the page and stays there. The picture turns into lines, the lines unfold into a vehicle, color runs over it,
+ * and it leaves under its own power (moves.ts). Only when it is GONE the camera goes on, past the sheet to the next page.
+ * TRIP is how far the camera has gone in screen widths: [seconds, where, speed]. The picture floats until LAND, is a line drawing at INKED, that is a vehicle at FORMED, and it has its color when it wakes up.
  */
-const TRIP = [[0, 0, 0], [0.92, 1.02, 0.16], [1.5, 1.12, 0.3], [2.2, 2.13, 2.5]], DRIVE = [[0.9, 0.51, -0.02], [1.5, 0.485, -0.1], [2.18, -0.8, -3.2]], SHEET = 1.12, ARRIVE = 2.2;
-const LAND = 0.92, INKED = 1, FORMED = 1.6;
+const TRIP = [[0, 0, 0], [1, 1, 0], [GONE, 1, 0], [GONE + 0.42, 2, 0]], ARRIVE = GONE + 0.42;
+const LAND = 0.92, INKED = 1, FORMED = 1.55;
 /** A smooth way through points that each have a speed. */
 function track(t: number, keys: number[][]) {
   const n = keys.findIndex(([at]) => t < at), [t1, b, v1] = keys.at(n)!;
@@ -293,9 +294,9 @@ export async function startStage(root: HTMLElement) {
       e.preventDefault();
       if (go >= 0) return;
       e.stopPropagation(); addEventListener('click', skip = (e) => { e.preventDefault(); e.stopPropagation(); open(); }, { capture: true, once: true }); // a second click anywhere does not wait for it to finish
-      go = i; run = rolled = ground = 0; drag = null; thrown = false; dirty = true; become('lurk'); link.classList.add('is-gone'); toys[i].prop.hidden = false;
+      go = i; run = 0; moves.reset(leaves(toys[i])); drag = null; thrown = false; dirty = true; become('lurk'); link.classList.add('is-gone'); toys[i].prop.hidden = false;
       // the size of a dot on the sheet: the gear is as big as the wheel it becomes
-      toys[i].prop.style.setProperty('--d', (toys[i].kind === 'car' ? (2 * HUBS * (tall ? 0.86 : 0.62) * W) / 33 : Math.round(clamp(W / 300, 2, 6))).toFixed(2)); cap.dataset.was ??= cap.textContent!; cap.textContent = link.textContent;
+      toys[i].prop.style.setProperty('--d', (toys[i].kind === 'car' ? (2 * HUBS * long('car')) / 33 : Math.round(clamp(W / 300, 2, 6))).toFixed(2)); cap.dataset.was ??= cap.textContent!; cap.textContent = link.textContent;
       setTimeout(() => { open(); if (pdf) reset(); }, 1000 * ARRIVE); // a file may download and leave this page open, so there it goes on as if nothing happened
     });
   });
@@ -365,10 +366,15 @@ export async function startStage(root: HTMLElement) {
   }
 
   // ── one frame ─────────────────────────────────────────────
+  const moves = makeMoves((shadow.material as T.MeshBasicMaterial).map!, toys.flatMap((t) => t.props));
+  scene.add(moves.stage);
   let intro = 0, last = performance.now(), clock = 0, shown = -1, slow = 0;
   const look = new T.Vector3(), aim = new T.Vector3(), goal = new T.Vector3(), glass = new T.Plane();
   const turned = new T.Quaternion(), tilted = new T.Quaternion(), euler = new T.Euler(), size3 = new T.Vector3(), here = new T.Vector3();
-  let rolled = 0, ground = 0; // how far the car has rolled and how far the sheet has moved under it (pixels)
+  /** How long a vehicle is on the blueprint, in pixels. The rocket stands up. */
+  const long = (kind: string) => (kind === 'rocket' ? 0.66 * H : (tall ? 0.86 : 0.62) * W);
+  /** How many of its own lengths it goes until all of it is off the screen, its fire too. */
+  const leaves = ({ kind }: Toy) => (kind === 'rocket' ? 0.52 * H : 0.5 * W) / long(kind) + { car: 0.62, drone: 0.72, jet: 1, rocket: 1 }[kind]!;
   const SHOULDER = new T.Vector3(0, 0.15, 0), spotted = TIP.clone(), eye = [new Spring(TIP.x, 30), new Spring(TIP.y, 30), new Spring(TIP.z, 30)], claw = new Spring(0, 12);
 
   /** Where a place on the screen is in the scene, on the plane through the arm that faces the visitor. */
@@ -385,20 +391,19 @@ export async function startStage(root: HTMLElement) {
   }
   /** From 0 to 1 between two moments of the trip, with a soft start and a soft end. */
   const during = (from: number, to: number) => { const u = clamp((run - from) / (to - from)); return u * u * u * (u * (u * 6 - 15) + 10); };
-  /** The clicked button: a gear floats down and is the back wheel of the car, a pencil draws the drone, a page folds into a plane that becomes the jet, a badge turns over and the rocket on its patch takes off. */
+  /** The clicked button: a gear floats down and is the back wheel of the car, a pencil draws the drone, a page folds into a plane that becomes the jet, a badge turns over and the rocket on its patch is the real one. */
   function serve(t: Toy, dt: number, dir: T.Vector3, pan: number) {
-    const big = (tall ? 0.86 : 0.62) * W, near = 0.6, perPixel = (2 * TAN * heroView.dist) / H; // on the sheet it is closer to the camera than the arm
-    const float = during(0, LAND), x = track(run, DRIVE) * W, gone = Math.max(0, 0.485 * W - x), dot = parseFloat(t.prop.style.getPropertyValue('--d')), pencil = t.kind === 'drone';
-    // once it is a vehicle it moves the way its nose points
-    const y = H * 0.52 + (gone + Math.max(0, pan - 1.12 * W)) * { car: 0.06, drone: -0.08, jet: -0.25, rocket: -0.34 }[t.kind]!, lean = during(1.42, 1.9);
-    ray.setFromCamera(flat.set((x / W) * 2 - 1, 1 - (y / H) * 2), cam);
+    const big = long(t.kind), near = 0.6, perPixel = (2 * TAN * heroView.dist) / H; // on the sheet it is closer to the camera than the arm
+    const float = during(0, LAND), x = W * 0.5, y = H * 0.52, dot = parseFloat(t.prop.style.getPropertyValue('--d')), pencil = t.kind === 'drone', scale = big * near * perPixel;
+    ray.setFromCamera(flat.set((x + Math.max(0, pan - W)) / W * 2 - 1, 1 - (y / H) * 2), cam); // when the sheet goes, its smoke goes with it
     ray.ray.intersectPlane(glass.setFromNormalAndCoplanarPoint(dir, b.copy(cam.position).addScaledVector(dir, -heroView.dist * near)), c);
-    turned.copy(cam.quaternion).multiply(tilted.setFromEuler(euler.set(t.drawn[0], t.drawn[1], t.drawn[2] - (pencil ? 0.13 * lean : 0))));
-    t.node.matrix.compose(c, turned, size3.setScalar(big * near * perPixel));
+    turned.copy(cam.quaternion).multiply(tilted.setFromEuler(euler.set(t.drawn[0], t.drawn[1], t.drawn[2])));
+    moves.stage.matrix.compose(c, turned, size3.setScalar(scale));
+    moves.stage.matrixWorldNeedsUpdate = true;
+    forming.uPaint.value = clamp((run - FORMED + 0.12) / 0.4);
+    moves.play(t, run, dt, during(FORMED - 0.1, WAKE + 0.1), t.node.matrix);
+    t.node.matrix.premultiply(moves.stage.matrix);
     t.node.matrixWorldNeedsUpdate = true;
-    rolled += (pan - x - ground) * during(1.35, 1.65); ground = pan - x; // the wheels turn once it is a car
-    for (const w of t.wheels) w.rotation.z = rolled / (HUBS * big);
-    for (const b of t.props) b.rotation.y += dt * 26 * during(1.3, 1.8);
 
     // the picture: one long curve from the button to its place, growing and turning all the way
     let toX = x, toY = y, turn = 0, wide = 1, step = 0, full = t.icon / (dot * [33, 30, 31, 43][go]), seen = clamp(run / 0.12) * (1 - during(LAND - 0.06, INKED + 0.06));
@@ -427,7 +432,6 @@ export async function startStage(root: HTMLElement) {
     forming.uFormed.value = pencil ? sketched : clamp((run - INKED) / (FORMED - INKED));
     forming.uWave.value = pencil ? WAVE : t.kind === 'rocket' ? 0.08 : 0.4;
     forming.uDrawn.value = pencil ? clamp((run - LAND) / 0.1) : during(INKED - 0.06, INKED + 0.24);
-    if (run > INKED) here.copy(c);
   }
 
   function frame(dt: number) {
@@ -509,7 +513,7 @@ export async function startStage(root: HTMLElement) {
       wipes.forEach((w) => { w.style.transform = `translateX(${from}px)`; (w.firstElementChild as HTMLElement).style.transform = `translateX(${-from}px)`; });
       layer.style.setProperty('--apart', clamp((open - 0.85) / 0.15).toFixed(3));
     } else if (go >= 0) { // the sheet lies to the left of the page and passes by with it
-      scan.value.set(((pan - SHEET * W) * canvas.width) / W, (pan * canvas.width) / W);
+      scan.value.set(((pan - W) * canvas.width) / W, (pan * canvas.width) / W);
       wipes.forEach((w) => { w.style.transform = `translateX(${pan - W}px)`; (w.firstElementChild as HTMLElement).style.transform = ''; });
     } else scan.value.set(-9, -9);
 
@@ -554,10 +558,10 @@ export async function startStage(root: HTMLElement) {
     }
 
     if (pan > 0) { // the page as it was, and beside it only the vehicle
-      const only = (mine: boolean) => { assembly.visible = shadow.visible = wall.visible = !mine; toys[go].node.visible = mine; };
+      const only = (mine: boolean) => { assembly.visible = shadow.visible = wall.visible = !mine; toys[go].node.visible = moves.stage.visible = mine; };
       renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
       if (pan < W) { only(false); renderer.setScissor(pan, 0, W - pan, H); renderer.render(scene, cam); }
-      if (run > LAND - 0.06) { only(true); renderer.setScissor(0, 0, Math.min(pan, W), H); renderer.render(scene, cam); }
+      if (run > LAND - 0.06) { only(true); renderer.setScissor(Math.max(0, pan - W), 0, W - Math.abs(pan - W), H); renderer.render(scene, cam); }
       only(false); renderer.setScissorTest(false);
     } else renderer.render(scene, cam);
     dirty = intro < 1 || go >= 0 || (alive > 0 && !document.hidden) || spin.busy || claw.busy || ajar.busy || tether.busy || Object.values(swing).some((g) => g.busy);
@@ -572,6 +576,7 @@ export async function startStage(root: HTMLElement) {
   await renderer.compileAsync(scene, cam); // in the background, so the page still answers a click, and ready before anything moves
   renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam); // every vehicle goes to the graphics card now, or the first click would freeze
   for (const t of toys) t.node.visible = false;
+  moves.stage.visible = false;
   frame(0);
   root.classList.add('is-live');
   last = performance.now();

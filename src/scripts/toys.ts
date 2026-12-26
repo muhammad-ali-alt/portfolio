@@ -167,5 +167,5 @@ export const TOYS: Record<string, { make: () => T.BufferGeometry; props?: [() =>
   car: { make: car, wheels: [[axle(0.305), FRONT * CAR, (HUB - 0.5) * CAR], [axle(0.405), REAR * CAR, (HUB - 0.5) * CAR]] },
   drone: { make: drone, props: MOTORS.map(([x, z]) => [propeller, x * DRONE, -5 * DRONE, z * DRONE]), drawn: [0.4, Math.PI + 0.3, 0] },
   jet: { make: jet, drawn: [1.05, Math.PI - 0.3, 0] },
-  rocket: { make: rocket, drawn: [0.2, Math.PI + 0.32, 0.36] },
+  rocket: { make: rocket, drawn: [0.04, Math.PI + 0.5, Math.PI / 2] },
 };

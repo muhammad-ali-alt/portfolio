@@ -4,8 +4,8 @@ const { chromium } = require('playwright');
 const URL = process.env.URL || 'http://localhost:4321/';
 let bad = 0;
 const ok = (what, yes, more = '') => { if (!yes) bad++; console.log(yes ? 'ok  ' : 'FAIL', what, more); };
-// a clock the test turns by hand, and nothing is drawn, so it is quick and does not depend on this machine
-const clock = () => { let now = 0, id = 0; const q = new Map(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = () => {}; performance.now = () => now; window.requestAnimationFrame = (f) => { q.set(++id, f); return id; }; window.cancelAnimationFrame = (i) => q.delete(i); window.tick = (s) => { for (let i = 0; i < s * 60; i++) { now += 1000 / 60; const r = [...q.values()]; q.clear(); r.forEach((f) => f(now)); } }; };
+// a clock the test turns by hand, and nothing is drawn unless `paint` is on, so it is quick and does not depend on this machine
+const clock = () => { let now = 0, id = 0; const q = new Map(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const draw = WebGL2RenderingContext.prototype[k]; WebGL2RenderingContext.prototype[k] = function (...a) { if (window.paint) draw.apply(this, a); }; } performance.now = () => now; window.requestAnimationFrame = (f) => { q.set(++id, f); return id; }; window.cancelAnimationFrame = (i) => q.delete(i); window.tick = (s) => { for (let i = 0; i < s * 60; i++) { now += 1000 / 60; const r = [...q.values()]; q.clear(); r.forEach((f) => f(now)); } }; };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const open = async (size, more = {}) => {
@@ -18,6 +18,11 @@ const clock = () => { let now = 0, id = 0; const q = new Map(); for (const k of 
     await p.tick(2.5);
     return p;
   };
+  /** How many dots on the screen are the color of a vehicle: black tires and carbon, or orange. */
+  const vehicle = async (p) => { await p.evaluate(() => { window.paint = true; window.tick(1 / 60); window.paint = false; }); return p.evaluate(async (jpg) => {
+    const pic = await createImageBitmap(await (await fetch('data:image/png;base64,' + jpg)).blob()), g = new OffscreenCanvas(pic.width, pic.height).getContext('2d'); g.drawImage(pic, 0, 0);
+    const d = g.getImageData(0, 0, pic.width, pic.height).data; let sum = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) < 42 || (d[i] > 150 && d[i + 2] < 60)) sum++; return sum;
+  }, (await p.screenshot()).toString('base64')); };
   /** Drags from the right to the left in 0.8 s, the arm turns with it. */
   const drag = async (p, by = 400) => { await p.mouse.move(850, 500); await p.tick(0.3); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(850 - (by * i) / 8, 500); await p.tick(0.1); } await p.tick(0.5); };
   await Promise.all([
@@ -27,14 +32,17 @@ const clock = () => { let now = 0, id = 0; const q = new Map(); for (const k of 
       ok(word + ' is the word on its button', (await p.locator('.st-link').nth(n).textContent()) === word);
       if (n === 0) await drag(p).then(() => p.mouse.up()); // even while it is turned away
       await p.to(n); const from = Date.now(); await p.mouse.down(); await p.mouse.up(); 
-      const way = []; for (let k = 0; k < 23; k++) { await p.tick(0.1); way.push(await p.pan()); if (k === 3) {
+      const way = [], on = []; for (let k = 0; k < 34; k++) { await p.tick(0.1); way.push(await p.pan()); if (n !== 2 && (k === 18 || k === 28)) on.push(await vehicle(p)); if (k === 3) {
         const lifted = await p.evaluate(async (n) => { // the icon fades by the real clock, so give a slow computer time
           const props = [...document.querySelectorAll('.st-prop')], icon = document.querySelectorAll('.st-link .ic')[n]; for (let i = 0; i < 40 && getComputedStyle(icon).opacity !== '0'; i++) await new Promise((go) => setTimeout(go, 50));
           return { alone: props.every((q, i) => q.hidden === (i !== n)), clear: [...props[n].querySelectorAll('svg')].reduce((sum, q) => sum + +q.style.opacity, 0), icon: getComputedStyle(icon).opacity };
         }, n);
         ok(word + ' lifts its picture off the button', lifted.alone && lifted.clear > 0.9 && lifted.icon === '0', JSON.stringify(lifted));
       } }
-      if (n !== 2) ok(word + ' drives over the blueprint and off it', way.every((x, k) => !k || x >= way[k - 1]) && way[9] > 1200 && way[14] < 1500 && way[22] > 2400, way.join(' '));
+      if (n !== 2) { // the resume downloads and puts the page back, so its trip cannot be measured
+        ok(word + ' is off the screen before the blueprint goes', on[0] > 5000 && on[1] < 20, `${on[0]} dots of it, then ${on[1]}`);
+        ok(word + ' has a blueprint that holds still in between', way.every((x, k) => !k || x >= way[k - 1]) && way.slice(10, 29).every((x) => x === 1280) && way[33] > 2400, way.join(' '));
+      }
       ok(word + ' is written on the blueprint', (await p.locator('.st-cap').textContent()) === word);
       for (let k = 0; k < 30 && !asked.length; k++) await p.waitForTimeout(100);
       ok(word + ' opens its page', asked[0]?.endsWith(to), `${asked[0]} after ${Date.now() - from} ms`);

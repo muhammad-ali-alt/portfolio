@@ -43,7 +43,7 @@ export function seed(kind: string, node: T.Object3D, turned: number[], loops: nu
   if (kind === 'drone') { for (const l of all) l.to[l.i + 3] = (right - l.x) / (right - left); return; }
   if (kind === 'rocket') {
     v.set(1, 0, 0).applyMatrix4(spin); const up = Math.PI / 2 - Math.atan2(v.y, v.x), c = Math.cos(up) * dots, s = Math.sin(up) * dots;
-    for (const l of all) l.to.set([l.x * c - l.y * s, l.x * s + l.y * c, l.z * dots, (right - l.x) / (right - left)], l.i);
+    for (const l of all) l.to.set([l.x * c - l.y * s, l.x * s + l.y * c, l.z * dots, Math.hypot(l.x, l.y) / far], l.i);
     return;
   }
   if (kind === 'car') { for (const l of all) { const r = Math.hypot(l.x, l.y), k = Math.min(dots, 16.5 / r); l.to.set([l.x * k, l.y * k, l.z * k, r / far], l.i); } return; }

@@ -180,8 +180,8 @@ const title = name(site.name);
   /* on the way to the next page: the camera pans to a sheet that lies beside this one */
   .stage:global(.is-leaving) :is(.st-name, .st-hero, .st-menu, .st-hint) { translate: var(--pan, 0); }
   .stage:global(.is-leaving) .st-layer { z-index: 3; }
-  .stage:global(.is-leaving) .st-wipe { opacity: 1; visibility: visible; transition: none; will-change: transform; left: auto; width: 112%; }
-  .stage:global(.is-leaving) .st-corner { display: none; } .stage:global(.is-leaving) .st-cap { left: 17%; font-size: var(--t-5, 4.5rem); }
+  .stage:global(.is-leaving) .st-wipe { opacity: 1; visibility: visible; transition: none; will-change: transform; }
+  .stage:global(.is-leaving) .st-corner { display: none; } .stage:global(.is-leaving) .st-cap { font-size: var(--t-5, 4.5rem); }
   .st-leave { position: fixed; inset: 0; z-index: 40; background: var(--paper); opacity: var(--leave, 0); pointer-events: none; }
 
   @media (max-width: 819px), (orientation: portrait) {
