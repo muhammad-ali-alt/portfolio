@@ -92,7 +92,7 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also
           void main() {`)
         .replace('#include <color_fragment>', `float t = clamp(vTone, 0.0, 1.0) * 3.0;
           vec3 tint = mix(mix(uRamp[0], uRamp[1], clamp(t, 0.0, 1.0)), mix(uRamp[2], uRamp[3], clamp(t - 2.0, 0.0, 1.0)), clamp(t - 1.0, 0.0, 1.0));
-          diffuseColor.rgb = vTone < -1.5 ? vec3(0.012, 0.027, 0.085) : vTone < -0.5 ? vec3(0.022) : mix(tint, uFinish.y > 0.5 ? uRamp[3] : uRamp[0] * 0.45, uFinish.x);`)
+          diffuseColor.rgb = vTone < -2.5 ? vec3(0.74, 0.72, 0.69) : vTone < -1.5 ? vec3(0.012, 0.027, 0.085) : vTone < -0.5 ? vec3(0.022) : mix(tint, uFinish.y > 0.5 ? uRamp[3] : uRamp[0] * 0.45, uFinish.x);`)
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
           float lum = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11));
           gl_FragColor.rgb = mix(gl_FragColor.rgb, uPaper * mix(0.78, 1.0, lum), uGray);

@@ -402,7 +402,7 @@ export async function startStage(root: HTMLElement) {
       t.node.visible = s > 1e-4;
       t.node.matrix.compose(c, turned, size3.setScalar(s));
       t.node.matrixWorldNeedsUpdate = true;
-      if (!calm) for (const b of t.props) b.rotation.x += dt * 22;
+      if (!calm) for (const b of t.props) b.rotation.y += dt * 22;
       for (const w of t.wheels) w.rotation.z = mine ? rolled : 0;
     });
   }

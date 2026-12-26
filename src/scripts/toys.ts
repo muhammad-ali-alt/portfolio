@@ -1,5 +1,5 @@
-// The four vehicles on the front page. Each one is a menu button: an F1 car, a camera drone, a jet and a rocket.
-// Built in code about 1 long, nose toward +x. `tone` is the step of the arm color a piece takes: 0 is the dark base, 1 the light gripper, CARBON is black.
+// The four vehicles on the front page. Each one is a menu button: an F1 car, a racing drone, a jet and a rocket.
+// Built in code about 1 long, nose toward +x. `tone` is the step of the arm color a piece takes: 0 is the dark base, 1 the light gripper, CARBON is black, NAVY dark blue, WHITE white.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -47,8 +47,8 @@ function bar(a: number[], b: number[], r: number) {
   return new T.CylinderGeometry(r, r, d.length(), 8).applyQuaternion(q).translate(...p.addScaledVector(d, 0.5).toArray());
 }
 
-// The Red Bull RB20 of 2024, in meters: 5.5 long, 2 wide, 3.6 between the axles. No logos. CARBON is black, NAVY is the team's dark blue, 0 is the dark end of the arm's color and 1 the light end.
-const CARBON = -1, NAVY = -2, FRONT = 1.75, REAR = -1.85, HUB = 0.36, CAR = 1 / 5.5;
+// The Red Bull RB20 of 2024, in meters: 5.5 long, 2 wide, 3.6 between the axles. No logos. CARBON is black, NAVY dark blue, WHITE white, 0 is the dark end of the arm's color and 1 the light end.
+const CARBON = -1, NAVY = -2, WHITE = -3, FRONT = 1.75, REAR = -1.85, HUB = 0.36, CAR = 1 / 5.5;
 const arc = (r0: number, r1: number, from: number, to: number) => outline([...Array.from({ length: 13 }, (_, i) => [r1, from + ((to - from) * i) / 12]), ...Array.from({ length: 13 }, (_, i) => [r0, to + ((from - to) * i) / 12])].map(([r, a]) => [Math.cos(a) * r, Math.sin(a) * r]));
 /** One element of the front wing: swept back and drooping toward its ends. */
 const flap = (x: number, y: number, chord: number, up: number) => foil([-0.97, -0.8, -0.55, -0.3, -0.12, 0.12, 0.3, 0.55, 0.8, 0.97].map((z) => { const out = Math.abs(z) / 0.97; return [x - 0.3 * out ** 1.6, y - 0.05 * Math.sin(out * Math.PI) + 0.02 * out, z, chord, up]; }));
@@ -97,18 +97,28 @@ const axle = (width: number) => () => join(both((s) => {
   ];
 })).scale(CAR, CAR, CAR);
 
-// The drone that filmed the RB20 at Silverstone: a body like an artillery shell, four short wings that carry the motors, props with two blades and the camera in its nose. Drawn from written descriptions.
-const REACH = 0.285, MOTORS = [1, 3, 5, 7].map((i) => (i * Math.PI) / 4);
-const shell = new T.SplineCurve([[0.004, -0.44], [0.032, -0.432], [0.054, -0.4], [0.08, -0.27], [0.098, -0.08], [0.102, 0.08], [0.095, 0.2]].map(([r, x]) => new T.Vector2(r, x))).getPoints(14).map((v) => [v.x, v.y]);
+// An FPV racing drone, built from a photo of a real one: two carbon plates on standoffs, a strapped battery, an action camera tilted up, an antenna, and four motors with three blade props. In millimeters, 250 from motor to motor.
+const DRONE = 1 / 300, MOTORS = [[80, 98], [80, -98], [-80, 98], [-80, -98]];
+const post = (x: number, y: number, z: number, r: number, h: number, n = 18) => new T.CylinderGeometry(r, r, h, n).translate(x, y + h / 2, z);
+const plate = (p: number[][], y: number, d: number) => slab(outline([...p, ...p.map(([x, z]) => [x, -z]).reverse()]), d).rotateX(Math.PI / 2).translate(0, y + d / 2, 0);
+const wire = (p: number[][], r: number) => new T.TubeGeometry(new T.CatmullRomCurve3(p.map(([x, y, z]) => new T.Vector3(x, y, z))), 12, r, 6);
 const drone = () => join([
-  [lathe([[0, -0.44], ...shell]), NAVY], [lathe([[0.095, 0.2], [0.0885, 0.26]]), 0.8], [lathe([[0.0885, 0.26], [0.075, 0.34], [0.058, 0.395]]), NAVY], [lathe([[0.058, 0.395], [0.045, 0.42], [0.024, 0.437], [0, 0.441]]), CARBON],
-  [new T.TorusGeometry(0.03, 0.005, 5, 20).rotateY(Math.PI / 2).translate(0.434, 0, 0), 0.9], [lathe([[0.0955, -0.12], [0.0985, -0.1]]), 0.8],
-  ...MOTORS.flatMap((a): Shape[] => [
-    [skin([[0.08, 0.15, 0.02], [REACH, 0.085, 0.013]].map(([r, c, t]) => [[0.5, 0], [0.25, 0.42], [-0.1, 0.5], [-0.5, 0], [-0.1, -0.5], [0.25, -0.42]].map(([u, v]) => [0.01 + u * c, r, v * t]))).rotateX(a), CARBON],
-    [lathe([[0, -0.1], [0.016, -0.075], [0.03, -0.03], [0.03, 0.022]], 14).translate(0.02, REACH, 0).rotateX(a), CARBON], [lathe([[0.034, 0.022], [0.035, 0.058], [0.028, 0.066], [0, 0.066]], 14).translate(0.02, REACH, 0).rotateX(a), 0.45],
-  ]),
-]);
-const propeller = () => join([[lathe([[0.012, 0], [0.012, 0.014], [0, 0.03]], 16), CARBON], ...[0, Math.PI].map((a): Shape => [slab(outline([[0.012, 0.01], [0.012, -0.01], [0.06, -0.019], [0.15, -0.013], [0.187, -0.003], [0.187, 0.004], [0.15, 0.012], [0.06, 0.016]]), 0.004).rotateX(0.42).rotateZ(Math.PI / 2).rotateX(a).translate(0.008, 0, 0), 0.95])]);
+  [plate([[-92, 12], [-84, 19], [84, 19], [96, 13]], 0, 3), CARBON], [plate([[-86, 10], [-74, 19], [30, 19], [66, 17], [90, 17]], 35, 2.5), CARBON],
+  ...both((s) => [-72, -30, 26, 84].flatMap((x): Shape[] => [[post(x, 3, s * 14, 2.8, 32, 6), CARBON], [post(x, 37.5, s * 14, 2.8, 1.6, 6), 1]])),
+  [box(-6, 13, 0, 38, 2, 36), NAVY], [box(-6, 20, 0, 30, 2, 30), 0], // the flight controller and the power board
+  // battery and strap, the plug and its wire, the antenna
+  [box(-22, 51, 0, 82, 26, 34), NAVY], [box(-24, 51, 0, 18, 28, 36), CARBON], [wire([[-62, 50, 8], [-84, 56, 12], [-100, 40, 10], [-94, 22, 6], [-70, 14, 4]], 2.6), 0.5], [box(-101, 42, 10, 9, 17, 16), 1],
+  [wire([[-76, 20, -8], [-98, 40, -14], [-108, 70, -16], [-112, 92, -16]], 2.2), 0.5], [post(-112, 88, -16, 4, 9, 6), CARBON], [new T.SphereGeometry(17, 16, 8).scale(1, 0.55, 1).translate(-113, 104, -16), CARBON],
+  // the action camera on top, tilted up, and the small camera the pilot sees through
+  ...([[box(0, 0, 0, 24, 44, 62), CARBON], [box(12.5, 0, 0, 1.5, 38, 56), 0], [new T.CylinderGeometry(15, 16, 12, 18).rotateZ(Math.PI / 2).translate(18, 3, 11), CARBON], [new T.CylinderGeometry(10, 10, 1, 16).rotateZ(Math.PI / 2).translate(24.4, 3, 11), 1], [new T.CylinderGeometry(7, 7, 1.4, 14).rotateZ(Math.PI / 2).translate(13.6, -4, -14), 0.6]] as Shape[]).map(([g, tone]): Shape => [g.rotateZ(0.42).translate(46, 62, 0), tone]),
+  [box(82, 19, 0, 14, 21, 21), CARBON], [new T.CylinderGeometry(6.5, 7.5, 9, 18).rotateZ(Math.PI / 2).translate(93, 19, 0), CARBON], [new T.CylinderGeometry(4, 4, 1, 14).rotateZ(Math.PI / 2).translate(97.8, 19, 0), 1],
+  ...MOTORS.flatMap(([x, z]): Shape[] => { const fx = Math.sign(x), fz = Math.sign(z), a = Math.atan2(z - fz * 14, x - fx * 58), at = (u: number, v: number) => [fx * 58 + u * Math.cos(a) - v * Math.sin(a), fz * 14 + u * Math.sin(a) + v * Math.cos(a)]; return [
+    [slab(outline([at(0, -13), at(16, -9), at(70, -9), at(98, -12), at(104, -5), at(104, 5), at(98, 12), at(70, 9), at(16, 9), at(0, 13)]), 4).rotateX(Math.PI / 2).translate(0, 1.5, 0), CARBON],
+    [box(0, 0, 0, 32, 7, 15).rotateY(-a).translate(at(42, 0)[0], 6.5, at(42, 0)[1]), NAVY], // its speed controller, wrapped in tape
+    [post(x, 3.5, z, 12, 6, 14), 0.3], [post(x, 9, z, 13.5, 11, 18), CARBON], [post(x, 20, z, 2.6, 13, 6), CARBON], [post(x, 27.6, z, 4.6, 3, 6), 1],
+  ]; }),
+]).translate(0, -30, 0).scale(DRONE, DRONE, DRONE);
+const propeller = () => join([[post(0, -3, 0, 7.5, 6), 0.5], ...[0, 1, 2].map((i): Shape => [slab(outline([[5, 4], [5, -4], [18, -8], [36, -8.5], [54, -5.5], [63, -1], [63.5, 2], [56, 5], [36, 7], [18, 6]]), 1.6).rotateX(Math.PI / 2 + 0.36).rotateY((i * Math.PI * 2) / 3), 0.5])]).scale(DRONE, DRONE, DRONE);
 
 // The SR71, measured from the Air Force's three view drawing (public domain). Its pixels are the unit here: 1535 of them are the 32.74 m from the probe to the tail, and px 1086 is the middle.
 const JET = 1 / 1535, back = (px: number) => 1086 - px;
@@ -133,24 +143,28 @@ function jet() {
   ]).translate(0, -20, 0).scale(JET, JET, JET);
 }
 
-/** A rocket like the ones student teams fly: a pointed nose, tubes joined by couplers, four swept fins and a nozzle. Not a copy of a real one. */
+// NASA's SLS as it flew Artemis II, in meters from its tip: 98 tall, core 8.4 wide, boosters 54 tall and 3.7 wide. The published sizes give the scale, a launch photo gives the rest. No logos.
+const SLS = 1 / 98;
 function rocket() {
-  const R = 0.05;
-  const nose = Array.from({ length: 13 }, (_, i) => { const u = i / 12, th = Math.acos(1 - 2 * u); return [(R / Math.sqrt(Math.PI)) * Math.sqrt(th - Math.sin(2 * th) / 2), 0.56 - 0.27 * u]; }).reverse(); // a von Karman nose
-  const band = (x: number, w: number) => lathe([[R + 0.0008, x - w / 2], [R + 0.0008, x + w / 2]]);
-  const fin = slab(outline([[-0.27, R - 0.004], [-0.4, 0.155], [-0.47, 0.155], [-0.445, R - 0.004]]), 0.008);
+  const from = (p: number[][], n = 20) => lathe(p.map(([d, r]) => [r, 49 - d]).reverse(), n), band = (d: number, r: number, h: number, n = 20) => from([[d, r], [d + h, r]], n);
   return join([
-    [lathe(nose), 1], [lathe([[0.036, -0.48], [R, -0.43], [R, 0.29]]), 0.62], [band(0.284, 0.012), CARBON], [band(0.06, 0.05), CARBON], [band(-0.2, 0.012), CARBON],
-    [lathe([[0.012, -0.49], [0.027, -0.535], [0.031, -0.535], [0.018, -0.488], [0.036, -0.49], [0.036, -0.48]]), CARBON],
-    ...[0, 1, 2, 3].map((i): Shape => [fin.clone().rotateX(((i + 0.5) / 4) * Math.PI * 2), 0.12]),
-    ...[0.2, -0.24].map((x): Shape => [new T.CylinderGeometry(0.006, 0.006, 0.014, 12).translate(x, R + 0.005, 0), CARBON]),
-  ]);
+    // escape tower, crew capsule and service module
+    [from([[0, 0], [0.9, 0.3], [1.6, 0.45], [5.5, 0.45], [6.3, 0.95], [6.4, 0.45], [8.6, 0.5], [9.6, 0.85], [10.8, 1.6], [12.2, 2.25], [14.2, 2.6], [16.6, 2.65]]), WHITE], [from([[16.6, 2.65], [25.4, 2.65]]), WHITE], [band(21.6, 2.68, 0.3), CARBON], [band(16.6, 2.68, 0.35), CARBON],
+    // the cone, then the orange core with its lighter seams and the white engine section
+    [from([[25.4, 2.65], [33.6, 4.2]]), 0.42], [from([[33.6, 4.2], [88.8, 4.2]], 24), 0.36], ...[33.6, 36.8, 46.4, 53.7, 87].map((d): Shape => [band(d, 4.26, 0.8, 24), 0.62]), [from([[88.8, 4.2], [93.4, 4.2], [94, 3.4], [94, 0]]), WHITE],
+    [bar([49 - 51.5, 0, -4.4], [49 - 90.5, 0, -4.4], 0.28), 0.62], [from([[50, 0], [51, 0.45], [52.4, 0.45]], 6).translate(0, 0, -4.35), 1],
+    ...both((s) => both((t): Shape[] => [[from([[93.6, 0.55], [95, 0.8], [97.4, 1.2], [97.2, 0]], 14).translate(0, s * 1.75, t * 1.75), 0]])),
+    ...both((s): Shape[] => { const at = (g: T.BufferGeometry) => g.translate(0, s * 6.25, 0); return [
+      [at(from([[44, 0], [44.6, 0.35], [49.4, 1.85], [92.5, 1.85], [96.4, 2.6], [96.4, 0]], 16)), WHITE], ...[49.4, 53.4, 62.5, 72, 81.5, 90.5].map((d): Shape => [at(band(d, 1.9, 0.4, 16)), d === 49.4 ? CARBON : 0.2]), [at(from([[96, 1.1], [98, 1.75], [97.8, 0]], 14)), CARBON],
+      ...[52, 91].map((d): Shape => [box(49 - d, s * 4.5, 0, 0.9, 1.4, 1.2), CARBON]),
+    ]; }),
+  ]).scale(SLS, SLS, SLS);
 }
 
 /** The shape, props that spin with where they sit, wheels that roll with where their axle is, how it is turned toward the visitor beside the arm and on the blueprint (radians), and how big it is next to the others. */
 export const TOYS: Record<string, { make: () => T.BufferGeometry; props?: [() => T.BufferGeometry, number, number, number][]; wheels?: [() => T.BufferGeometry, number, number][]; tilt: [number, number, number]; drawn?: [number, number, number]; size: number }> = {
   car: { make: car, wheels: [[axle(0.305), FRONT * CAR, (HUB - 0.5) * CAR], [axle(0.405), REAR * CAR, (HUB - 0.5) * CAR]], tilt: [0.36, Math.PI + 0.6, 0], size: 1.12 },
-  drone: { make: drone, props: MOTORS.map((a) => [propeller, 0.088, Math.cos(a) * REACH, Math.sin(a) * REACH]), tilt: [0.3, Math.PI + 0.75, 0.12], drawn: [0.25, Math.PI + 0.55, 0], size: 0.92 },
+  drone: { make: drone, props: MOTORS.map(([x, z]) => [propeller, x * DRONE, -5 * DRONE, z * DRONE]), tilt: [0.6, Math.PI + 0.62, 0], drawn: [0.4, Math.PI + 0.3, 0], size: 0.94 },
   jet: { make: jet, tilt: [0.85, Math.PI + 0.5, 0.1], drawn: [1.05, Math.PI + 0.3, 0], size: 1.16 },
-  rocket: { make: rocket, tilt: [0.25, Math.PI + 0.45, 0.75], size: 1.1 },
+  rocket: { make: rocket, tilt: [0.25, Math.PI + 0.3, 0.75], size: 1.36 },
 };
