@@ -27,8 +27,14 @@ const clock = () => { let now = 0, id = 0; const q = new Map(); for (const k of 
       ok(word + ' is the word on its button', (await p.locator('.st-link').nth(n).textContent()) === word);
       if (n === 0) await drag(p).then(() => p.mouse.up()); // even while it is turned away
       await p.to(n); const from = Date.now(); await p.mouse.down(); await p.mouse.up(); 
-      const way = []; for (let k = 0; k < 18; k++) { await p.tick(0.1); way.push(await p.pan()); if (k === 3) ok(word + ' lifts its picture off the button', await p.evaluate((n) => { const props = [...document.querySelectorAll('.st-prop')], icon = document.querySelectorAll('.st-link .ic')[n]; return props.every((q, i) => q.hidden === (i !== n)) && +props[n].style.opacity > 0.9 && getComputedStyle(icon).opacity === '0'; }, n)); }
-      if (n !== 2) ok(word + ' drives over the blueprint and off it', way.every((x, k) => !k || x >= way[k - 1]) && way[6] > 1200 && way[11] < 1500 && way[17] > 2400, way.join(' '));
+      const way = []; for (let k = 0; k < 23; k++) { await p.tick(0.1); way.push(await p.pan()); if (k === 3) {
+        const lifted = await p.evaluate(async (n) => { // the icon fades by the real clock, so give a slow computer time
+          const props = [...document.querySelectorAll('.st-prop')], icon = document.querySelectorAll('.st-link .ic')[n]; for (let i = 0; i < 40 && getComputedStyle(icon).opacity !== '0'; i++) await new Promise((go) => setTimeout(go, 50));
+          return { alone: props.every((q, i) => q.hidden === (i !== n)), clear: [...props[n].querySelectorAll('svg')].reduce((sum, q) => sum + +q.style.opacity, 0), icon: getComputedStyle(icon).opacity };
+        }, n);
+        ok(word + ' lifts its picture off the button', lifted.alone && lifted.clear > 0.9 && lifted.icon === '0', JSON.stringify(lifted));
+      } }
+      if (n !== 2) ok(word + ' drives over the blueprint and off it', way.every((x, k) => !k || x >= way[k - 1]) && way[9] > 1200 && way[14] < 1500 && way[22] > 2400, way.join(' '));
       ok(word + ' is written on the blueprint', (await p.locator('.st-cap').textContent()) === word);
       for (let k = 0; k < 30 && !asked.length; k++) await p.waitForTimeout(100);
       ok(word + ' opens its page', asked[0]?.endsWith(to), `${asked[0]} after ${Date.now() - from} ms`);

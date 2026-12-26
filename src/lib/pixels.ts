@@ -120,3 +120,16 @@ export const props: Record<string, string> = {
   jet: svg(24, 31, paths(24, 31, page)) + svg(24, 31, paths(24, 31, fold)) + svg(37, 21, paths(37, 21, (x, y) => plane(36 - x, y))),
   rocket: svg(27, 43, paths(27, 43, front)) + svg(27, 43, paths(27, 43, back)),
 };
+
+/** The outlines of the last step of each picture, in dots around its middle with y up. The picture turns into this drawing, and the vehicle unfolds out of it (src/scripts/form.ts). The pencil has none, the lines come out of its tip. */
+const ring = (cx: number, cy: number, r: number) => Array.from({ length: 40 }, (_, i) => [cx + r * Math.cos((i * Math.PI) / 20), cy + r * Math.sin((i * Math.PI) / 20)]);
+const middle = (w: number, h: number, loops: number[][][]) => loops.map((l) => l.map(([x, y]) => [+(x - w / 2).toFixed(2), +(h / 2 - y).toFixed(2)]));
+const teeth = Array.from({ length: 8 }, (_, i) => [[12.6, -0.18], [16.6, -0.18], [16.6, 0.18], [12.6, 0.18], [12.6, 0.39]].map(([r, a]) => [16.5 + r * Math.cos((i * Math.PI) / 4 + a), 16.5 + r * Math.sin((i * Math.PI) / 4 + a)])).flat();
+const mirrored = (points: number[][]) => points.map(([x, y]) => [37 - x, y]);
+export const outlines: Record<string, number[][][]> = {
+  car: middle(33, 33, [teeth, ring(16.5, 16.5, 4.4)]),
+  drone: [],
+  jet: middle(37, 21, [mirrored([[0, 1], [37, 9.5], [12, 13]]), mirrored([[12, 13], [37, 9.5], [16, 21]])]),
+  rocket: middle(27, 43, [[[0, 9], [27, 9], [27, 43], [0, 43]], ring(13.5, 26.5, 9.8), [[13.5, 18], [16, 20.5], [16, 31], [11, 31], [11, 20.5]]]),
+};
+for (const [toy, [w, h]] of Object.entries({ car: [33, 33], jet: [37, 21], rocket: [27, 43] })) props[toy] += svg(w, h, `<path fill="none" stroke="var(--chalk)" stroke-width="1.5" vector-effect="non-scaling-stroke" shape-rendering="auto" d="${outlines[toy].map((l) => `M${l.map(([x, y]) => `${x + w / 2} ${h / 2 - y}`).join('L')}Z`).join('')}"/>`, 'is-ink');

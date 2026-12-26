@@ -5,7 +5,7 @@ import { Image } from 'astro:assets';
 import { getCollection, getEntry } from 'astro:content';
 import { site, home } from '../lib/data';
 import { mdInline } from '../lib/markdown';
-import { name, button, plate, bar, props } from '../lib/pixels';
+import { name, button, plate, bar, props, outlines } from '../lib/pixels';
 
 const arm = (await getEntry('projects', 'robotic-arm'))!.data;
 // the size of each part comes from its page in the CAD library
@@ -72,7 +72,7 @@ const title = name(site.name);
       </div>
     </div><i class="st-edge"></i></div>
     <!-- what the picture on a button turns into on the way to its page -->
-    {links.map((l) => <div class="st-prop" data-toy={l.toy} aria-hidden="true" hidden set:html={props[l.toy]} />)}
+    {links.map((l) => <div class="st-prop" data-toy={l.toy} data-lines={JSON.stringify(outlines[l.toy])} aria-hidden="true" hidden set:html={props[l.toy]} />)}
   </div>
   <div class="st-leave" aria-hidden="true"></div>
 </section>
@@ -130,9 +130,9 @@ const title = name(site.name);
   .st-link :global(.ring) { opacity: 0; }
   .st-link:is(:hover, :focus-visible) :global(.ring) { opacity: 1; } .st-link:is(:hover, :focus-visible) :global(.ic) { transform: translateY(-1px); }
   .st-link:active { translate: 0 var(--d); }
-  .st-link:global(.is-gone) :global(.ic) { opacity: 0; }
+  .st-link :global(.ic) { transition: opacity 0.14s; } .st-link:global(.is-gone) :global(.ic) { opacity: 0; }
   /* its middle is at the top left corner of the page, the script moves it from there */
-  .st-prop { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; } .st-prop :global(.px) { position: absolute; left: calc(var(--w) * var(--d) * -0.5px); top: calc(var(--h) * var(--d) * -0.5px); width: calc(var(--w) * var(--d) * 1px); height: calc(var(--h) * var(--d) * 1px); overflow: visible; }
+  .st-prop { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform, opacity; } .st-prop :global(.px) { position: absolute; left: calc(var(--w) * var(--d) * -0.5px); top: calc(var(--h) * var(--d) * -0.5px); width: calc(var(--w) * var(--d) * 1px); height: calc(var(--h) * var(--d) * 1px); overflow: visible; }
 
   .st-hint { position: absolute; left: var(--mid, 50%); bottom: 8px; translate: -50%; margin: 0; color: var(--ink-2); font-size: var(--t-0); opacity: var(--menu); pointer-events: none; }
 

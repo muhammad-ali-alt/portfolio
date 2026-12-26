@@ -197,16 +197,45 @@ export async function loadArm(canvas: HTMLCanvasElement, root: HTMLElement, also
     return { node, verts, ...trace(node, 7) };
   });
 
-  /** Paints a homemade shape like the arm. Its geometry brings its own `tone`, below 0 is black rubber and carbon. */
+  // How far a homemade shape is drawn on the blueprint. seed: the middle of the picture it unfolds from, as the camera sees it, and how big one of its dots is.
+  // formed: how far it has unfolded. wave: 0 is everything at once, more is one part after the other. drawn: how clear it is.
+  const forming = { uSeed: { value: new T.Vector4() }, uFormed: { value: 1 }, uWave: { value: 0 }, uDrawn: { value: 1 } };
+  const UNFOLD = `uniform vec4 uSeed; uniform float uFormed, uWave;
+    vec3 unfold(vec4 seed, vec3 to) {
+      float k = clamp(uFormed * (1.0 + uWave) - seed.w * uWave, 0.0, 1.0);
+      return uFormed < 1.0 ? mix(uSeed.xyz + seed.xyz * uSeed.w, to, k * k * k * (k * (k * 6.0 - 15.0) + 10.0)) : to;
+    }
+    void main() {`;
+  /** Paints a homemade shape like the arm. Its geometry brings its own `tone`, below 0 is black rubber and carbon. Give it to `seed` (form.ts) before it is drawn. */
   function dress(shape: T.BufferGeometry) {
     const node = new T.Group(), mesh = new T.Mesh(shape, surface(new T.MeshStandardMaterial({ metalness: 0.3, roughness: 0.5 }), { value: 0 }));
     mesh.frustumCulled = false; node.add(mesh);
-    const { lines, rim } = trace(node);
+    const { lines, rim } = trace(node), paint = mesh.material, plain = paint.onBeforeCompile, ruled = lines.onBeforeCompile;
+    const clear = (code: string) => code.replace('void main() {', 'uniform float uDrawn;\nvoid main() {').replace(/}\s*$/, 'gl_FragColor *= mix(1.0, uDrawn, inside);\n}');
+    paint.side = T.DoubleSide; // while it unfolds a piece can turn over for a moment
     lines.color.copy(INK); lines.opacity = 0.35; lines.linewidth = 0.8; rim.value.copy(INK).convertLinearToSRGB();
+    paint.onBeforeCompile = (s, r) => {
+      plain.call(paint, s, r); Object.assign(s.uniforms, forming);
+      s.vertexShader = s.vertexShader.replace('void main() {', `attribute vec4 seed; ${UNFOLD}`).replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz = unfold(seed, mvPosition.xyz); gl_Position = projectionMatrix * mvPosition;');
+      s.fragmentShader = clear(s.fragmentShader);
+    };
+    node.traverse((o) => { // the outline
+      const m = (o as T.Mesh).material as T.ShaderMaterial;
+      if (!m?.isShaderMaterial || m === (lines as T.ShaderMaterial)) return;
+      Object.assign(m.uniforms, forming); m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 4; // behind its own face, so only the pixel around it shows
+      m.vertexShader = m.vertexShader.replace('void main() {', `attribute vec4 seed; ${UNFOLD}`).replace('projectionMatrix * modelViewMatrix * vec4(position, 1.0)', 'projectionMatrix * vec4(unfold(seed, (modelViewMatrix * vec4(position, 1.0)).xyz), 1.0)');
+      m.fragmentShader = clear(m.fragmentShader);
+    });
+    lines.onBeforeCompile = (s, r) => {
+      ruled.call(lines, s, r); Object.assign(s.uniforms, forming);
+      s.vertexShader = s.vertexShader.replace('void main() {', `attribute vec4 seedA, seedB; ${UNFOLD}`)
+        .replace('vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );', 'vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );\nstart.xyz = unfold(seedA, start.xyz); end.xyz = unfold(seedB, end.xyz);');
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uDrawn;\nvoid main() {').replace('#include <premultiplied_alpha_fragment>', 'gl_FragColor.a *= mix(1.0, uDrawn, inside);\n#include <premultiplied_alpha_fragment>');
+    };
     return node;
   }
 
-  return { dress, renderer, scene, sun, model, others, assembly, parts, height: TALL, pen, INK, DRAFT, GHOST, scan, fill, ink, px };
+  return { dress, forming, renderer, scene, sun, model, others, assembly, parts, height: TALL, pen, INK, DRAFT, GHOST, scan, fill, ink, px };
 }
 
 // ── joints ──────────────────────────────────────────────────
