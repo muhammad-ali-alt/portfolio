@@ -1,4 +1,4 @@
-// Checks the front page: the vehicle you click drives off onto the blueprint and out the other side, then its page opens. Dragging the arm around never breaks that.
+// Checks the front page: the picture on the button you click jumps onto the blueprint, becomes a vehicle and drives out the other side, then its page opens. Dragging the arm around never breaks that.
 // Build first, serve dist on port 4321 (python3 -m http.server 4321 -d dist), then: node tools/check-front-page.cjs
 const { chromium } = require('playwright');
 const URL = process.env.URL || 'http://localhost:4321/';
@@ -24,16 +24,16 @@ const clock = () => { let now = 0, id = 0; const q = new Map(); for (const k of 
     // the page opens on a real timer, so that part is checked in real time. 204 keeps the browser on the front page, a blocked page would not
     ...[['Work', '/work/'], ['CAD', '/cad/'], ['Resume', '.pdf'], ['About', '/about/']].map(async ([word, to], n) => {
       const p = await open({ width: 1280, height: 800 }), asked = []; await p.route('**/*', (r) => { if (r.request().isNavigationRequest()) asked.push(r.request().url()); return r.request().isNavigationRequest() ? r.fulfill({ status: 204 }) : r.continue(); });
-      ok(word + ' is the word under its vehicle', (await p.locator('.st-link').nth(n).textContent()) === word);
+      ok(word + ' is the word on its button', (await p.locator('.st-link').nth(n).textContent()) === word);
       if (n === 0) await drag(p).then(() => p.mouse.up()); // even while it is turned away
       await p.to(n); const from = Date.now(); await p.mouse.down(); await p.mouse.up(); 
-      const way = []; for (let k = 0; k < 15; k++) { await p.tick(0.1); way.push(await p.pan()); }
-      if (n !== 2) ok(word + ' drives over the blueprint and off it', way.every((x, k) => !k || x >= way[k - 1]) && way[7] > 1200 && way[9] < 1500 && way[14] > 2400, way.join(' '));
+      const way = []; for (let k = 0; k < 18; k++) { await p.tick(0.1); way.push(await p.pan()); if (k === 3) ok(word + ' lifts its picture off the button', await p.evaluate((n) => { const props = [...document.querySelectorAll('.st-prop')], icon = document.querySelectorAll('.st-link .ic')[n]; return props.every((q, i) => q.hidden === (i !== n)) && +props[n].style.opacity > 0.9 && getComputedStyle(icon).opacity === '0'; }, n)); }
+      if (n !== 2) ok(word + ' drives over the blueprint and off it', way.every((x, k) => !k || x >= way[k - 1]) && way[6] > 1200 && way[11] < 1500 && way[17] > 2400, way.join(' '));
       ok(word + ' is written on the blueprint', (await p.locator('.st-cap').textContent()) === word);
       for (let k = 0; k < 30 && !asked.length; k++) await p.waitForTimeout(100);
       ok(word + ' opens its page', asked[0]?.endsWith(to), `${asked[0]} after ${Date.now() - from} ms`);
-      if (n === 1) { await p.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))); await p.tick(3); ok('the back button brings everything back', await p.evaluate(() => !document.querySelector('.is-leaving') && !document.querySelector('.stage').style.getPropertyValue('--pan') && /^Eight parts/.test(document.querySelector('.st-cap').textContent) && [...document.querySelectorAll('.st-link')].every((a) => getComputedStyle(a).visibility === 'visible'))); }
-      if (n === 2) { await p.waitForTimeout(100); await p.tick(1); ok('a resume that downloads leaves the page as it was', await p.evaluate(() => !document.querySelector('.is-leaving'))); }
+      if (n === 1) { await p.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))); await p.tick(3); ok('the back button brings everything back', await p.evaluate(() => !document.querySelector('.is-leaving') && !document.querySelector('.stage').style.getPropertyValue('--pan') && /^Eight parts/.test(document.querySelector('.st-cap').textContent) && [...document.querySelectorAll('.st-prop')].every((q) => q.hidden) && !document.querySelector('.is-gone') && [...document.querySelectorAll('.st-link')].every((a) => getComputedStyle(a).visibility === 'visible'))); }
+      if (n === 2) { await p.waitForTimeout(100); await p.tick(1); ok('a resume that downloads leaves the page as it was', await p.evaluate(() => !document.querySelector('.is-leaving') && !document.querySelector('.is-gone'))); }
       ok(word + ' no errors', !p.errors.length, p.errors.join('; '));
     }),
     (async () => {

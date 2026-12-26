@@ -48,7 +48,8 @@ function bar(a: number[], b: number[], r: number) {
 }
 
 // The Red Bull RB20 of 2024, in meters: 5.5 long, 2 wide, 3.6 between the axles. No logos. CARBON is black, NAVY dark blue, WHITE white, 0 is the dark end of the arm's color and 1 the light end.
-const CARBON = -1, NAVY = -2, WHITE = -3, FRONT = 1.75, REAR = -1.85, HUB = 0.36, CAR = 1 / 5.5;
+export const CAR = 1 / 5.5; // meters to car lengths
+const CARBON = -1, NAVY = -2, WHITE = -3, FRONT = 1.75, REAR = -1.85, HUB = 0.36;
 const arc = (r0: number, r1: number, from: number, to: number) => outline([...Array.from({ length: 13 }, (_, i) => [r1, from + ((to - from) * i) / 12]), ...Array.from({ length: 13 }, (_, i) => [r0, to + ((from - to) * i) / 12])].map(([r, a]) => [Math.cos(a) * r, Math.sin(a) * r]));
 /** One element of the front wing: swept back and drooping toward its ends. */
 const flap = (x: number, y: number, chord: number, up: number) => foil([-0.97, -0.8, -0.55, -0.3, -0.12, 0.12, 0.3, 0.55, 0.8, 0.97].map((z) => { const out = Math.abs(z) / 0.97; return [x - 0.3 * out ** 1.6, y - 0.05 * Math.sin(out * Math.PI) + 0.02 * out, z, chord, up]; }));
@@ -161,10 +162,10 @@ function rocket() {
   ]).scale(SLS, SLS, SLS);
 }
 
-/** The shape, props that spin with where they sit, wheels that roll with where their axle is, how it is turned toward the visitor beside the arm and on the blueprint (radians), and how big it is next to the others. */
-export const TOYS: Record<string, { make: () => T.BufferGeometry; props?: [() => T.BufferGeometry, number, number, number][]; wheels?: [() => T.BufferGeometry, number, number][]; tilt: [number, number, number]; drawn?: [number, number, number]; size: number }> = {
-  car: { make: car, wheels: [[axle(0.305), FRONT * CAR, (HUB - 0.5) * CAR], [axle(0.405), REAR * CAR, (HUB - 0.5) * CAR]], tilt: [0.36, Math.PI + 0.6, 0], size: 1.12 },
-  drone: { make: drone, props: MOTORS.map(([x, z]) => [propeller, x * DRONE, -5 * DRONE, z * DRONE]), tilt: [0.6, Math.PI + 0.62, 0], drawn: [0.4, Math.PI + 0.3, 0], size: 0.94 },
-  jet: { make: jet, tilt: [0.85, Math.PI + 0.5, 0.1], drawn: [1.05, Math.PI + 0.3, 0], size: 1.16 },
-  rocket: { make: rocket, tilt: [0.25, Math.PI + 0.3, 0.75], size: 1.36 },
+/** The shape, props that spin with where they sit, wheels that roll with where their axle is, and how it is turned toward the visitor on the blueprint (radians). */
+export const TOYS: Record<string, { make: () => T.BufferGeometry; props?: [() => T.BufferGeometry, number, number, number][]; wheels?: [() => T.BufferGeometry, number, number][]; drawn?: [number, number, number] }> = {
+  car: { make: car, wheels: [[axle(0.305), FRONT * CAR, (HUB - 0.5) * CAR], [axle(0.405), REAR * CAR, (HUB - 0.5) * CAR]] },
+  drone: { make: drone, props: MOTORS.map(([x, z]) => [propeller, x * DRONE, -5 * DRONE, z * DRONE]), drawn: [0.4, Math.PI + 0.3, 0] },
+  jet: { make: jet, drawn: [1.05, Math.PI + 0.3, 0] },
+  rocket: { make: rocket },
 };
