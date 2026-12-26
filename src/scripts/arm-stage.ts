@@ -10,7 +10,7 @@ import { TOYS } from './toys';
 import { loadArm, hinges, links, chain, posed as place, ORDER, Spring, clamp, mix, ease, type Part as Base } from './arm-model';
 
 /** x, y: its middle on the screen, wide: its length there (pixels). at: its middle in the scene. pop: how much of its size it has. */
-interface Toy { link: HTMLAnchorElement; node: T.Object3D; spinner?: T.Object3D; wheels: T.Object3D[]; tilt: number[]; size: number; turn: number; x: number; y: number; wide: number; at: T.Vector3; pop: Spring }
+interface Toy { link: HTMLAnchorElement; node: T.Object3D; props: T.Object3D[]; wheels: T.Object3D[]; tilt: number[]; drawn: number[]; size: number; x: number; y: number; wide: number; at: T.Vector3; pop: Spring }
 interface Part extends Base { slot: T.Vector3; tag: number; go?: [number, number] }
 
 const FOV = 22;
@@ -67,12 +67,12 @@ export async function startStage(root: HTMLElement) {
   const cam = new T.PerspectiveCamera(FOV, 1, 0.05, 20);
 
   const toys: Toy[] = [...root.querySelectorAll<HTMLAnchorElement>('.st-link')].map((link) => {
-    const { make, spinner, wheels = [], tilt, size, turn = 0 } = TOYS[link.dataset.toy!], node = dress(make()), blades = spinner && dress(spinner());
-    if (blades) node.add(blades);
+    const { make, props = [], wheels = [], tilt, drawn = [0.2, Math.PI + 0.32, 0], size } = TOYS[link.dataset.toy!], node = dress(make());
+    const blades = props.map(([shape, x, y, z]) => { const b = dress(shape()); b.position.set(x, y, z); node.add(b); return b; });
     const axles = wheels.map(([shape, x, y]) => { const w = dress(shape()); w.position.set(x, y, 0); node.add(w); return w; });
     node.matrixAutoUpdate = node.visible = false;
     scene.add(node);
-    return { link, node, spinner: blades, wheels: axles, tilt, size, turn, x: 0, y: 0, wide: 1, at: new T.Vector3(), pop: new Spring(0, 11) };
+    return { link, node, props: blades, wheels: axles, tilt, drawn, size, x: 0, y: 0, wide: 1, at: new T.Vector3(), pop: new Spring(0, 11) };
   });
   const parts: Part[] = loaded.map((p) => {
     const name = ORDER[p.order];
@@ -287,6 +287,7 @@ export async function startStage(root: HTMLElement) {
   canvas.addEventListener('pointerup', () => { drag = null; });
   canvas.addEventListener('pointercancel', () => { drag = null; });
   layer.addEventListener('pointerleave', () => { under = false; dirty = true; });
+  let skip = (_: MouseEvent) => {};
   toys.forEach(({ link }, i) => {
     const open = () => { location.href = link.href; }, pdf = /\.pdf$/.test(link.pathname);
     link.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { focus = i; dirty = true; } });
@@ -296,13 +297,14 @@ export async function startStage(root: HTMLElement) {
     link.addEventListener('click', (e) => {
       if (calm || e.metaKey || e.ctrlKey || e.shiftKey || (intro < 1 && go < 0)) return;
       e.preventDefault();
-      if (go >= 0) return open(); // a second click does not wait for it to finish
+      if (go >= 0) return;
+      e.stopPropagation(); addEventListener('click', skip = (e) => { e.preventDefault(); e.stopPropagation(); open(); }, { capture: true, once: true }); // a second click anywhere does not wait for it to finish
       go = i; run = 0; drag = null; thrown = false; dirty = true; become('lurk'); rolled = drove = 0; cap.dataset.was ??= cap.textContent!; cap.textContent = link.textContent;
       setTimeout(() => { open(); if (pdf) reset(); }, 1000 * ARRIVE); // a file may download and leave this page open, so there it goes on as if nothing happened
     });
   });
   /** Everything back in its place, after the back button or a download. */
-  function reset() { go = focus = -1; under = false; become('lurk'); root.classList.remove('is-leaving'); for (const k of ['--leave', '--pan']) root.style.removeProperty(k); if (cap.dataset.was) cap.textContent = cap.dataset.was; dirty = true; }
+  function reset() { removeEventListener('click', skip, true); go = focus = -1; under = false; become('lurk'); root.classList.remove('is-leaving'); for (const k of ['--leave', '--pan']) root.style.removeProperty(k); if (cap.dataset.was) cap.textContent = cap.dataset.was; dirty = true; }
   addEventListener('pageshow', (e) => { if (e.persisted) { reset(); for (const t of toys) t.pop.x = 0; if (!calm) { intro = 0; root.classList.add('is-opening'); } } });
 
   // ── the hunt ──────────────────────────────────────────────
@@ -386,21 +388,21 @@ export async function startStage(root: HTMLElement) {
       const still = mine ? 1 - ease(clamp(run / 0.3)) : 1; // it stops floating once it is clicked
       let s = (calm ? landed : t.pop.x) * t.wide * perPixel * t.size;
       c.copy(t.at).addScaledVector(b.set(0, 1, 0).applyQuaternion(upright), calm ? 0 : Math.sin(at) * 2.5 * perPixel * still);
-      euler.set(t.tilt[0], t.tilt[1] + (calm ? 0 : Math.sin(at * 0.6) * 0.07 * still), t.tilt[2] + (calm ? 0 : t.turn ? clock * t.turn : 0));
+      euler.set(t.tilt[0], t.tilt[1] + (calm ? 0 : Math.sin(at * 0.6) * 0.07 * still), t.tilt[2]);
       turned.copy(upright).multiply(tilted.setFromEuler(euler));
       if (mine) { // onto the sheet it comes closer to the camera, in front of the arm, and turns its side to the visitor
         const k = ease(clamp((run - 0.08) / 0.64)), near = mix(1, 0.6, k), from = t.x / W, x = track(run, [[0, from, 0], [0.22, from - 0.05, 0], ...DRIVE]) * W, y = mix(t.y, H * 0.52, k), big = mix(t.wide * t.size, (tall ? 0.86 : 0.62) * W, k);
         ray.setFromCamera(flat.set((x / W) * 2 - 1, 1 - (y / H) * 2), cam);
         ray.ray.intersectPlane(glass.setFromNormalAndCoplanarPoint(dir, b.copy(cam.position).addScaledVector(dir, -heroView.dist * near)), c);
         s = big * near * perPixel;
-        turned.copy(upright).multiply(tilted.setFromEuler(euler.set(mix(euler.x, 0.2, k), mix(euler.y, Math.PI + 0.32, k) - 0.16 * ease(clamp((run - 0.6) / 0.8)), mix(euler.z, 0, k))));
+        turned.copy(upright).multiply(tilted.setFromEuler(euler.set(mix(euler.x, t.drawn[0], k), mix(euler.y, t.drawn[1], k) - 0.16 * ease(clamp((run - 0.6) / 0.8)), mix(euler.z, t.drawn[2], k))));
         rolled += (pan - x + t.x - drove) / (HUBS * big); drove = pan - x + t.x;
         here.copy(c);
       }
       t.node.visible = s > 1e-4;
       t.node.matrix.compose(c, turned, size3.setScalar(s));
       t.node.matrixWorldNeedsUpdate = true;
-      if (t.spinner && !calm) t.spinner.rotation.x += dt * 14;
+      if (!calm) for (const b of t.props) b.rotation.x += dt * 22;
       for (const w of t.wheels) w.rotation.z = mine ? rolled : 0;
     });
   }

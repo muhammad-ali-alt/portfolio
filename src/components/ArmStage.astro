@@ -14,9 +14,9 @@ const parts = arm.models.map((m) => ({ ...m, size: cad.find((c) => c.data.model 
 // The menu. Each link is a toy that floats beside the arm (src/scripts/toys.ts), `shade` is only for the plain buttons without 3D.
 const links = [
   { label: 'Work', href: '/work/', toy: 'car', shade: 1 },
-  { label: 'CAD', href: '/cad/', toy: 'gear', shade: 2 },
-  { label: 'Resume', href: site.resume, toy: 'plane', shade: 3 },
-  { label: 'About', href: '/about/', toy: 'wrench', shade: 4 },
+  { label: 'CAD', href: '/cad/', toy: 'drone', shade: 2 },
+  { label: 'Resume', href: site.resume, toy: 'jet', shade: 3 },
+  { label: 'About', href: '/about/', toy: 'rocket', shade: 4 },
 ].filter((l) => l.href);
 ---
 <section class="stage" aria-labelledby="name">
