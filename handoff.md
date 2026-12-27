@@ -1,101 +1,97 @@
-# Handoff, Dec 24 2026
+# Handoff, Dec 27 2026
 
-Read `CLAUDE.md` first, it has the standing rules. This file is only where the redesign stands.
+Read `CLAUDE.md` first, it has the standing rules. This file only says where the work stopped. Everything here was confirmed in the last session unless it is marked as a guess or not checked.
 
 ## 1. Goal
 
-Redo the whole front end of the portfolio so it is consistent and not "vibe coded", and helps land a summer 2027 mechanical engineering internship, ideally motorsport or F1. More showing, fewer words, everything interactive.
+Redo the whole front end of the portfolio so it is consistent, interactive and has few words, and helps him land a summer 2027 mechanical engineering internship, ideally motorsport or F1. Now we are rewriting the words page by page: he talks, his words go in, he approves each page.
 
 ## 2. Where we are right now
 
-`main` and the preview branch `claude/elegant-clarke-cixaha` had the same site at commit `cdcb9c1`. Live: https://aliworks-umd.pages.dev
+Live: https://aliworks-umd.pages.dev. All site work is on `main` at `dccd2e2`.
 
-**Working, live and approved**
-- Front page: only the 3D arm, which hunts the cursor like a crocodile, and a short blueprint opening that plays every time it opens. His name is one line of pixel letters across the top, his words are on the left and the pixel buttons on the right. A click draws a vehicle on a blueprint in white lines, and it drives or flies off before the page opens. When the cursor is too far the gripper comes apart and the jaws fly out to it.
-- Work: vehicle, arm and egg holder stand on one giant blueprint. Clicking one flies the camera to it like a drone. The picture strips and On the bench now are gone, he asked.
-- Robotic arm page: the arm builds itself part by part (he asked, no scrolling), a click on a part shows its words, then one scroll down sliders move each joint inside the CAD limits.
-- Vehicle page: live since Dec 24 with three runs. He then asked for one animation like the arm page, laid out like his real run, that ends still so you can turn it around.
-- Egg holder page: live since Dec 24. The newest carrier fills by itself with three layers of four eggs and foam on each, a second full one stacks on (24 eggs, the most that fit with foam, he asked), the rod goes through, then a drag turns it around.
-- CAD library: live in the new look since Dec 24, he said yes. Every part sits on its own small blueprint, then falls onto a drawing with its real size and turns with a drag. Check with `node tools/check-cad-page.cjs`.
-- Rewriting the words page by page with him, he talks and his words go in. Front page is live, he said yes on Dec 24. About is next. He said take off the word track: done and live on About and the mechanical resume. He gets into the major in a few weeks (said Dec 24), take that goal off About when he confirms. The data resume still says it, there is only a PDF of it here.
-- Notebook and Toolbox: live in the new look since Dec 24, he said yes. Check with `node tools/check-notes-page.cjs`.
-- About. Tested on the live site at desktop and phone size with no errors on Work and the arm page.
+**Working and live, he approved each one**
+- Front page: pixel name on one line, his words left, the 3D arm in the middle, four pixel buttons right. A click draws a vehicle in white blueprint lines, it leaves (burnout, liftoff, engines, launch), then the page opens after 3.3 s. A second click skips it. On the live site all four buttons opened the right page at 1280 and 390 wide with no errors.
+- Work, robotic arm, vehicle, egg holder, CAD library, Notebook, Toolbox and About are all in the new look.
 
 **Not working or not done**
-- The CVT page and the 404 page still have the old brown look. Do not send the site to recruiters until the project pages are done.
-- Speed is not confirmed on his own laptop and phone. The test machine has no graphics card.
-- Once, on the preview, the front page arm did not show up on a phone sized test within a minute. The next 11 loads worked. Cause unknown.
-- No Photos tab, he has not sent photos.
+- The CVT page and the 404 page still use the old layout (`Base.astro`).
+- Only the front page has his own words so far. About is next.
+- The arm page still says "Not built or motorized yet". That is out of date: he said some parts are 3D printed and he is learning the electronics and code.
+- The data resume PDF still has the word track. Only the PDF is here, he has to send the original.
+- Smoothness was never tested on his real laptop or phone, the test machine has no graphics card. Guess: the smoke in the burnout and the launch is the heaviest part.
+- The CMS edit buttons only work on the old layout (from `CLAUDE.md`, not checked again).
 
 ## 3. Files we're working in
 
 | File | What it does |
 |---|---|
-| `src/layouts/Site.astro` | Layout of every new page: menu, footer, © line |
-| `src/styles/site.css` | Colors, type, spacing for the new look. Also turns the moving figures into blueprints |
-| `src/scripts/arm-model.ts` | Loads, paints and outlines the 3D models. Shared by all three scenes |
-| `src/components/ArmStage.astro`, `src/scripts/arm-stage.ts` | Front page arm |
-| `src/scripts/blueprint.ts` | The blueprint sheet and the camera, shared by Work and the arm page |
-| `src/components/WorkMat.astro`, `src/scripts/work-mat.ts` | Blueprint with the projects on the Work page. Spots are in `WIDE` (desktop) and `TALL` (phone) |
-| `src/components/ArmBench.astro`, `src/scripts/arm-bench.ts` | Arm page: the arm builds itself, then sliders |
-| `src/components/DriveStage.astro`, `src/scripts/drive.ts`, `src/scripts/steer.ts` | Vehicle page: the run, turning it around, and the driving math |
-| `src/components/LoadStage.astro`, `src/scripts/load.ts` | Egg holder page: the carrier fills by itself, then turning it around |
-| `tools/egg-layers.py` | Works out how high each layer of eggs sits and how much foam is left between them |
-| `src/scripts/clip.ts` | Loads a clip whole, because the host does not send pieces of a file and iPhones need that |
-| `src/pages/work/index.astro`, `src/pages/work/robotic-arm.astro`, `src/pages/work/enes100-otv.astro`, `src/pages/work/egg-holder.astro` | The Work, arm, vehicle and egg holder pages |
-| `src/pages/work/[slug].astro` | Old look, still used by the CVT. Skips the three projects that have their own page |
-| `src/layouts/Base.astro` | Old layout. Delete it once no page uses it |
+| `src/components/ArmStage.astro` | Front page: name, words, buttons, blueprint sheet and their styles |
+| `src/scripts/arm-stage.ts` | Front page 3D: the opening, the arm hunting the cursor, the confused look (`LOST`), and the click trip (`TRIP`, `LAND`, `INKED`, `FORMED`, `serve`) |
+| `src/scripts/moves.ts` | How each vehicle leaves: burnout, liftoff, afterburners, launch, with the smoke and fire. Timing is `WAKE`, `LEAVE`, `GONE` |
+| `src/scripts/toys.ts` | The four vehicles built in code (RB20, FPV drone, SR71, SLS) and the angle they are drawn at (`drawn`) |
+| `src/scripts/form.ts` | Makes a vehicle unfold out of the button's picture |
+| `src/scripts/arm-model.ts` | Loads, paints and outlines 3D models for every scene |
+| `src/lib/pixels.ts` | The pixel letters, icons and buttons, drawn in code |
+| `src/pages/about.astro`, `src/data/about.json`, `src/data/experience.json` | About page and its words. This is the next job |
+| `src/data/home.json`, `src/data/site.json` | Front page words, name and links |
 | `src/content/projects/<id>/index.md` | Words, numbers and pictures of each project |
-| `tools/check-work-page.cjs`, `tools/check-arm-page.cjs`, `tools/check-otv-page.cjs`, `tools/check-egg-page.cjs` | Use every control and print ok or FAIL. Build first, serve `dist` on port 4321 |
-| `tools/render-parts.cjs`, `tools/render-eggs.cjs` | Draw the arm and egg holder pictures from the live 3D code |
+| `src/pages/work/*.astro` | Work, arm, vehicle and egg holder pages. `[slug].astro` is the old look, only the CVT uses it |
+| `src/components/WorkMat.astro`, `src/scripts/work-mat.ts`, `src/scripts/drop.ts` | Work page blueprint and the real falling physics |
+| `src/components/ArmBench.astro`, `src/scripts/arm-bench.ts` | Arm page: builds itself, then sliders |
+| `src/components/DriveStage.astro`, `src/scripts/drive.ts`, `src/scripts/steer.ts` | Vehicle page: one run, then a drag turns it |
+| `src/components/LoadStage.astro`, `src/scripts/load.ts`, `tools/egg-layers.py` | Egg holder page: the carrier loads 24 eggs, and the math for the layers |
+| `src/components/PartStage.astro`, `src/scripts/part.ts`, `src/components/Sheet.astro` | CAD library parts and the small blueprint that Notebook and Toolbox share |
+| `src/layouts/Site.astro`, `src/styles/site.css` | Layout, colors, type and spacing of the new look |
+| `src/layouts/Base.astro`, `src/pages/404.astro` | Old layout, and the 404 page that still uses it |
+| `tools/check-*.cjs`, `tools/check-*.mjs` | One check per page, prints ok or FAIL. Build first, then serve `dist` on port 4321 |
 
 ## 4. What changed
 
-- New front page, Work and About on the new layout. Titles in Big Shoulders (he picked it, live since Dec 24). Warm gray page, he tried light blue and kept the gray. Arm in one orange gradient.
-- New robotic arm page and new arm pictures. Volume corrected from 578 to 580 cm³ on the site, because 578 counted only one jaw. The resume still says 578 for eight separate parts.
-- New blueprint on the Work page, seen from the same angle as the mock he sent. Vehicle on its wheels, even gaps, smooth drop.
-- New link preview picture (`public/og.jpg`) and two check scripts.
+- Work page: real falling physics, only the blueprint is left, newest egg carrier on it.
+- Arm page builds itself with no scrolling. Vehicle page has one run laid out like his real one.
+- New egg holder page (24 eggs with foam), CAD library, Notebook and Toolbox in the new look.
+- Titles in Big Shoulders. He tried a light blue page and kept the warm gray.
+- Front page rebuilt: his own words, no top bar, opening plays every time, more confused arm, pixel name and buttons, vehicle drive offs.
+- Took the word track off About and the mechanical resume. Terps Rockets subteam confirmed as Liquids.
 
 ## 5. What we tried that failed
 
-**He rejected**
-- A ring or circle around the arm.
-- A bright white page, and the orange and black arm paint.
-- Description text over the drawing, and Selected work and About on the front page.
-
-- Three runs on the vehicle page (Real run, Ghost laps, Your turn). He kept only the last one.
-- The material chart and the jaw teeth figure on the arm page. He said they were not necessary. The teeth figure stays in the notebook.
-- Numbers on the vehicle photo, big number buttons, the speed bars and the 1 to 5 boxes. He wants the descriptions together in one block, with small plain dots.
+**He turned these down, do not bring them back**
+- Front page: what he is working on now, the See my work button, the top bar, his name on two lines, 3D block letters, the opening only once per visit.
+- Cartoony arm (question marks, stretching, eating the buttons). He wants subtle and realistic.
+- 3D vehicles floating around the arm as the buttons. He wanted 2D buttons that match the words.
+- Trip versions: pictures that pop up (too jumpy), the blueprint leaving before the vehicle is gone, vehicles in full color with orange fire (he wants white lines to the end), vehicles drawn at an angle (he wants them straight).
+- Work page: the credit line on the sheet, the picture strips, On the bench now.
+- Arm page: the material chart and the jaw teeth figure.
+- Vehicle page: three runs, numbers on photos, big buttons, speed bars, the 1 to 5 boxes.
+- Egg holder: a loose pile of 30 eggs without foam.
 
 **Broke or looked wrong**
-- Arm bending backward to reach the right side looked deformed. It has to turn its body to face the cursor first.
-- Arm winding up a bite while the cursor moved ran 0.30 s behind. It now aims ahead and only chases while the cursor moves.
-- Copying the spots from his mock exactly crowded the right side of the mat, because his mock had text on the left.
-- An A0 sheet on desktop made the models about 17% too small. Arch E1 fits.
-- Hiding each model until its turn to drop froze the page three times, because it reached the graphics card mid fall. Load everything first.
-- A fall that ends at full speed, and a spring fall, both moved too far between frames. A smooth S curve over 1.2 s worked, but he then asked for real physics, so `src/scripts/drop.ts` replaced it.
-- Cards as wide as the phone screen made Chromium clip the 3D picture behind them. Keep a margin on both sides.
-- Clicking only on the exact model missed gaps, like between the index arms. The box around each model counts now.
-- Turning every line orange on hover washed out the vehicle. Only the outline changes now.
-- On phones the drawing was measured before the words above it existed, so they covered it. Reserve their space first.
-- Recording at 30 frames a second made smooth motion look choppy. Record at 60.
-- A solid full width strip over the bottom of a 3D picture made Chromium clip the same height off the top. On the egg holder page the strip fades at its edge, which stops it.
+- `VSMShadowMap` drew a woven pattern behind the arm on his graphics card. The test machine does not show it.
+- The arm in pixels turned to mush, so it stays smooth.
+- Letting loose pieces of line fly into place looked messy. Whole shapes unfold instead.
+- The camera stood to the side of the sheet, so straight vehicles still looked twisted. `slide` in `arm-stage.ts` puts it right in front.
+- Separate puffs for the jet's trail looked like a row of dots, and dust under the drone looked like cotton balls. The jet has one long trail now, the drone has none.
+- `check-front-page.cjs` turns drawing off to be fast, so a test that looks at the picture must turn on `paint` first.
+
+Older lessons, from before this session: `git show a3b73a8:handoff.md`, section 5.
 
 ## 6. What comes next
 
-**Next step:** swap in his new STL with the rod hole. The Work page shows the newest carrier instead of Rev A (live, he said yes).
+**Next step:** the words of the About page. Ask him this and turn his spoken answer into the text: "If a recruiter asked you in person why you got into engineering, what would you say?" My suggestion was to open with the story that is already further down the page: taking toys apart, and his dad was a mechanical engineer. He has not answered yet.
 
 **After that**
-1. CVT page, in the same look.
-2. The 404 page on `Site.astro`. `src/assets/cad/` holds the old pictures, nothing uses them, he can delete it.
-3. Reconnect the CMS edit mode, then delete `Base.astro` and the old home parts.
+1. Words of the vehicle page, then the arm page (fix the out of date line, ask which parts are printed and what electronics he uses), then egg holder, CAD library, Notebook, Toolbox, CVT.
+2. CVT page and 404 page in the new look, then delete `Base.astro`.
+3. Swap in his new egg holder STL with the rod hole when he sends it.
 
-**Rules for pushing:** show him first and ask before every push, preview or `main`. Leave the old GitHub `redesign` branch alone, 3 commits exist only there.
+**Rules for pushing:** show him first and ask before every push. Leave the old GitHub `redesign` branch alone.
 
-**Still waiting on him**
+**Waiting on him**
+- Is the front page smooth on his laptop and phone, mostly the burnout?
+- Is he in the major yet? Then take "Get into the mechanical engineering major" off About.
+- About page: is "air brakes" right next to Liquids?
 - Vehicle: did the crane lift the puck on the official run, and what material and thickness is the index?
 - Egg holder: rod size, foam, rev letter and date, printed or not, who made the CAD he started from.
-- Photos for a Photos tab, first CVT CAD.
-- Is the drop smooth on his laptop and phone, and how long does it take to load on cell data?
-- This live line on the arm page is in his voice, but he never confirmed it: "The lower arm link carries the weight of everything above it, so it is the biggest part. If I built it again, I would cut material out of it first."
-- May the old GitHub `redesign` branch be replaced?
+- Offered, not answered: finding three real summer 2027 internships, motorsport first.
