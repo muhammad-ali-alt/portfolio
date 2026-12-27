@@ -2,6 +2,8 @@
 // The redesign's page frame: head, top bar, closing block. The front page uses it first.
 // Pages still on Base.astro move here once the front page is approved, then Base goes away.
 import '../styles/site.css';
+import bodyFont from '@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url';
+import titleFont from '@fontsource/big-shoulders-display/files/big-shoulders-display-latin-800-normal.woff2?url';
 import { site } from '../lib/data';
 import { fmtDay } from '../lib/content';
 
@@ -42,6 +44,8 @@ const nav = [
     <meta name="twitter:image" content={ogImage} />
     <meta name="author" content={site.name} />
     <meta name="theme-color" content="#d9d5d0" />
+    {/* loaded early so the text does not jump when the fonts arrive */}
+    {[bodyFont, titleFont].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
     <link rel="sitemap" href="/sitemap.xml" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={pageUrl} />

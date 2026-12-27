@@ -42,8 +42,9 @@ a:hover { text-decoration-thickness: 2px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 12px;
   background: var(--ink); color: var(--paper); border: 1.5px solid var(--ink); cursor: pointer;
-  font: 800 var(--t-label)/1 var(--display); text-decoration: none; transition: background-color 0.18s, border-color 0.18s, color 0.18s;
+  font: 800 var(--t-label)/1 var(--display); text-decoration: none; transition: background-color 0.18s, border-color 0.18s, color 0.18s, translate 0.12s;
 }
+.btn:active { translate: 0 2px; }
 .btn:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn-line { background: transparent; color: var(--ink); border-color: var(--rule); }
 .btn-line:hover { background: transparent; border-color: var(--ink); }

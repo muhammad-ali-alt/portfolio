@@ -92,7 +92,7 @@ const shots = await Promise.all(d.gallery.map(async (g) => ({ ...g, img: await p
   .parts { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s4) var(--s5); align-items: center; }
   .spots { position: relative; }
   .spots img { display: block; width: 100%; height: auto; border-radius: var(--r); }
-  .spots button { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; border: 0; background: none; cursor: pointer; } /* bigger than the dot, for fingers */
+  .spots button { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; } /* bigger than the dot, for fingers */
   .spots button::before { content: ''; display: block; width: 14px; height: 14px; margin: auto; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--ink); transition: transform 0.18s, background-color 0.18s; }
   .spots .is-on::before { background: var(--accent); transform: scale(1.5); }
   .told { list-style: none; margin: var(--s2) 0 0 -14px; padding: 0; }
