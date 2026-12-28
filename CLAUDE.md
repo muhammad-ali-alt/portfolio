@@ -156,7 +156,7 @@ both egg holders). Always paint from these, never from `public/models/`.
   (the OTV drift fix is "I", he confirmed; needs his "done" and whether he is still Dunkin' shift manager), then
   5 Featured, 6 Experience (Terps Racing, Terps Rockets, Sunoco mechanic, Dunkin', Reddix), 7 Education (courses and clubs line),
   8 Projects (OTV, egg, arm), 9 Skills tied to real work, 10 Certifications (Excel and Tableau, Global Career Accelerator).
-- Terps Rockets subteam is Liquids (he confirmed Dec 24 2026). Facts still to confirm for LinkedIn and resume: air brakes (the About page says Liquids and air brakes), University Senate
+- Terps Rockets subteams are Liquids and air brakes, two subteams (he confirmed Dec 28 2026, the resume still says only Liquids). Facts still to confirm for LinkedIn and resume: University Senate
   start date, OTV end month.
 - Graphify and Ponytail setup script on the "portfolio" environment is unproven until a fresh session; check both load. For his
   other projects he must paste the same script into the Default environment himself (a session can only edit its own).

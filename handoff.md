@@ -91,7 +91,6 @@ Older lessons, from before this session: `git show a3b73a8:handoff.md`, section 
 **Waiting on him**
 - Is the front page smooth on his laptop and phone, mostly the burnout?
 - Is he in the major yet? Then take "Get into the mechanical engineering major" off About.
-- About page: is "air brakes" right next to Liquids?
 - Vehicle: did the crane lift the puck on the official run, and what material and thickness is the index?
 - Egg holder: rod size, foam, rev letter and date, printed or not, who made the CAD he started from.
 - Offered, not answered: finding three real summer 2027 internships, motorsport first.
