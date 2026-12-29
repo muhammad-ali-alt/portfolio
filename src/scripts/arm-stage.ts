@@ -53,6 +53,7 @@ function track(t: number, keys: number[][]) {
 const LEAD = 0.1; // seconds
 const HUBS = 0.36 / 5.5; // radius of the car's wheels, of its length
 const OPENING = 1.8; // seconds, he asked for less than two
+const RUSH = ARRIVE / OPENING; // a click takes as long as the opening (his ask), so the clock of its trip runs this much faster
 /** How far each part of the gripper goes: apart by itself (in gaps between two parts), and out to a far pointer (of the whole way). */
 const APART: Record<string, [number, number]> = { 'Wrist Modul': [0.55, 0.1], 'Gripper Actuator': [1.25, 0.4], grip: [1.95, 1] };
 
@@ -299,7 +300,7 @@ export async function startStage(root: HTMLElement) {
       go = i; run = 0; moves.reset(leaves(toys[i])); drag = null; thrown = false; dirty = true; become('lurk'); link.classList.add('is-gone'); toys[i].prop.hidden = false;
       // the size of a dot on the sheet: the gear is as big as the wheel it becomes
       toys[i].prop.style.setProperty('--d', (toys[i].kind === 'car' ? (2 * HUBS * long('car')) / 33 : Math.round(clamp(W / 300, 2, 6))).toFixed(2)); cap.dataset.was ??= cap.textContent!; cap.textContent = link.textContent;
-      setTimeout(() => { open(); if (pdf) reset(); }, 1000 * ARRIVE); // a file may download and leave this page open, so there it goes on as if nothing happened
+      setTimeout(() => { open(); if (pdf) reset(); }, 1000 * OPENING); // a file may download and leave this page open, so there it goes on as if nothing happened
     });
   });
   /** Everything back in its place, after the back button or a download. */
@@ -403,7 +404,7 @@ export async function startStage(root: HTMLElement) {
     turned.copy(cam.quaternion).multiply(tilted.setFromEuler(euler.set(t.drawn[0], t.drawn[1], t.drawn[2])));
     moves.stage.matrix.compose(c, turned, size3.setScalar(scale));
     moves.stage.matrixWorldNeedsUpdate = true;
-    moves.play(t, run, dt, t.node.matrix);
+    moves.play(t, run, dt * RUSH, t.node.matrix);
     t.node.matrix.premultiply(moves.stage.matrix);
     t.node.matrixWorldNeedsUpdate = true;
 
@@ -445,7 +446,7 @@ export async function startStage(root: HTMLElement) {
     }
     const open = 1 - clamp((intro - 0.28) / 0.47); // the parts hold still, then come together
     const from = Math.round(W * ease(clamp((intro - 0.56) / 0.32))), landed = clamp((intro - 0.86) / 0.14); // then the sheet slides off, and the menu comes in
-    if (go >= 0) run += dt;
+    if (go >= 0) run += dt * RUSH;
     clock += dt;
 
     // the gripper reaches for the pointer. It holds still while you point at a part or a label, so nothing moves away from a click.

@@ -11,12 +11,12 @@ Redo the whole front end of the portfolio so it is consistent, interactive and h
 Live: https://aliworks-umd.pages.dev. All site work is on `main` at `dccd2e2`.
 
 **Working and live, he approved each one**
-- Front page: pixel name on one line, his words left, the 3D arm in the middle, four pixel buttons right. A click draws a vehicle in white blueprint lines, it leaves (burnout, liftoff, engines, launch), then the page opens after 3.3 s. A second click skips it. On the live site all four buttons opened the right page at 1280 and 390 wide with no errors.
+- Front page: pixel name on one line, his words left, the 3D arm in the middle, four pixel buttons right. A click draws a vehicle in white blueprint lines, it leaves (burnout, liftoff, engines, launch), then the page opens after 1.8 s. A second click skips it. On the live site all four buttons opened the right page at 1280 and 390 wide with no errors.
 - Work, robotic arm, vehicle, egg holder, CAD library, Notebook, Toolbox and About are all in the new look.
 
 **Not working or not done**
 - The CVT page and the 404 page still use the old layout (`Base.astro`).
-- Only the front page has his own words so far. About is next.
+- The front page and About have his own words (About live since Dec 29 2026, he still has to say "correct" on the Background). The vehicle page is next.
 - The arm page still says "Not built or motorized yet". That is out of date: he said some parts are 3D printed and he is learning the electronics and code.
 - The data resume PDF still has the word track. Only the PDF is here, he has to send the original.
 - Smoothness was never tested on his real laptop or phone, the test machine has no graphics card. Guess: the smoke in the burnout and the launch is the heaviest part.
@@ -79,17 +79,17 @@ Older lessons, from before this session: `git show a3b73a8:handoff.md`, section 
 
 ## 6. What comes next
 
-**Next step:** the words of the About page. Ask him this and turn his spoken answer into the text: "If a recruiter asked you in person why you got into engineering, what would you say?" My suggestion was to open with the story that is already further down the page: taking toys apart, and his dad was a mechanical engineer. He has not answered yet.
+**Next step:** the words of the vehicle page. Ask him to tell it like he would to a recruiter, then turn that into the text.
 
 **After that**
-1. Words of the vehicle page, then the arm page (fix the out of date line, ask which parts are printed and what electronics he uses), then egg holder, CAD library, Notebook, Toolbox, CVT.
+1. Words of the arm page (fix the out of date line, ask which parts are printed and what electronics he uses), then egg holder, CAD library, Notebook, Toolbox, CVT.
 2. CVT page and 404 page in the new look, then delete `Base.astro`.
 3. Swap in his new egg holder STL with the rod hole when he sends it.
 
 **Rules for pushing:** show him first and ask before every push. Leave the old GitHub `redesign` branch alone.
 
 **Waiting on him**
-- Is the front page smooth on his laptop and phone, mostly the burnout?
+- His dad's job title at Schlumberger (About page). The front page is "kind of smooth" on his phone, the laptop is not checked.
 - Is he in the major yet? Then take "Get into the mechanical engineering major" off About.
 - Vehicle: did the crane lift the puck on the official run, and what material and thickness is the index?
 - Egg holder: rod size, foam, rev letter and date, printed or not, who made the CAD he started from.
