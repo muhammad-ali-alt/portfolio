@@ -90,7 +90,7 @@ Older lessons, from before this session: `git show a3b73a8:handoff.md`, section 
 
 **Waiting on him**
 - His dad's job title at Schlumberger (About page). The front page is "kind of smooth" on his phone, the laptop is not checked.
-- Is he in the major yet? Then take "Get into the mechanical engineering major" off About.
+- He applied to the mechanical engineering major and waits for the answer (Dec 29 2026). He had the goal line taken off About so it needs no edit later.
 - Vehicle: did the crane lift the puck on the official run, and what material and thickness is the index?
 - Egg holder: rod size, foam, rev letter and date, printed or not, who made the CAD he started from.
 - Offered, not answered: finding three real summer 2027 internships, motorsport first.
